@@ -18,7 +18,7 @@ function defaultState() {
   return {
     apps: [
       {
-        id: uid(), name: "Craftboard", url: "", color: COLORS[0],
+        id: uid(), name: "Craftboard", url: "craftboard/craftboard.html", color: COLORS[0],
         actions: [
           { id: uid(), text: "Open the app and check it works" },
           { id: uid(), text: "Work on one improvement" },
@@ -41,7 +41,13 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (Array.isArray(s.apps) && s.log && typeof s.log === "object") return s;
+      if (Array.isArray(s.apps) && s.log && typeof s.log === "object") {
+        // Link Craftboard to its copy on this site if no link was set yet.
+        for (const a of s.apps) {
+          if (!a.url && a.name.trim().toLowerCase() === "craftboard") a.url = "craftboard/craftboard.html";
+        }
+        return s;
+      }
     }
   } catch (_) { /* fall through */ }
   return defaultState();

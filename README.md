@@ -6,6 +6,17 @@ A small phone-friendly web app that gives an overview of all my apps and tracks 
 - Today's overall progress ring, a streak per app, and the last 7 days
 - **Edit** (top right) to add, rename, recolour or delete apps and change their actions
 - Export / import a backup file from edit mode
+- **My apps**: launcher for the other apps hosted on this site
+
+## Apps on this site
+
+Each app lives in its own folder and can be installed on its own:
+
+- `craftboard/`: Craftboard
+- `klimaat-de-bilt/`: Klimaat De Bilt
+- `paint-98/`: Paint 98
+
+These were copied from `bameschot/esmee-agent-workspace`.
 
 Everything is stored in the browser on your device (localStorage), so there's no account and nothing syncs between devices. Export a backup now and then.
 

@@ -1,5 +1,5 @@
 // Offline support: serve the app shell from cache, update in the background.
-const CACHE = "esmee-o-sphere-v1";
+const CACHE = "esmee-o-sphere-v2";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
