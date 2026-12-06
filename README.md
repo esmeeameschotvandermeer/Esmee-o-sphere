@@ -1,32 +1,44 @@
 # Esmee-o-sphere
 
-A small phone-friendly web app that gives an overview of all my apps and tracks whether I've done my daily actions for each.
+A phone-friendly web app that gives an overview of all my apps, tracks my daily actions for each, and shows how I'm doing over time.
 
-- One card per app, each with its own list of daily actions to tick off
-- Today's overall progress ring, a streak per app, and the last 7 days
-- **Edit** (top right) to add, rename, recolour or delete apps and change their actions
-- Export / import a backup file from edit mode
-- **My apps**: launcher for the other apps hosted on this site
+## Today
+
+- One card per app with its actions to tick off, a streak and the last 7 days
+- **Connected apps** (Craftboard, Calorie tracker) show live numbers and can tick actions automatically:
+  - Craftboard: *checked in today*, *worked on a project*
+  - Calorie tracker: *logged any food*, *breakfast, lunch and dinner logged*, *meals logged and within calorie goal*
+- Shortcut buttons that open the connected app on the right screen (Check in, Quick add, New idea, Log food)
+- Flexible schedules per action: every day, weekdays, weekends, specific days, or N times per week
+- A note for each day
+- A reminder to export a backup every two weeks
+
+## Stats
+
+Weekly summary, streaks, an 18-week heatmap, completion per week, best weekdays, a heatmap per app, numbers from the connected apps and recent notes.
 
 ## Apps on this site
 
 Each app lives in its own folder and can be installed on its own:
 
-- `craftboard/`: Craftboard
-- `klimaat-de-bilt/`: Klimaat De Bilt
-- `paint-98/`: Paint 98
+- `craftboard/`: Craftboard (from `bameschot/esmee-agent-workspace`)
+- `calorie-tracker/`: Calorie tracker (from `bameschot/momo-agent-workspaces`)
+- `klimaat-de-bilt/`: Klimaat De Bilt (from `bameschot/esmee-agent-workspace`)
+- `paint-98/`: Paint 98 (from `bameschot/esmee-agent-workspace`)
 
-These were copied from `bameschot/esmee-agent-workspace`.
+The tracker only **reads** the other apps' data (they share this site's browser storage); it never changes it.
 
-Everything is stored in the browser on your device (localStorage), so there's no account and nothing syncs between devices. Export a backup now and then.
+## Data
+
+Everything is stored in the browser on your device, so there's no account and nothing syncs between devices. Use **Edit → Export backup** now and then.
 
 ## Install on your phone
 
-Open the GitHub Pages link in Safari (iPhone) or Chrome (Android), then choose **Add to Home Screen**. It works offline once loaded.
+Open https://esmeeameschotvandermeer.github.io/Esmee-o-sphere/ in Chrome or Safari and choose **Add to Home screen**. It works offline once loaded.
 
 ## Run locally
 
-It's plain HTML/CSS/JS with no build step:
+Plain HTML/CSS/JS, no build step:
 
 ```sh
 python3 -m http.server 8000

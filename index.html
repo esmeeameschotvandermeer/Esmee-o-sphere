@@ -23,54 +23,90 @@
     <button class="icon-btn" id="edit-toggle" aria-pressed="false" aria-label="Edit apps">Edit</button>
   </header>
 
-  <section class="summary" aria-live="polite">
-    <div class="ring" id="ring">
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <circle class="ring-bg" cx="18" cy="18" r="15.9"></circle>
-        <circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="15.9"></circle>
-      </svg>
-      <span id="ring-label">0/0</span>
+  <nav class="tabs" role="tablist" aria-label="View">
+    <button role="tab" id="tab-today" aria-selected="true" data-view="today">Today</button>
+    <button role="tab" id="tab-stats" aria-selected="false" data-view="stats">Stats</button>
+  </nav>
+
+  <!-- ================= Today ================= -->
+  <div id="view-today">
+    <div id="backup-banner" class="banner" hidden></div>
+
+    <section class="summary" aria-live="polite">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <circle class="ring-bg" cx="18" cy="18" r="15.9"></circle>
+          <circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="15.9"></circle>
+        </svg>
+        <span id="ring-label">0/0</span>
+      </div>
+      <p id="summary-text">Nothing to do yet.</p>
+    </section>
+
+    <main id="apps"></main>
+
+    <div class="edit-only add-row">
+      <button class="primary" id="add-app">+ Add app</button>
     </div>
-    <p id="summary-text">Nothing to do yet.</p>
-  </section>
 
-  <main id="apps"></main>
+    <section class="note-card" aria-labelledby="note-title">
+      <h2 id="note-title">Note for today</h2>
+      <textarea id="day-note" rows="3" placeholder="How did today go? What did you work on?"></textarea>
+      <p class="note-status" id="note-status" aria-live="polite"></p>
+    </section>
 
-  <section class="launcher" aria-labelledby="launcher-title">
-    <h2 id="launcher-title">My apps</h2>
-    <div class="launcher-grid">
-      <a class="tile" href="craftboard/craftboard.html">
-        <img src="craftboard/icon-192.png" alt="" width="48" height="48">
-        <span>Craftboard</span>
-      </a>
-      <a class="tile" href="klimaat-de-bilt/klimaat-de-bilt.html">
-        <img src="klimaat-de-bilt/icon-192.png" alt="" width="48" height="48">
-        <span>Klimaat De Bilt</span>
-      </a>
-      <a class="tile" href="paint-98/paint-98.html">
-        <img src="paint-98/icon-192.png" alt="" width="48" height="48">
-        <span>Paint 98</span>
-      </a>
-    </div>
-  </section>
+    <section class="launcher" aria-labelledby="launcher-title">
+      <h2 id="launcher-title">My apps</h2>
+      <div class="launcher-grid">
+        <a class="tile" href="craftboard/craftboard.html">
+          <img src="craftboard/icon-192.png" alt="" width="48" height="48">
+          <span>Craftboard</span>
+        </a>
+        <a class="tile" href="calorie-tracker/calorie-tracker.html">
+          <img src="calorie-tracker/icon-192.png" alt="" width="48" height="48">
+          <span>Calorie tracker</span>
+        </a>
+        <a class="tile" href="klimaat-de-bilt/klimaat-de-bilt.html">
+          <img src="klimaat-de-bilt/icon-192.png" alt="" width="48" height="48">
+          <span>Klimaat De Bilt</span>
+        </a>
+        <a class="tile" href="paint-98/paint-98.html">
+          <img src="paint-98/icon-192.png" alt="" width="48" height="48">
+          <span>Paint 98</span>
+        </a>
+      </div>
+    </section>
 
-  <div class="edit-only add-row">
-    <button class="primary" id="add-app">+ Add app</button>
+    <footer class="edit-only footer">
+      <button class="ghost" id="export">Export backup</button>
+      <label class="ghost file-btn">Import backup<input type="file" id="import" accept="application/json"></label>
+    </footer>
   </div>
 
-  <footer class="edit-only footer">
-    <button class="ghost" id="export">Export backup</button>
-    <label class="ghost file-btn">Import backup<input type="file" id="import" accept="application/json"></label>
-  </footer>
+  <!-- ================= Stats ================= -->
+  <div id="view-stats" hidden></div>
 
+  <!-- ================= App editor ================= -->
   <dialog id="app-dialog">
     <form method="dialog" id="app-form">
       <h2 id="dialog-title">App</h2>
       <label>Name<input name="name" required maxlength="60" autocomplete="off"></label>
-      <label>Link (optional)<input name="url" type="url" placeholder="https://…" autocomplete="off"></label>
-      <label>Daily actions <small>one per line</small>
-        <textarea name="actions" rows="5" placeholder="Check new feedback&#10;Ship one small fix"></textarea>
+      <label>Link (optional)<input name="url" type="text" inputmode="url" placeholder="https://… or craftboard/craftboard.html" autocomplete="off"></label>
+      <label>Connected app
+        <select name="source" id="source-select">
+          <option value="">None</option>
+          <option value="craftboard">Craftboard</option>
+          <option value="calorie">Calorie tracker</option>
+        </select>
+        <small class="hint">Connected apps show live numbers and can tick actions for you.</small>
       </label>
+
+      <fieldset class="actions-edit">
+        <legend>Actions</legend>
+        <div id="action-rows"></div>
+        <button type="button" class="ghost small" id="add-action">+ Add action</button>
+      </fieldset>
+
       <label>Colour
         <div class="swatches" id="swatches"></div>
       </label>
