@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f1ea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a19" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Esmee-o-sphere">
+  <title>Esmee-o-sphere</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="date" id="today-label"></p>
+      <h1>Esmee-o-sphere</h1>
+    </div>
+    <button class="icon-btn" id="edit-toggle" aria-pressed="false" aria-label="Edit apps">Edit</button>
+  </header>
+
+  <section class="summary" aria-live="polite">
+    <div class="ring" id="ring">
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="ring-bg" cx="18" cy="18" r="15.9"></circle>
+        <circle class="ring-fg" id="ring-fg" cx="18" cy="18" r="15.9"></circle>
+      </svg>
+      <span id="ring-label">0/0</span>
+    </div>
+    <p id="summary-text">Nothing to do yet.</p>
+  </section>
+
+  <main id="apps"></main>
+
+  <div class="edit-only add-row">
+    <button class="primary" id="add-app">+ Add app</button>
+  </div>
+
+  <footer class="edit-only footer">
+    <button class="ghost" id="export">Export backup</button>
+    <label class="ghost file-btn">Import backup<input type="file" id="import" accept="application/json"></label>
+  </footer>
+
+  <dialog id="app-dialog">
+    <form method="dialog" id="app-form">
+      <h2 id="dialog-title">App</h2>
+      <label>Name<input name="name" required maxlength="60" autocomplete="off"></label>
+      <label>Link (optional)<input name="url" type="url" placeholder="https://…" autocomplete="off"></label>
+      <label>Daily actions <small>one per line</small>
+        <textarea name="actions" rows="5" placeholder="Check new feedback&#10;Ship one small fix"></textarea>
+      </label>
+      <label>Colour
+        <div class="swatches" id="swatches"></div>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="delete-app">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
