@@ -458,6 +458,26 @@ textarea.input{min-height:72px;resize:vertical}
 .ch-mine small,.ch-opt small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .ch-opt .btn,.ch-mine .btn{flex:none}
 
+
+.trio{margin-top:10px;border-top:1px dashed var(--border);padding-top:8px}
+.trio-h{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.trio-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.trio-i{border:1.5px dashed var(--border);background:var(--surface);border-radius:14px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+.trio-i span{font-size:19px}
+.trio-i small{font-size:11px;line-height:1.2;text-align:center;color:var(--text)}
+.trio-i.on{border-style:solid;border-color:#e0a21b;background:linear-gradient(135deg,#fff6d6,#ffe9b0)}
+.trio-i.on span{color:#b07800;font-weight:800}
+:root[data-theme=dark] .trio-i.on{background:linear-gradient(135deg,#3d3317,#4a3a12)}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .trio-i.on{background:linear-gradient(135deg,#3d3317,#4a3a12)}}
+.lvl{background:var(--surface-2);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.lvl b{display:block}
+.lvl small{color:var(--muted);font-size:12.5px}
+.stk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.stk-i{display:flex;flex-direction:column;align-items:center}
+.stk-i span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#fff,#ffe2ef);box-shadow:0 0 0 3px #fff,0 0 0 5px #e0a21b,0 3px 8px rgba(0,0,0,.15);transform:rotate(-6deg)}
+.stk-i:nth-child(even) span{transform:rotate(5deg)}
+.stk-i small{font-size:10px;color:var(--muted);margin-top:6px}
+
 /* more visuals */
 .ylens2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
 .ylens2 .lg{width:100%;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
@@ -715,6 +735,7 @@ const POM_STORIES = {
   move: ['{n} rolled down the big hill by the meadow, twice, and found {i} at the bottom.', '{n} went for a long night walk along the canal and spotted {i} in the reeds.', '{n} raced a hedgehog to the old oak. Nobody won, but {n} found {i}.'],
   brave: ['{n} heard how you paused today and felt brave too. It climbed the tallest bookshelf and found {i}.', 'Being kind to yourself is the bravest thing, {n} says. It crossed the wobbly bridge and found {i}.'],
   calm: ['{n} lay in the grass and counted stars until one fell softly nearby: {i}.', '{n} sat by the lake listening to the frogs and found {i} on the shore.', '{n} had tea with a sleepy moth and was given {i}.'],
+  golden: ['{n} followed the golden thread you spun today, all the way to the end of the rainbow, and found {i}.', 'Your golden thread lit up the night sky. {n} climbed it like a ladder and brought back {i}.'],
   any: ['{n} wandered through the rainbow woods and came back with {i}.', '{n} helped a lost ladybug find home and was thanked with {i}.', '{n} explored the attic of an old cottage and found {i}.', '{n} followed a trail of glitter and found {i} at the end.'],
 };
 const pomOn = () => state.settings.companion !== false;
@@ -730,11 +751,12 @@ function pomSeason(dt) { const m = dt.getMonth(); return m === 11 || m < 2 ? ['w
 function pomAdventure(k) {
   const { g, t } = dayGlow(k); if (g < GLOW_ADV) return null;
   const finished = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done' && p.endDate === k);
-  const theme = finished || t.crafted ? 'craft' : t.pauses + t.resets ? 'brave' : t.moves ? 'move' : t.checkins ? 'calm' : 'any';
+  let theme = finished || t.crafted ? 'craft' : t.pauses + t.resets ? 'brave' : t.moves ? 'move' : t.checkins ? 'calm' : 'any';
   const have = new Set(state.companion.found.map(f => f.id));
   let pool = POM_ITEMS.filter(i => !have.has(i[0]) && (i[3] === 'yarn' || i[3] === 'seed' || i[3] === 'nook' || (i[3] === 'season' && pomSeason(parseKey(k)).includes(i[0])) || (i[3] === 'rare' && g >= GLOW_FULL && i[0] !== 'r-trophy')));
   let item = finished && !have.has('r-trophy') ? 'r-trophy' : null;
   if (!item && pool.length) { const pref = theme === 'craft' ? pool.filter(i => i[3] === 'yarn' || i[0].startsWith('n-')) : theme === 'move' ? pool.filter(i => i[3] === 'seed') : pool; const ps = pref.length ? pref : pool; item = ps[Math.floor(seeded(k, 3) * ps.length)][0]; }
+  if (goldenDay(k)) { const rare = POM_ITEMS.filter(i => i[3] === 'rare' && i[0] !== 'r-trophy' && !have.has(i[0])); if (rare.length && !finished) { item = rare[Math.floor(seeded(k, 9) * rare.length)][0]; theme = 'golden'; } }
   const st = POM_STORIES[theme], text = st[Math.floor(seeded(k, 5) * st.length)];
   return { k, theme, item, text };
 }
@@ -754,6 +776,7 @@ function pomCatchUp() {
   if (changed) save();
 }
 function pomSvg(size, mood) {
+  const gear = pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round ball of rainbow yarn with a face; strands are drawn as curved bands.
   const cols = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
   const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${30 + i * 9}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
@@ -764,14 +787,14 @@ function pomSvg(size, mood) {
     <defs><clipPath id="pc${size}"><circle cx="50" cy="52" r="34"/></clipPath><radialGradient id="pg${size}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8ee"/><stop offset="1" stop-color="#f3d9e6"/></radialGradient></defs>
     <ellipse cx="50" cy="92" rx="26" ry="4" fill="#000" opacity=".08"/>
     <path d="M80 70q14 6 10 18" fill="none" stroke="#a24bd1" stroke-width="3.5" stroke-linecap="round"/>
-    <circle cx="50" cy="52" r="34" fill="url(#pg${size})"/>
+    ${gear.cape}<circle cx="50" cy="52" r="34" fill="url(#pg${size})"/>
     <g clip-path="url(#pc${size})" opacity=".55">${strands}</g>
     <circle cx="50" cy="52" r="34" fill="none" stroke="#e6c3d4" stroke-width="2"/>
     <ellipse cx="50" cy="56" rx="21" ry="15" fill="#fffaf4" opacity=".93"/>
     ${eyes}<ellipse cx="34" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="66" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
     <path d="M46 60q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/>
     <line x1="24" y1="18" x2="40" y2="34" stroke="#c99a5b" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="17" r="3" fill="#e40303"/>
-    ${mood === 'sleep' ? '<text x="78" y="26" font-size="12" font-weight="700" fill="#7a3fd1">z</text><text x="86" y="16" font-size="9" font-weight="700" fill="#7a3fd1">z</text>' : ''}
+    ${gear.front}${mood === 'sleep' ? '<text x="78" y="26" font-size="12" font-weight="700" fill="#7a3fd1">z</text><text x="86" y="16" font-size="9" font-weight="700" fill="#7a3fd1">z</text>' : ''}
   </svg>`;
 }
 let pomLastGlow = null;
@@ -806,7 +829,7 @@ function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
   const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
-  const body = `<div class="pom-map" id="pom-map"></div><div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
+  const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
     ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
   return [`🏡 ${n}'s nook`, body, ''];
@@ -2014,7 +2037,7 @@ function nowCard(k, d) {
   const sparks = Array.from({ length: GLOW_FULL }, (_, i) => `<i class="${i < g ? 'on' : ''}" style="--i:${i}"></i>`).join('');
   const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
   return `<section class="card now-card"><div class="pom-row">${pomOn() ? `<button class="pom-sprite ${grew ? 'hop' : ''}" data-act="pom-nook" aria-label="Open ${esc(pomName())}'s nook">${pomSvg(64, mood)}</button>` : ''}
-    <div class="pom-txt"><small class="muted">${pomOn() ? esc(pomName()) + ' · ' : ''}now</small><b class="now-t">${esc(n.t)}</b>${pomOn() ? `<div class="pom-glow" title="Today's glow">${sparks}<small class="glow-n">${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</small>${state.companion.placed.length ? `<span class="pom-mini">${state.companion.placed.map(id => POM_ITEM[id] ? POM_ITEM[id][1] : '').join('')}</span>` : ''}</div>` : ''}</div>${btn ? `<div class="now-act">${btn}</div>` : ''}</div></section>`;
+    <div class="pom-txt"><small class="muted">${pomOn() ? `${esc(pomName())} · Lv ${pomLevel().i + 1} · ` : ''}now</small><b class="now-t">${esc(n.t)}</b>${pomOn() ? `<div class="pom-glow" title="Today's glow">${sparks}<small class="glow-n">${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</small>${state.companion.placed.length ? `<span class="pom-mini">${state.companion.placed.map(id => POM_ITEM[id] ? POM_ITEM[id][1] : '').join('')}</span>` : ''}</div>` : ''}</div>${btn ? `<div class="now-act">${btn}</div>` : ''}</div>${trioRow(k)}</section>`;
 }
 function quickRow(k, d) {
   const cur = currentProject(), e = cbDay(k), crafted = !!(e && (e.projects || []).length);
@@ -2042,6 +2065,66 @@ function todayBody(k, d) {
   return h;
 }
 
+/* ---------- Gentle game layer: daily trio, Pom levels and challenge stickers ---------- */
+const TRIO_CHECKS = {
+  checkin: ['💭', 'Mood check-in', d => (d.checkins || []).length > 0, 'checkin'],
+  sleep: ['😴', 'Log your sleep', d => !!d.sleep, 'fold-open', 'sleep'],
+  meals3: ['🍽️', 'Log 3 meals', d => eatsOf(d).length >= 3, 'p-log'],
+  move: ['🏃', 'Move a little', d => (d.moves || []).length > 0, 'move-log'],
+  craft: ['🎨', 'Craft a bit', (d, k) => !!(cbDay(k) && (cbDay(k).projects || []).length), null],
+  share: ['💬', 'Share your day', d => !!d.shared, 'share'],
+};
+// Three small things for the day, picked from your own small steps and daily checks. Same three all day.
+function trioFor(k) {
+  const S = state.settings, picks = [];
+  if (S.challenges.length) picks.push('ch:' + S.challenges[Math.floor(hash01(k, 21) * S.challenges.length)]);
+  const pool = Object.keys(TRIO_CHECKS).filter(x => (x !== 'share' || S.share.on) && (x !== 'craft' || cb)).sort((a, b) => hash01(k + a, 22) - hash01(k + b, 22));
+  for (const x of pool) { if (picks.length >= 3) break; picks.push(x); }
+  return picks;
+}
+function trioItem(k, id) {
+  const d = state.days[k] || {};
+  if (id.startsWith('ch:')) { const c = CH[id.slice(3)]; return c ? { ico: c.ico, l: c.title, done: (d.ch || []).includes(c.id), act: 'ch-tick', id: c.id } : null; }
+  const t = TRIO_CHECKS[id]; return t ? { ico: t[0], l: t[1], done: !!t[2](d, k), act: t[3], fold: t[4] } : null;
+}
+const goldenDay = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
+function trioRow(k) {
+  const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
+  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act && !i.done ? `data-act="${i.act}"` : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
+}
+// Levels grow with all the glow ever gathered; nothing is ever taken away.
+const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];
+let tgCache = { at: 0, v: 0 };
+function totalGlow() {
+  if (Date.now() - tgCache.at < 400) return tgCache.v;
+  const keys = new Set([...Object.keys(state.days), ...(cb && cb.days ? Object.keys(cb.days) : [])]);
+  let v = 0; for (const k of keys) v += Math.min(GLOW_FULL + 4, dayGlow(k).g) + (goldenDay(k) ? 3 : 0);
+  tgCache = { at: Date.now(), v }; return v;
+}
+function pomLevel() { const g = totalGlow(); let i = 0; while (i + 1 < POM_LEVELS.length && g >= POM_LEVELS[i + 1][0]) i++; return { i, g, name: POM_LEVELS[i][1], next: POM_LEVELS[i + 1] || null }; }
+function pomGear(lv) {
+  const cape = lv >= 5 ? '<path d="M18 52q32 46 64 0l6 34q-38 16 -76 0z" fill="#5b3fc4" opacity=".9"/><circle cx="26" cy="78" r="1.6" fill="#ffd400"/><circle cx="74" cy="80" r="1.6" fill="#ffd400"/><circle cx="50" cy="88" r="1.6" fill="#ffd400"/>' : '';
+  let front = '';
+  if (lv >= 1) front += '<path d="M22 72q28 13 56 0l-1 7q-27 11 -54 0z" fill="#e40303"/><path d="M22 72q28 13 56 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/><rect x="61" y="76" width="9" height="17" rx="3" fill="#ff8c00"/>';
+  if (lv >= 3) front += '<rect x="78" y="42" width="15" height="22" rx="5" fill="#c47a3c"/><path d="M80 44q5.5 -8 11 0" stroke="#8a5428" fill="none" stroke-width="2"/><rect x="81" y="50" width="9" height="5" rx="2" fill="#e0a560"/>';
+  if (lv >= 4) front += ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'].map((c, i) => `<circle cx="${26 + i * 9.6}" cy="${22 - Math.sin((i / 5) * Math.PI) * 6}" r="5" fill="${c}"/><circle cx="${26 + i * 9.6}" cy="${22 - Math.sin((i / 5) * Math.PI) * 6}" r="1.8" fill="#fff8d0"/>`).join('');
+  else if (lv >= 2) front += '<path d="M24 34q26 -34 52 0z" fill="#3a6bff"/><path d="M30 28q20 -20 40 0" stroke="#ffd400" stroke-width="3" fill="none"/><rect x="22" y="30" width="56" height="8" rx="4" fill="#a24bd1"/><circle cx="50" cy="6" r="6" fill="#ff8c00"/>';
+  return { cape, front };
+}
+// Stickers: one for each small step that reached its weekly target, week by week.
+function stickers() {
+  const byWeek = {};
+  for (const [k, d] of Object.entries(state.days)) for (const id of d.ch || []) { const w = keyOf(mondayOf(parseKey(k))); (byWeek[w] = byWeek[w] || {})[id] = (byWeek[w][id] || 0) + 1; }
+  const out = []; for (const [w, m] of Object.entries(byWeek)) for (const [id, n] of Object.entries(m)) if (CH[id] && n >= CH[id].target) out.push({ w, id });
+  return out.sort((a, b) => b.w.localeCompare(a.w));
+}
+function gameNookHtml() {
+  const L = pomLevel(), st = stickers(), golden = Object.keys(state.days).filter(goldenDay).length;
+  const pct = L.next ? Math.round((L.g - POM_LEVELS[L.i][0]) / (L.next[0] - POM_LEVELS[L.i][0]) * 100) : 100;
+  return `<div class="lvl"><b>Level ${L.i + 1} · ${esc(L.name)}</b><small>${L.next ? `${L.next[0] - L.g} glow to ${esc(L.next[1].toLowerCase())}` : 'Fully dressed for every adventure'} · ${plural(golden, 'golden thread')}</small><div class="pp-bar"><i style="width:${pct}%"></i></div></div>
+    <h3 class="pom-h">🏅 Sticker book <small>${st.length}</small></h3>${st.length ? `<div class="stk">${st.slice(0, 40).map(x => `<div class="stk-i" title="${esc(CH[x.id].title)}"><span>${CH[x.id].ico}</span><small>${esc(dfmt(parseKey(x.w), { day: 'numeric', month: 'short' }))}</small></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Reach a small step\'s weekly target and its sticker lands here.</p>'}`;
+}
+
 /* ---------- Pom reacts the moment you log something ---------- */
 let pomPopPrev = null;
 const POP_SAY = {
@@ -2056,19 +2139,23 @@ const POP_SAY = {
 function pomGlowCheck() {
   if (!pomOn()) return;
   const k = keyOf(today()), cur = dayGlow(k);
+  cur.golden = goldenDay(k); cur.lv = pomLevel().i;
   const prev = pomPopPrev; pomPopPrev = cur;
-  if (!prev || cur.g <= prev.g) return;
+  if (!prev) return;
+  if (cur.lv > prev.lv) return pomPop(0, cur.g, `${pomName()} got a new look: ${POM_LEVELS[cur.lv][1].toLowerCase()}! Tap Pom to see.`, `Level ${cur.lv + 1}! 🎉`);
+  if (cur.golden && !prev.golden) return pomPop(cur.g - prev.g, cur.g, 'All three done. A rare find is guaranteed tonight.', '🧵 Golden thread!');
+  if (cur.g <= prev.g) return;
   const what = Object.keys(cur.t).find(x => cur.t[x] > prev.t[x]) || 'meals';
   const says = POP_SAY[what] || POP_SAY.meals, say = says[Math.floor(Math.random() * says.length)];
   pomPop(cur.g - prev.g, cur.g, say);
 }
-function pomPop(add, g, say) {
+function pomPop(add, g, say, head) {
   let el = document.getElementById('pom-pop');
   if (!el) { el = document.createElement('div'); el.id = 'pom-pop'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   const full = g >= GLOW_FULL, left = Math.max(0, GLOW_ADV - g);
   const tail = full ? 'Fully glowing: rare finds tonight! 🌟' : left ? `${left} more for an adventure tonight` : 'Adventure tonight ✨';
   el.innerHTML = `<div class="pp-in"><div class="pp-sprite">${pomSvg(58, 'joy')}<div class="pp-burst">${'<i></i>'.repeat(8)}</div></div>
-    <div class="pp-txt"><b>+${add} glow ✨ <span>${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></b><small>${esc(say)}</small><div class="pp-bar"><i style="width:${Math.min(100, g / GLOW_FULL * 100)}%"></i></div><small class="muted">${esc(tail)}</small></div></div>`;
+    <div class="pp-txt"><b>${head ? esc(head) : `+${add} glow ✨`} <span>${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></b><small>${esc(say)}</small><div class="pp-bar"><i style="width:${Math.min(100, g / GLOW_FULL * 100)}%"></i></div><small class="muted">${esc(tail)}</small></div></div>`;
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {}
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200);
@@ -2786,7 +2873,7 @@ document.addEventListener('click', e => {
       const k = keyOf(ui.view === 'day' ? ui.date : today()), d = dayOf(k, true), id = t.dataset.id; d.ch = d.ch || [];
       const had = d.ch.includes(id); d.ch = had ? d.ch.filter(x => x !== id) : [...d.ch, id]; cleanDay(k); save();
       const before = chWeek(id, mondayOf(parseKey(k)));
-      render(); if (!had && before === CH[id].target) toast(`${CH[id].ico} Done for this week. Lovely.`); break;
+      render(); if (!had && before === CH[id].target) { if (pomOn()) pomPop(0, dayGlow(keyOf(today())).g, `${CH[id].ico} ${CH[id].title}: weekly target reached. A sticker for the nook!`, '🏅 New sticker!'); else toast(`${CH[id].ico} Done for this week. Lovely.`); } break;
     }
     case 'ch-pick': openSheet({ kind: 'chpick' }); break;
     case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { const old = S2.challenges.shift(); S2.challenges.push(id); toast(`Swapped out ${CH[old].title.toLowerCase()}`); } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
