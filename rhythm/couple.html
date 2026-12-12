@@ -108,13 +108,21 @@ send.onclick = () => {
   if (!pick) return;
   const t = note.value.trim().slice(0, 200);
   let text = t || LOVE[pick][1];
-  if (document.getElementById('addlink').checked) text += '\nSave in Rhythm: ' + new URL('rhythm.html', location.href).href + '#love=' + encodeURIComponent(JSON.stringify(Object.assign(t ? { m: pick, t: t.slice(0, 140), at: Date.now() } : { m: pick, at: Date.now() }, comp.p ? { c: { n: comp.n || 'Friend', p: comp.p } } : {})));
+  if (document.getElementById('addlink').checked) text += '\nSave in Rhythm: ' + packLove(pick, t, comp);
   pv.toBlob(blob => {
     const file = new File([blob], 'with-love.png', { type: 'image/png' }), done = () => { document.getElementById('sent').style.display = 'block'; };
     if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).then(done).catch(() => {});
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'with-love.png'; a.click(); done(); }
   }, 'image/png');
 };
+// Short reply link, read by unpackLove in Rhythm: /hi/#<kind>.<time>.<colour>.<name>.<note>
+function packLove(m, t, c) {
+  const word = x => encodeURIComponent(x).replace(/_/g, '%5F').replace(/%20/g, '_').replace(/\./g, '%2E');
+  const mk = { heart: 'h', walk: 'w', proud: 'p', tea: 't', craft: 'c', hug: 'g' }[m], pk = c.p ? c.p[0] : '-';
+  let s = `${mk}.${Math.floor(Date.now() / 1000).toString(36)}.${pk}.${c.p ? word(c.n || 'Friend') : ''}`;
+  if (t) s += '.' + encodeURIComponent(t.slice(0, 140)).replace(/_/g, '%5F').replace(/%20/g, '_');
+  return new URL('../hi/', location.href).href + '#' + (t ? s : s.replace(/\.+$/, ''));
+}
 renderComp();
 </script>
 </body>

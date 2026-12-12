@@ -348,9 +348,9 @@ async function fetchWeather(force) {
 
 /* ---------- Couple mode: your partner replies from a tiny page; the reply travels back as a link, no server ---------- */
 function readLoveHash() {
-  const m = /[#&]love=([^&]+)/.exec(location.hash); if (!m) return false;
+  const m = /[#&]love=([^&]+)/.exec(location.hash), sh = /[#&]l=([^&]+)/.exec(location.hash); if (!m && !sh) return false;
   try {
-    const o = JSON.parse(decodeURIComponent(m[1])); if (!o || !LOVE[o.m]) return false;
+    const o = sh ? unpackLove(sh[1]) : JSON.parse(decodeURIComponent(m[1])); if (!o || !LOVE[o.m]) return false;
     const at = Number(o.at) || Date.now(), id = `${o.m}-${at}`;
     state.love = state.love || [];
     const fresh = !state.love.some(l => l.id === id);
@@ -366,5 +366,14 @@ function loveCard() {
   return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your partner${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
     <button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button></section>`;
 }
-const coupleUrl = () => new URL('couple.html', location.href).href;
+// Short links: the partner page lives at /love/, replies come back as /hi/#w.tbx3k1.f.Bo.Text (see couple.html packLove).
+const coupleUrl = () => new URL('../love/', location.href).href;
+const LOVE_K = { h: 'heart', w: 'walk', p: 'proud', t: 'tea', c: 'craft', g: 'hug' }, PAL_K = { o: 'ocean', f: 'forest', s: 'sunset', b: 'berry', n: 'night', e: 'earth' };
+const unword = x => decodeURIComponent(String(x || '').replace(/_/g, ' '));
+function unpackLove(raw) {
+  const [mk, at36, pk, name, ...rest] = String(raw).split('.'), m = LOVE_K[mk]; if (!m) return null;
+  const o = { m, at: (parseInt(at36, 36) || Math.floor(Date.now() / 1000)) * 1000 }, t = unword(rest.join('.'));
+  if (t) o.t = t; if (PAL_K[pk]) o.c = { n: unword(name) || 'Friend', p: PAL_K[pk] };
+  return o;
+}
 
