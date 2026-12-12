@@ -719,3 +719,9 @@ textarea.input{min-height:72px;resize:vertical}
 .ghost-edit{margin-top:4px;background:none;border:none;color:var(--muted)}
 .sheet.nightfall .ghost-edit{color:#d6c8f0}
 .all-apps{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}.all-apps>span:first-child{font-size:26px}.all-apps>span:nth-child(2){flex:1}.all-apps b{display:block}.all-apps small{color:var(--muted)}
+
+/* Journey as one scroll */
+.jr-head{flex-wrap:wrap}
+.jr-jump{margin:2px 0 0;width:100%;flex-wrap:nowrap;overflow-x:auto}
+.jr-part{scroll-margin-top:72px;margin-top:18px}
+.jr-sub{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 4px 8px;font-weight:800}

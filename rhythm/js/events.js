@@ -8,7 +8,8 @@ document.addEventListener('click', e => {
   if (act === 'fold-open' && ui.view !== 'day') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
   switch (act) {
-    case 'nav': ui.view = t.dataset.group === 'journey' ? (ui.jr || 'week') : t.dataset.view; if (['week', 'month', 'year'].includes(ui.view)) ui.jr = ui.view; ui.delArmed = false; render(); window.scrollTo(0, 0); break;
+    case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
+    case 'jr-jump': jrScroll(t.dataset.to); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); ui.editSleep = null; render(); break;
     case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); ui.editSleep = null; render(); break;
     case 'day-today': ui.date = today(); render(); break;
@@ -63,6 +64,11 @@ document.addEventListener('click', e => {
       const had = d.ch.includes(id); d.ch = had ? d.ch.filter(x => x !== id) : [...d.ch, id]; cleanDay(k); save();
       const before = chWeek(id, mondayOf(parseKey(k)));
       render(); if (had) toast(`${CH[id].ico} Unticked`); if (!had && before === CH[id].target) { if (pomOn()) pomPop(0, dayGlow(keyOf(today())).g, `${CH[id].ico} ${CH[id].title}: weekly target reached. A sticker for the nook!`, '🏅 New sticker!'); else toast(`${CH[id].ico} Done for this week. Lovely.`); } break;
+    }
+    case 'trio-tog': {
+      const k = keyOf(today()), d = dayOf(k, true), id = t.dataset.id, had = (d.trioOff || []).includes(id);
+      d.trioOff = had ? d.trioOff.filter(x => x !== id) : [...(d.trioOff || []), id]; cleanDay(k); save(); render();
+      toast(had ? `${TRIO_CHECKS[id][0]} Ticked again` : `${TRIO_CHECKS[id][0]} Unticked. What you logged stays.`, had ? null : { label: 'Undo', fn: () => { const dd = dayOf(k, true); dd.trioOff = (dd.trioOff || []).filter(x => x !== id); cleanDay(k); save(); render(); } }); break;
     }
     case 'ch-pick': openSheet({ kind: 'chpick' }); break;
     case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { const old = S2.challenges.shift(); S2.challenges.push(id); toast(`Swapped out ${CH[old].title.toLowerCase()}`); } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
@@ -235,7 +241,7 @@ document.addEventListener('toggle', e => { const f = e.target; if (f.matches && 
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
-{ const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (hv === 'journey') { ui.view = 'week'; history.replaceState(null, '', location.pathname); } else if (['day', 'week', 'month', 'year', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
+{ const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });

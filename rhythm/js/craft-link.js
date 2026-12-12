@@ -277,10 +277,10 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
-function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
+function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
-  if (['garden', 'spiral', 'patterns', 'palette'].includes(ui.lens) && !window.d3) ui.lens = 'overall';
+  if (ui.lens === 'palette' || (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3)) ui.lens = 'overall';
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
     ${lensBar()}`;
@@ -390,12 +390,14 @@ function trioFor(k) {
 function trioItem(k, id) {
   const d = state.days[k] || {};
   if (id.startsWith('ch:')) { const c = CH[id.slice(3)]; return c ? { ico: c.ico, l: c.title, done: (d.ch || []).includes(c.id), act: 'ch-tick', id: c.id } : null; }
-  const t = TRIO_CHECKS[id]; return t ? { ico: t[0], l: t[1], done: !!t[2](d, k), act: t[3], fold: t[4] } : null;
+  const t = TRIO_CHECKS[id]; if (!t) return null;
+  const logged = !!t[2](d, k), off = (d.trioOff || []).includes(id);
+  return { ico: t[0], l: t[1], done: logged && !off, act: logged ? 'trio-tog' : t[3], fold: logged ? null : t[4], id: logged ? id : undefined, auto: true };
 }
 const goldenDay = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
-  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act && (!i.done || i.id) ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
+  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
 }
 // Levels grow with all the glow ever gathered; nothing is ever taken away.
 const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];

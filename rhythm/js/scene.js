@@ -25,7 +25,7 @@ function sceneCard(k, d) {
 function bigAction(k, d) {
   const e = cbDay(k), crafted = !!(e && (e.projects || []).length), cur = currentProject();
   if (cb && cur && !crafted) return `<button class="big-act" data-act="fold-open" data-fold="craft"><span>🎨</span><div><b>Craft a little on ${esc(cur.p.title || 'your project')}?</b><small>Even 15 minutes counts double for Pom</small></div></button>`;
-  const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean).find(i => !i.done && i.act);
+  const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean).find(i => !i.done && i.act && i.act !== 'trio-tog');
   if (it) return `<button class="big-act" data-act="${it.act}"${it.id ? ` data-id="${it.id}"` : ''}${it.fold ? ` data-fold="${it.fold}"` : ''}><span>${it.ico}</span><div><b>${esc(it.l)}</b><small>One more bead towards a golden thread</small></div></button>`;
   return '';
 }
@@ -40,10 +40,13 @@ function plusRing() {
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
-function jrSeg() {
-  const v = ui.view;
-  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="seg jr-seg" role="group">${[['week', 'Week'], ['month', 'Month'], ...(monthsWithData() >= 3 || v === 'year' ? [['year', 'Year']] : [])].map(([id, l]) => `<button class="${v === id ? 'on' : ''}" data-act="nav" data-view="${id}">${l}</button>`).join('')}</div></div>`;
+// Journey is one scroll: this week, this month, and (once there are 3 months of data) the year.
+function renderJourney() {
+  const yr = monthsWithData() >= 3, parts = [['week', 'This week', renderWeek()], ['month', 'This month', renderMonth()], ...(yr ? [['year', 'The year', renderYear()]] : [])];
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` +
+    parts.map(([id, l, html]) => `<div class="jr-part" id="jr-${id}"><h3 class="jr-sub">${l}</h3>${html}</div>`).join('');
 }
+const jrScroll = id => setTimeout(() => { const el = document.getElementById('jr-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
 function renderMonth() {
   ui.mk = ui.mk || keyOf(today()).slice(0, 7);
   const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
