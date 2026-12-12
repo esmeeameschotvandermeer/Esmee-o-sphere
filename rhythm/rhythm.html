@@ -643,7 +643,20 @@ textarea.input{min-height:72px;resize:vertical}
 .pal-sk{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px}
 .pal-sk small{font-size:10.5px;text-align:center;line-height:1.2}
 .pal-sk code{font-size:9.5px;color:var(--muted)}
-[data-look] .love-card,.love-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#ffe3ef,#efe3ff);border:none}
+[data-look] .love-card,.letter-card{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff4e8,#ffe3ef)}
+.letter-card .letter-env{font-size:34px;animation:ripop .5s both}
+.letter-card div{flex:1}.letter-card small{display:block;color:var(--muted);font-weight:700}.letter-card b{font-size:15px}
+.letter{background:#fffaf3;color:#3a2f2a;border-radius:16px;padding:18px 18px 14px;font-family:Georgia,'Times New Roman',serif;box-shadow:inset 0 0 0 1px #f0e2cf;position:relative}
+.letter p{line-height:1.5;margin:0 0 10px}.letter-hi{font-size:18px}.letter-pom{float:right;margin:-6px -4px 4px 8px}
+.letter-list{list-style:none;padding:0;margin:4px 0 12px}.letter-list li{display:flex;gap:10px;padding:8px 0;border-top:1px dashed #e8d6bf;line-height:1.45}.letter-list li span:first-child{font-size:20px}
+.letter-ps{background:#fff0dc;border-radius:12px;padding:10px 12px}.letter-sign{text-align:right;margin-top:14px!important}
+.fp-grid{display:grid;grid-template-columns:minmax(100px,1.4fr) repeat(4,1fr);gap:4px;align-items:center;margin:8px 0 12px}
+.fp-h{font-size:11px;color:var(--muted);font-weight:700;text-align:center}
+.fp-w{font-size:13.5px;font-weight:700;text-transform:capitalize;display:flex;align-items:center;gap:5px}.fp-w small{color:var(--muted);font-weight:600}
+.fp-c{height:30px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#2a2224}
+.fp-list{margin:0 0 6px;padding-left:18px;line-height:1.5;font-size:14px}.fp-list b{text-transform:capitalize}
+.helped-box{margin-bottom:12px}.helped-box small{opacity:.7}
+.love-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#ffe3ef,#efe3ff);border:none}
 :root[data-theme=dark] .love-card,:root[data-theme=dark][data-look] .love-card{background:linear-gradient(135deg,#3a2234,#2a2340)}
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .love-card,:root[data-look]:not([data-theme=light]) .love-card{background:linear-gradient(135deg,#3a2234,#2a2340)}}
 .love-row{display:flex;gap:12px;align-items:center;margin-bottom:10px;position:relative}
@@ -854,7 +867,7 @@ function normPause(p) {
   if (!p || typeof p !== 'object') return null;
   return { id: str(p.id, 40) || uid(), at: isHM(p.at) ? p.at : null, moods: normMoods(p.moods), before: str(p.before, 500),
     hungry: ['yes', 'no', 'unsure'].includes(p.hungry) ? p.hungry : null, u1: clampInt(p.u1, 1, 10), u2: clampInt(p.u2, 1, 10),
-    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat', 'craft'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80) };
+    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat', 'craft'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80), helped: (Array.isArray(p.helped) ? p.helped : []).filter(h => typeof h === 'string' && /^[a-z]{2,10}$/.test(h)).slice(0, 10) };
 }
 function normCheckin(c) {
   if (!c || typeof c !== 'object') return null;
@@ -1064,6 +1077,7 @@ function normalize(raw) {
   out.wxAt = Number(raw.wxAt) || 0;
   if (isKey(raw.ritual)) out.ritual = raw.ritual;
   if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
+  if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
@@ -1496,6 +1510,7 @@ function renderSheet() {
   else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
+  else if (sheet.kind === 'letter') [title, body, foot] = letterSheet();
   else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
   else if (sheet.kind === 'evening') [title, body, foot] = eveningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
@@ -1615,7 +1630,90 @@ function saveMeal() {
 }
 
 // Pause: notice, check hunger, surf the urge, choose.
-function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '' }, dur: 5 }); }
+function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '', helped: [] }, dur: 5 }); }
+// ---- What helped (after a craving) ----
+const HELPS = [['breath', '🫁', 'Breathing'], ['wait', '⏳', 'Waiting it out'], ['name', '💭', 'Naming the feeling'], ['walk', '🚶', 'A walk or moving'], ['drink', '🍵', 'Tea or water'], ['craft', '🧶', 'Crafting'], ['talk', '💬', 'Talking to someone'], ['rest', '🛋️', 'Resting'], ['slow', '🍫', 'Eating it slowly'], ['other', '✨', 'Something else']];
+const HELP = Object.fromEntries(HELPS.map(h => [h[0], h]));
+function helpCounts(days = 90) {
+  const c = {}, t0 = today();
+  for (let i = 0; i < days; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (d) (d.pauses || []).forEach(p => (p.helped || []).forEach(h => { c[h] = (c[h] || 0) + 1; })); }
+  return Object.entries(c).filter(([h]) => HELP[h]).sort((a, b) => b[1] - a[1]);
+}
+function helpedBox() {
+  const top = helpCounts().slice(0, 3); if (!top.length) return '';
+  return `<div class="soft-box helped-box"><b>💡 What helped you before</b><br>${top.map(([h, n]) => `${HELP[h][1]} ${esc(HELP[h][2].toLowerCase())} <small>(${n}×)</small>`).join(' · ')}</div>`;
+}
+// ---- Pom's Sunday letter ----
+const sundayOf = dt => addDays(dt, (7 - dt.getDay()) % 7);
+function letterWeek() { const t = today(), dow = t.getDay(); if (dow === 0 && new Date().getHours() >= 12) return keyOf(t); if (dow === 1) return keyOf(addDays(t, -1)); return null; }
+function letterCard() {
+  if (!pomOn()) return ''; const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
+  return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>A letter from ${esc(pomName())}</small><b>${esc(pomName())} wrote you a note about your week</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
+}
+function letterNotes(endK) {
+  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
+  const meals = S.meals.filter(m => m.on).map(m => [m, keys.filter(k => D(k).meals && D(k).meals[m.id]).length]).sort((a, b) => b[1] - a[1]);
+  if (meals[0] && meals[0][1] >= 2) out.push(['🍽️', `You had ${meals[0][0].name.toLowerCase()} on ${meals[0][1]} of the 7 days. That steady rhythm is what keeps cravings quieter.`]);
+  const ps = keys.flatMap(k => D(k).pauses || []);
+  if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2 && p.u2 < p.u1); out.push(['🌊', `You paused ${plural(ps.length, 'time')} when an urge came${dr.length ? `, and the wave got smaller ${dr.length === ps.length ? 'every time' : `${plural(dr.length, 'time')}`}` : ''}. That is real bravery.`]); }
+  const hc = {}; ps.forEach(p => (p.helped || []).forEach(h => { hc[h] = (hc[h] || 0) + 1; }));
+  const th = Object.entries(hc).sort((a, b) => b[1] - a[1])[0]; if (th && HELP[th[0]]) out.push([HELP[th[0]][1], `${HELP[th[0]][2]} helped you most with cravings. Good to remember.`]);
+  if (cb) {
+    const cd = keys.filter(k => ((cbDay(k) || {}).projects || []).length).length, fin = (cb.projects || []).filter(p => p.status === 'done' && keys.includes(p.endDate));
+    if (fin.length) out.push(['🎉', `You finished ${fin.map(p => `“${esc(p.title || 'a project')}”`).join(' and ')}! I keep thinking about it.`]);
+    else if (cd >= 2) out.push(['🧶', `You crafted on ${cd} days. My favourite yarn days.`]);
+  }
+  const mv = keys.filter(k => (D(k).moves || []).length + (D(k).ch || []).length).length; if (mv >= 2) out.push(['🏃', `You moved on ${mv} days. Your body noticed, and so did I.`]);
+  const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next week softer.`]); }
+  const fc = {}; keys.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w] === 'green' || EMO[w] === 'yellow') fc[w] = (fc[w] || 0) + 1; })));
+  const tf = Object.entries(fc).sort((a, b) => b[1] - a[1])[0]; if (tf) out.push(['💛', `The good feeling that showed up most was “${esc(emoLabel(tf[0]))}”.`]);
+  const gd = keys.filter(goldenDay).length; if (gd) out.push(['🧵', `${plural(gd, 'golden thread day')}: all three small steps done.`]);
+  return out;
+}
+function letterSheet() {
+  const k = sheet.k, notes = letterNotes(k), pick = notes.slice(0, 3), ins = insights(k), tip = ins.list && ins.list[0] && ins.list[0][0] !== '🌱' ? ins.list[0] : null;
+  const end = parseKey(k), start = addDays(end, -6);
+  return [`💌 A letter from ${esc(pomName())}`, `<div class="letter"><div class="letter-pom">${pomSvg(70, 'joy')}</div>
+    <p class="letter-hi">Dear you,</p>
+    <p>I looked back at your week (${esc(dfmt(start, { day: 'numeric', month: 'short' }))} to ${esc(dfmt(end, { day: 'numeric', month: 'short' }))}) and here's what I noticed:</p>
+    ${pick.length ? `<ul class="letter-list">${pick.map(([e, t]) => `<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul>` : '<p>It was a quiet week in the app, and that is completely okay. Being here now counts.</p>'}
+    ${tip ? `<p class="letter-ps"><b>A thought for next week:</b> ${esc(tip[1])}</p>` : ''}
+    <p>Whatever happened, you are doing better than you think.</p>
+    <p class="letter-sign">With a soft yarn hug,<br><b>${esc(pomName())}</b> 🧶</p></div>`,
+    '<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, Pom</button>'];
+}
+// ---- Feeling patterns ----
+const PARTS = [['Morning', t => t >= 300 && t < 720], ['Afternoon', t => t >= 720 && t < 1020], ['Evening', t => t >= 1020 && t < 1260], ['Night', t => t >= 1260 || t < 300]];
+function feelingPatterns(days = 60) {
+  const t0 = today(), F = {};
+  for (let i = 0; i < days; i++) {
+    const k = keyOf(addDays(t0, -i)), d = state.days[k]; if (!d) continue;
+    const dow = parseKey(k).getDay(), wkend = dow === 0 || dow === 6;
+    const add = (w, at, urge) => { const f = F[w] = F[w] || { n: 0, parts: [0, 0, 0, 0], wk: 0, we: 0, urge: 0 }; f.n++; const tm = toMin(at); if (tm != null) f.parts[PARTS.findIndex(p => p[1](tm))]++; wkend ? f.we++ : f.wk++; if (urge) f.urge++; };
+    (d.checkins || []).forEach(c => c.emotions.forEach(w => add(w, c.at, false)));
+    (d.pauses || []).forEach(p => p.moods.forEach(w => add(w, p.at, true)));
+    eatsOf(d).forEach(e => (e.moods || []).forEach(w => add(w, e.at, false)));
+  }
+  return Object.entries(F).filter(([w, f]) => EMO[w] && f.n >= 2).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([w, f]) => {
+    const pi = f.parts.indexOf(Math.max(...f.parts)), timed = f.parts.reduce((a, b) => a + b, 0);
+    const when = timed >= 2 && f.parts[pi] / timed >= 0.5 ? PARTS[pi][0].toLowerCase() : '';
+    const days = f.wk / 5 > (f.we / 2) * 1.5 ? 'workday' : f.we / 2 > (f.wk / 5) * 1.5 ? 'weekend' : '';
+    let s = when || days ? `Mostly on ${days ? days + ' ' : ''}${when ? (when === 'night' ? 'nights' : when + 's') : 's'}` : 'Spread across the day';
+    if (s === 'Mostly on workdays' || s === 'Mostly on weekends') s = `Mostly on ${days}s`;
+    if (f.urge) s += `. Came before an urge ${plural(f.urge, 'time')}`;
+    return { w, f, s: s + '.' };
+  });
+}
+function patternsSection() {
+  const P = feelingPatterns();
+  if (!P.length) return `<section class="card"><h2>🔎 Feeling patterns</h2><p class="muted">Log a few more feelings and I'll show when each one tends to show up.</p></section>`;
+  const mx = Math.max(...P.flatMap(p => p.f.parts), 1);
+  return `<section class="card"><h2>🔎 Feeling patterns</h2><p class="muted" style="margin-top:0">Your last 60 days. Darker means more often.</p>
+    <div class="fp-grid"><span></span>${PARTS.map(p => `<span class="fp-h">${p[0]}</span>`).join('')}
+    ${P.map(p => `<span class="fp-w"><i class="qdot" style="background:${emoColor(p.w)}"></i>${esc(emoLabel(p.w))} <small>${p.f.n}×</small></span>${p.f.parts.map(n => `<span class="fp-c" style="background:${n ? `color-mix(in srgb,${emoColor(p.w)} ${Math.round(18 + 82 * n / mx)}%,var(--surface))` : 'var(--surface2,#f2eeee)'}">${n || ''}</span>`).join('')}`).join('')}</div>
+    <ul class="fp-list">${P.map(p => `<li><b>${esc(emoLabel(p.w))}</b>: ${esc(p.s)}</li>`).join('')}</ul>
+    <p class="hint">Feelings are signals of a need. Knowing when they come lets you plan something kind for that moment.</p></section>`;
+}
 function pauseSheet() {
   const p = sheet.p, st = sheet.step;
   if (st === 'feel') return ['🌊 Pause', `<p class="lead">Use this when you feel a pull to eat while you're not really hungry, or you're about to eat more than you want. It takes 2 to 10 minutes. You're still allowed to eat afterwards: the point is that you choose, instead of the urge.</p>
@@ -1643,7 +1741,7 @@ function pauseSheet() {
       <p class="prompt" id="pz-prompt">${esc(SURF_PROMPTS[0])}</p>${pomOn() ? `<div class="surf-pom">${pomSvg(56, '')}</div>` : ''}</div>`,
       '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="choose">I\'m done</button>'];
   }
-  if (st === 'choose') return ['🌊 What do you choose?', `<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
+  if (st === 'choose') return ['🌊 What do you choose?', `${helpedBox()}<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
     <div class="big-choice">
       <button class="${p.choice === 'enjoy' ? 'on' : ''}" data-act="p-choice" data-v="enjoy"><span class="e">🍫</span><span>I'll have it, slowly and on purpose<small>Sit down, no screens, really taste it.</small></span></button>
       ${(() => { const c = currentProject(); return c ? `<button class="${p.choice === 'craft' ? 'on' : ''}" data-act="p-choice" data-v="craft"><span class="e">🧶</span><span>15 minutes on ${esc(c.p.title || 'my project')}<small>Busy hands, something you enjoy.</small></span></button>` : ''; })()}
@@ -1655,7 +1753,8 @@ function pauseSheet() {
   const drop = p.u1 && p.u2 && p.u2 < p.u1;
   return ['🌊 Well done', `<div class="kind-box">${drop ? `<p><b>The urge went from ${p.u1} to ${p.u2}.</b></p>` : ''}
     <p>${p.choice === 'craft' ? 'Enjoy your crafting. Put on some music, settle in, and let your hands take over. It\'s noted as crafting for today.' : p.choice === 'enjoy' ? 'Enjoy it: sit down, take your time, and taste it. When it\'s done, it\'s done. No guilt needed.' : `Good choice${p.alt ? `: ${esc(p.alt.toLowerCase())}` : ''}. If the urge comes back, that's normal. You can pause again.`}</p>
-    <p>Stopping to notice is the skill. Whatever you chose is okay.</p></div>`,
+    <p>Stopping to notice is the skill. Whatever you chose is okay.</p></div>
+    <div class="field"><span class="lab">What helped, even a little?</span><div class="chips">${HELPS.map(([id, e, l]) => `<button class="chip calm ${(p.helped || []).includes(id) ? 'on' : ''}" data-act="p-helped" data-v="${id}" aria-pressed="${(p.helped || []).includes(id)}">${e} ${esc(l)}</button>`).join('')}</div><p class="hint">I'll remember, and remind you next time.</p></div>`,
     '<span class="spacer"></span><button class="btn calm" data-act="close">Close</button>'];
 }
 function savePause() {
@@ -2212,7 +2311,7 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
-  let h = loveCard() + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
+  let h = loveCard() + letterCard() + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
   { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
     h += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), !dd.craftDone); }
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
@@ -2373,13 +2472,13 @@ function renderMonth() {
   const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
   const prevSheet = sheet; sheet = { kind: 'wrapped', mk: ui.mk }; let body = '';
   try { body = wrappedSheet()[1]; } catch (_) { body = '<p class="muted">Nothing to show for this month yet.</p>'; } sheet = prevSheet;
-  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div><section class="card">${body}</section>${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
+  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div><section class="card">${body}</section>${patternsSection()}${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
 }
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
   const body = pomNookSheet()[1];
-  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}</div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}`;
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
@@ -3260,6 +3359,8 @@ document.addEventListener('click', e => {
     case 'p-dur': sheet.dur = Number(t.dataset.v); renderSheet(); break;
     case 'p-start': startTimer(); break;
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
+    case 'p-helped': { const h = sheet.p.helped = sheet.p.helped || [], v = t.dataset.v, i = h.indexOf(v); if (i >= 0) h.splice(i, 1); else h.push(v); savePause(); sheet.keepScroll = true; renderSheet(); break; }
+    case 'letter': state.letterSeen = t.dataset.k; save(); render(); openSheet({ kind: 'letter', k: t.dataset.k }); break;
     case 'p-alt': sheet.p.alt = sheet.p.alt === t.dataset.v ? '' : t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
     case 'p-done': { savePause(); sheet.step = 'done'; renderSheet(); const c = currentProject(); if (sheet.p.choice === 'craft' && c && !((cbDay(keyOf(today())) || {}).projects || []).includes(c.p.id)) cbToggleCrafted(c.p.id).then(() => render()); break; }
     case 'r-trig': case 'r-need': { const f = act === 'r-trig' ? 'triggers' : 'needs', v = t.dataset.v, r = sheet.r; r[f] = r[f].includes(v) ? r[f].filter(x => x !== v) : [...r[f], v]; sheet.keepScroll = true; renderSheet(); break; }
