@@ -2,6 +2,17 @@
 /* ---------- Redesign step 1: Pom's living scene, the ＋ ring, Journey, Pom tab, morning ritual ---------- */
 function skyPhase() { const h = new Date().getHours(); return h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; }
 function wxKind(c) { return c == null ? null : c <= 1 ? 'clear' : c <= 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || (c >= 85 && c <= 86) ? 'snow' : 'storm'; }
+function rainbowFor(wk, season, ph) {
+  // near = 0 (far away) .. 1 (right in front of you)
+  let near = { rain: .95, storm: .85, clear: .7, cloud: .45, snow: .3, fog: .2 }[wk || 'clear'];
+  near += { winter: -.15, spring: .1, summer: .1, autumn: 0 }[season];
+  if (ph === 'night') near -= .2;
+  near = Math.max(.1, Math.min(1, near));
+  const w = Math.round(85 + near * 85), top = Math.round(150 - near * 110), op = (ph === 'night' ? .22 : .25 + near * .5).toFixed(2), blur = near < .35 ? 1.5 : 0;
+  const style = `--rb-w:${w}%;--rb-top:${top}px;--rb-op:${op};--rb-blur:${blur}px`;
+  const twin = wk === 'rain' || wk === 'storm' ? `<span class="rbow twin" aria-hidden="true" style="${style}"></span>` : '';
+  return `<span class="rbow" aria-hidden="true" style="${style}" title="${near > .8 ? 'A rainbow right here' : near < .35 ? 'A rainbow far away' : 'A rainbow'}"></span>${twin}`;
+}
 function sceneCard(k, d) {
   const n = nextThing(d), { g } = dayGlow(k), ph = skyPhase(), w = state.wx && state.wx[k], wk = w ? wxKind(w.c) : null;
   const hr = new Date().getHours(), mood = g >= GLOW_FULL ? 'joy' : ph === 'night' && (hr >= 23 || hr < 6) ? 'sleep' : g >= GLOW_ADV ? 'joy' : '';
@@ -17,12 +28,12 @@ function sceneCard(k, d) {
   const sdeco = { winter: ['❄', 16, '🧣'], spring: ['🌸', 12, '🌷'], summer: ['✦', 8, '🕶️'], autumn: ['🍂', 12, '🍁'] }[season];
   const seasonFx = wk === 'snow' || wk === 'rain' || wk === 'storm' ? '' : `<div class="season ${season}" aria-hidden="true">${Array.from({ length: sdeco[1] }, (_, i) => `<i style="left:${(i * 61) % 97}%;animation-delay:${(i * 0.9) % 7}s;animation-duration:${7 + (i % 4)}s">${sdeco[0]}</i>`).join('')}</div>`;
   return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''} s-${season}">${seasonFx}
-    ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${ph !== 'night' && state.settings.look === 'pride' ? '<span class="rbow" aria-hidden="true"></span>' : ''}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
+    ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${rainbowFor(wk, season, ph)}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
     <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} ❓</button></div>
     <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
     ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
-    <div class="sc-ring ${pomOn() && visitorToday() ? 'with-guest' : ''}" aria-hidden="false">${dayRing(k, d)}</div>
+
   </section>`;
 }
 

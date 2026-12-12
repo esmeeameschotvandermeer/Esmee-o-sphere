@@ -853,3 +853,9 @@ textarea.input{min-height:72px;resize:vertical}
 .set-tabs .chip.on{background:var(--rainbow-soft,var(--accent-soft));border-color:var(--calm)}
 details.flat{background:none!important;border:none!important;box-shadow:none!important;padding:0!important}
 details.flat>summary{display:none}
+
+/* Always a rainbow: size, height, strength and softness come from the weather and season */
+.scene .rbow{left:calc((100% - var(--rb-w,130%)) / 2)!important;width:var(--rb-w,130%)!important;top:var(--rb-top,90px)!important;height:calc(var(--rb-w,130%) * 0)!important;aspect-ratio:2/1;height:auto!important;opacity:var(--rb-op,.32)!important;filter:blur(var(--rb-blur,0));z-index:0}
+.scene .rbow.twin{transform:scale(1.22);transform-origin:50% 100%;opacity:calc(var(--rb-op,.5) * .45)!important}
+.scene.night .rbow{filter:blur(1px) saturate(.6)}
+.scene .sc-ring{display:none}

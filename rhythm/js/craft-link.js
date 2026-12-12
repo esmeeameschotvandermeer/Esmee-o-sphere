@@ -355,7 +355,7 @@ function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${gentle ? '' : trioRow(k) + bigAction(k, d)}${miniTiles(k, d)}${k === keyOf(today()) ? enoughCard(d) : ''}</div>` + (full ? yarnCard(k, d) : '') + wrappedCard() + finishedCard();
+  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${gentle ? '' : trioRow(k) + bigAction(k, d)}${miniTiles(k, d)}${k === keyOf(today()) ? enoughCard(d) : ''}</div>` + yarnCard(k, d) + wrappedCard() + finishedCard();
   if (gentle) {
     const mealStatusG = `${eaten} of ${meals.length}`;
     h += fold('meals', '🍽️ Meals', mealStatusG, rhythmCard(d, true));
