@@ -148,7 +148,7 @@ function eveningSheet() {
     const done = d.wind || [];
     return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
       <p class="hint">Your wind-down window starts ${state.settings.windDown.win} minutes before bed. Tomorrow you get up at ${S.windDown.wake}, whatever happens tonight.</p>
-      ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}`,
+      ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>`,
       '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
   }
   const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
@@ -178,7 +178,7 @@ function morningSheet() {
   if (st === 'wake') {
     const done = (state.days[keyOf(today())] || {}).morn || [];
     return [`🌅 Morning routine · up at ${state.settings.windDown.wake}`, `<p class="lead">The same wake time every day, also at weekends and after a bad night, is the strongest anchor for better sleep. Tick what you did.</p>
-      ${MORN.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="morn" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}${dots}`, next];
+      ${state.settings.routine.morn.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="morn" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${dots}`, next];
   }
   if (st === 'sleep') {
     const hs = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];

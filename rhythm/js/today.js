@@ -140,6 +140,13 @@ function shareCard(d, isToday) {
   if (!hasData(d) && !isToday) return '';
   return `<button class="btn block share-btn" data-act="share">💬 ${isToday ? 'Share today' : 'Share this day'}${d.shared ? ` <small class="muted">· shared at ${d.shared}</small>` : ''}</button>`;
 }
+function routinesCard(k, d) {
+  if (k !== keyOf(today())) return '';
+  const S = state.settings, W = S.windDown, h = new Date().getHours(), eve = h >= 12 || h < 4;
+  const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
+  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
+  return `<section class="routine-top">${part('morning', '🌅', 'Morning', `up at ${W.wake}`, m, S.routine.morn.length, !eve)}${part('evening', '🌙', 'Evening', `from ${hmMinus(W.bed, W.win)} · bed ${W.bed}`, w, S.routine.wind.length, eve)}</section>`;
+}
 function windCard(d) {
   const S = state.settings; if (!S.windDown.on) return '';
   const now = nowMin(), bed = toMin(S.windDown.bed);
@@ -148,7 +155,7 @@ function windCard(d) {
   const done = d.wind || [];
   return `<section class="card wind"><h2>Wind down <small>bedtime ${S.windDown.bed}</small></h2>
     <p class="muted" style="font-size:13.5px">More sleep is one of the strongest levers for calmer eating tomorrow.</p>
-    ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}</section>`;
+    ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}</section>`;
 }
 
 /* ---------- Rendering: Week ---------- */
@@ -318,6 +325,17 @@ function renderSettings() {
   <section class="card preset-card"><h2>How much do you want today?</h2>
     <div class="presets">${Object.entries(PRESETS).map(([id, P]) => `<button class="preset ${pr === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${pr === id}"><b>${P.label}</b><small>${esc(P.hint)}</small></button>`).join('')}</div>
     <p class="hint">${pr ? 'You can still fine-tune everything below.' : 'Your own mix. Pick one above to reset to a preset.'}</p></section>
+  <section class="card" id="routines"><h2>🌅 🌙 Morning and evening routines</h2>
+    <p class="hint" style="margin:0 0 10px">Based on CBT for insomnia: get up at the same time every day, and give yourself a calm window before bed. Both routines sit at the top of Today, and you can open them any time.</p>
+    <div class="rt-times"><div class="field"><label for="wake">Wake-up time</label><input class="input" type="time" id="wake" value="${S.windDown.wake}" data-setting="windDown.wake"></div>
+    <div class="field"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div></div>
+    <div class="field"><label for="win">Evening routine starts</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes before bed</option>`).join('')}</select></div>
+    <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Open the routines by themselves<small>Morning when you open the app before noon, evening when your window starts.</small></span></label>
+    ${[['morn', '🌅 Morning activities'], ['wind', '🌙 Evening activities']].map(([k, l]) => `<h3 class="rt-h">${l}</h3>
+      <div class="rt-list">${S.routine[k].map((a, i) => `<div class="rt-row"><input class="input" value="${esc(a)}" maxlength="80" data-rtk="${k}" data-i="${i}" aria-label="Activity ${i + 1}"><button class="x-btn" data-act="rt-up" data-k="${k}" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="x-btn" data-act="rt-del" data-k="${k}" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}</div>
+      <div class="inline" style="margin-top:6px"><input class="input" id="rt-new-${k}" maxlength="80" placeholder="Add an activity"><button class="btn" data-act="rt-add" data-k="${k}">Add</button></div>
+      <button class="btn sm rt-reset" data-act="rt-reset" data-k="${k}">Back to the suggested list</button>`).join('')}
+  </section>
   <details class="card set-more"><summary><h2>Fine-tune</h2><small>meals, sleep, movement, sharing, imports, backup, look</small></summary>
   <section class="card"><h2>Your rhythm</h2>
     <p class="hint" style="margin:0 0 8px">The usual advice is three meals and two or three planned snacks, about every 3 to 4 hours. Change times to fit your day.</p>
@@ -331,13 +349,6 @@ function renderSettings() {
   </section>
   <section class="card"><h2>Calories</h2>
     <label class="toggle"><input type="checkbox" data-setting="showCalories" ${S.showCalories ? 'checked' : ''}><span>Show calories<small>Off by default. When on, you can add calories to food and see a total, without a goal or colours.</small></span></label>
-  </section>
-  <section class="card"><h2>Sleep routines</h2>
-    <p class="hint" style="margin:0 0 8px">Based on CBT for insomnia: a fixed wake time every day, and a calm window before bed. The morning routine opens by itself in the morning, the evening one at the start of your window. You also find both under Sleep on Today.</p>
-    <div class="field"><label for="wake">Fixed wake-up time</label><input class="input" type="time" id="wake" value="${S.windDown.wake}" data-setting="windDown.wake"></div>
-    <div class="field"><label for="win">Wind-down window before bed</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes</option>`).join('')}</select></div>
-    <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Wind-down checklist in the evening<small>Shows on Today from an hour before bedtime.</small></span></label>
-    <div class="field" style="margin:8px 0 0"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div>
   </section>
   <section class="card"><h2>Movement</h2>
     <div class="field"><label for="sp-min">Sport sessions a week: your minimum</label><select class="input" id="sp-min" data-setting="move.sportMin">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${S.move.sportMin === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>

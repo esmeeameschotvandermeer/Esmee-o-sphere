@@ -113,9 +113,9 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
-    case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = Number(t.dataset.i); d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }
+    case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = S.routine.morn[Number(t.dataset.i)]; if (!i) break; d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }
     case 'morning': openMorning(); break;
-    case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
+    case 'wind': { const d = dayOf(keyOf(today()), true), i = S.routine.wind[Number(t.dataset.i)]; if (!i) break; d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
     case 'close': closeSheet(); break;
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
     // sheet controls
@@ -154,6 +154,11 @@ document.addEventListener('click', e => {
     case 'set': {
       const n = t.dataset.name; S[n] = t.dataset.v; save(); render(); break;
     }
+    case 'routine-edit': closeSheet(); ui.view = 'settings'; render(); setTimeout(() => { const el = document.getElementById('routines'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); break;
+    case 'rt-del': { const L = S.routine[t.dataset.k]; if (L) { L.splice(Number(t.dataset.i), 1); save(); render(); } break; }
+    case 'rt-up': { const L = S.routine[t.dataset.k], i = Number(t.dataset.i); if (L && i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; save(); render(); } break; }
+    case 'rt-add': { const k = t.dataset.k, inp = document.getElementById('rt-new-' + k), v = str(inp && inp.value, 80); if (v && S.routine[k] && !S.routine[k].includes(v) && S.routine[k].length < 15) { S.routine[k].push(v); save(); render(); } break; }
+    case 'rt-reset': S.routine[t.dataset.k] = t.dataset.k === 'morn' ? [...MORN] : [...WIND]; save(); render(); break;
     case 'alt-del': S.alts.splice(Number(t.dataset.i), 1); save(); render(); break;
     case 'alt-add': { const v = str($('#alt-new').value, 80); if (v && !S.alts.includes(v)) { S.alts.push(v); save(); render(); } break; }
     case 'export': exportBackup(false); break;
@@ -194,6 +199,7 @@ document.addEventListener('change', e => {
     else if (t.dataset.f === 'time' && isHM(t.value)) m.time = t.value;
     save(); render(); return;
   }
+  if (t.dataset.rtk) { const L = S.routine[t.dataset.rtk], i = Number(t.dataset.i), v = str(t.value, 80); if (L && v && i < L.length) { L[i] = v; save(); } return; }
   if (t.dataset.setting) {
     const s = t.dataset.setting;
     if (s === 'gapHours') S.gapHours = clampInt(t.value, 2, 8) || 4;

@@ -139,7 +139,7 @@ function defaultState() {
   return {
     version: 1,
     settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
-      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
+      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], routine: { morn: [...MORN], wind: [...WIND] }, theme: 'system', lastExport: null, introSeen: false, importOffer: null },
     dishes: [], days: {}, weeks: {}, imported: null, bingo: {}, weights: [], importedHwf: null,
   };
 }
@@ -320,6 +320,8 @@ function normalize(raw) {
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
+  const rl = (v, def) => Array.isArray(v) ? [...new Set(v.map(a => str(a, 80)).filter(Boolean))].slice(0, 15) : [...def];
+  S.routine = { morn: rl(s.routine && s.routine.morn, MORN), wind: rl(s.routine && s.routine.wind, WIND) };
   S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
@@ -347,8 +349,9 @@ function normalize(raw) {
     const extra = (Array.isArray(dd.extra) ? dd.extra : []).map(normEat).filter(Boolean); if (extra.length) o.extra = extra;
     const pauses = (Array.isArray(dd.pauses) ? dd.pauses : []).map(normPause).filter(Boolean); if (pauses.length) o.pauses = pauses;
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
-    const wind = normIds(dd.wind, WIND.map((_, i) => i)); if (wind.length) o.wind = wind;
-    const morn = normIds(dd.morn, MORN.map((_, i) => i)); if (morn.length) o.morn = morn;
+    const rdone = (v, def) => Array.isArray(v) ? [...new Set(v.map(x => typeof x === 'number' ? def[x] : str(x, 80)).filter(Boolean))].slice(0, 20) : [];
+    const wind = rdone(dd.wind, WIND); if (wind.length) o.wind = wind;
+    const morn = rdone(dd.morn, MORN); if (morn.length) o.morn = morn;
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
