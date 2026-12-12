@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rhythm</title>
+<meta name="description" content="A calm eating companion: eat regularly, notice hunger and feelings, ride out urges, and reset kindly. All data stays on your device.">
+<meta name="theme-color" content="#4f7a68">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rhythm">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#eeebe3; --text:#22261f; --muted:#6a6f66; --border:#e0dcd2;
+  --accent:#4f7a68; --accent-strong:#3d6555; --accent-soft:#e1ece6; --accent-ink:#ffffff;
+  --calm:#6f63b8; --calm-soft:#ebe8f7; --warm:#b5762f; --warm-soft:#f8ecdc;
+  --shadow:0 1px 2px rgba(20,24,18,.05),0 4px 14px rgba(20,24,18,.05); --radius:16px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121412; --surface:#1b1e1b; --surface-2:#252924; --text:#e8ebe6; --muted:#9ba298; --border:#2e332d;
+    --accent:#7fb39c; --accent-strong:#9fd0b8; --accent-soft:#1f3229; --accent-ink:#0c1a13;
+    --calm:#a99ef0; --calm-soft:#26233a; --warm:#e0a560; --warm-soft:#33271a; --shadow:0 1px 2px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121412; --surface:#1b1e1b; --surface-2:#252924; --text:#e8ebe6; --muted:#9ba298; --border:#2e332d;
+  --accent:#7fb39c; --accent-strong:#9fd0b8; --accent-soft:#1f3229; --accent-ink:#0c1a13;
+  --calm:#a99ef0; --calm-soft:#26233a; --warm:#e0a560; --warm-soft:#33271a; --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;min-height:100vh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.topbar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+.topbar-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:40px}
+.topbar h1{font-size:17px;margin:0;font-weight:700;flex:1;display:flex;align-items:center;gap:8px}
+.topbar h1 img{width:26px;height:26px;border-radius:7px}
+.home{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:22px}
+.home:hover{background:var(--surface-2)}
+main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-weight:500;color:var(--muted);font-size:12.5px}
+.card p{margin:0 0 8px}
+.card p:last-child{margin-bottom:0}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-strong)}
+.btn.calm{background:var(--calm);border-color:var(--calm);color:#fff}
+.btn.soft{background:var(--warm-soft);border-color:transparent}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:13.5px}
+.btn.block{display:block;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.link-btn{border:none;background:none;color:var(--accent-strong);font-weight:600;padding:8px 4px;min-height:40px}
+
+/* day nav */
+.periodbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.navbtn{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:20px;line-height:1}
+.navbtn:disabled{opacity:.35;cursor:default}
+.period-label{flex:1;text-align:center}
+.period-label strong{display:block;font-size:17px}
+.period-label small{display:block;color:var(--muted);font-size:12.5px}
+.jump{display:block;margin:-8px auto 8px;border:none;background:none;color:var(--accent-strong);font-weight:600;font-size:13.5px;padding:8px 12px;min-height:40px}
+
+/* intro / import */
+.intro{background:var(--accent-soft);border-color:transparent}
+.intro ul{margin:6px 0 10px;padding-left:20px}
+.intro li{margin:3px 0}
+
+/* sleep */
+.sleep-row{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 10px}
+.sleep-row b{font-size:28px;min-width:64px;text-align:center}
+.step{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);font-size:20px}
+.rested{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.face{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:8px 2px;min-height:64px}
+.face span{font-size:22px;line-height:1}
+.face small{font-size:11.5px;color:var(--muted)}
+.face.on{border-color:var(--accent);background:var(--accent-soft)}
+.face:hover{background:var(--surface-2)}
+.row-btn{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:2px 0;min-height:40px;text-align:left}
+.row-btn span:nth-child(2){flex:1}
+.short-night{margin-top:10px;background:var(--calm-soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.short-night ul{margin:6px 0 0;padding-left:20px}
+
+/* nudge */
+.nudge .next{display:flex;align-items:center;gap:12px}
+.nudge .next>div{flex:1;min-width:0}
+.nudge .next small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.ico{font-size:22px;line-height:1;width:30px;text-align:center;flex:none}
+.gap{margin:10px 0 0!important;font-size:14px;background:var(--warm-soft);border-radius:10px;padding:8px 10px}
+.nudge .next+.gap{margin-top:12px!important}
+
+/* rhythm */
+.meals{list-style:none;margin:0;padding:0}
+.meal{display:flex;align-items:center;border-top:1px solid var(--border)}
+.meal:first-child{border-top:none}
+.meal-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:none;background:none;padding:8px 2px;min-height:56px;text-align:left;border-radius:10px}
+.meal-main:hover{background:var(--surface-2)}
+.mm{flex:1;min-width:0}
+.mm b{display:block;font-weight:600}
+.mm small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.check{width:40px;height:40px;flex:none;border-radius:50%;border:2px solid var(--border);background:none;color:var(--muted);font-weight:700;display:grid;place-items:center;margin-left:4px}
+.check:hover{border-color:var(--accent);color:var(--accent)}
+.check.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.meal.done .mm b{color:var(--text)}
+.kc{font-size:13px;margin:8px 0 0!important}
+
+/* moments */
+.moments{list-style:none;margin:0;padding:0}
+.moments li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding:4px 0}
+.moments li:first-child{border-top:none}
+.moments .mbody{flex:1;min-width:0;font-size:14px;padding:6px 0}
+.moments .mbody small{display:block;color:var(--muted);font-size:12.5px}
+.moments button.mbody{border:none;background:none;text-align:left;border-radius:8px}
+.x-btn{width:40px;height:40px;flex:none;border:none;background:none;color:var(--muted);border-radius:8px;font-size:18px}
+.x-btn:hover{background:var(--surface-2)}
+.act-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.act-row .btn{min-height:52px}
+
+/* wind-down */
+.wind .chk{display:flex;align-items:center;gap:10px;border:none;background:none;width:100%;text-align:left;padding:8px 0;min-height:44px;font-size:14px}
+.wind .chk i{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);flex:none;font-style:normal;display:grid;place-items:center;font-size:13px}
+.wind .chk.on i{background:var(--calm);border-color:var(--calm);color:#fff}
+.wind{background:var(--calm-soft);border-color:transparent}
+
+/* pause fab */
+.pause-fab{position:fixed;z-index:15;right:max(16px,calc(50vw - 304px));bottom:calc(76px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;border:none;background:var(--calm);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:0 20px;min-height:54px;box-shadow:0 6px 18px rgba(80,70,160,.35)}
+.pause-fab span{font-size:19px}
+
+/* tabbar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tab{border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+.tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
+.tab.on{color:var(--accent-strong)}
+.tab.on span{filter:none;opacity:1}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s ease}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .2s ease;padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:600px){.backdrop{align-items:center}.sheet{border-radius:20px;max-height:86vh}}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.sheet-head h3{margin:0;font-size:17px;flex:1}
+.sheet-body{overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+.sheet-foot{display:flex;gap:8px;padding:10px 16px 16px;border-top:1px solid var(--border)}
+.sheet-foot .spacer{flex:1}
+.close{width:44px;height:44px;border:none;background:none;border-radius:10px;font-size:20px;color:var(--muted)}
+.close:hover{background:var(--surface-2)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label,.field .lab{font-size:13px;color:var(--muted);font-weight:700}
+.input{width:100%;border:1px solid var(--border);background:var(--bg);border-radius:10px;padding:10px 12px;outline:none;min-height:44px}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.input{min-height:72px;resize:vertical}
+.inline{display:flex;gap:8px;align-items:center}
+.inline .input{flex:1;min-width:0}
+.inline .kcal-in{flex:0 0 92px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:0 12px;min-height:38px;font-size:13.5px;display:inline-flex;align-items:center;gap:5px}
+.chip:hover{background:var(--surface-2)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.chip.calm.on{background:var(--calm-soft);border-color:var(--calm)}
+.chip small{color:var(--muted);font-size:12px}
+.item-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.item{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);border-radius:999px;padding:0 4px 0 12px;min-height:36px;font-size:14px}
+.item button{border:none;background:none;width:30px;height:30px;border-radius:50%;color:var(--muted)}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.sc{min-height:42px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:14px;padding:0}
+.sc:hover{background:var(--surface-2)}
+.sc.z1{box-shadow:inset 0 -3px 0 #e2b48a}.sc.z2{box-shadow:inset 0 -3px 0 #9cc7b2}.sc.z3{box-shadow:inset 0 -3px 0 #b7aee6}
+.sc.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.sc-lbl{font-size:13px;color:var(--muted);margin:5px 0 0;min-height:1.2em}
+.sc-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:2px}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;border:none;background:none;border-radius:9px;padding:8px 6px;min-height:40px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.big-choice{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.big-choice button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px;min-height:60px;font-size:15px;font-weight:600}
+.big-choice button small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.big-choice button span.e{font-size:24px}
+.big-choice button:hover{background:var(--surface-2)}
+.big-choice button.on{border-color:var(--calm);background:var(--calm-soft)}
+.lead{font-size:15.5px;margin:0 0 14px}
+.soft-box{background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.kind-box{background:var(--accent-soft);border-radius:14px;padding:14px;font-size:15.5px;margin:0 0 12px}
+.kind-box p{margin:0 0 8px}.kind-box p:last-child{margin:0}
+
+/* breathing */
+.surf{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0}
+.breath{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,var(--calm-soft) 0,var(--calm-soft) 60%,transparent 61%);display:grid;place-items:center;position:relative;margin:6px 0 12px}
+.breath::before{content:'';position:absolute;inset:18px;border-radius:50%;background:var(--calm);opacity:.85;animation:breathe 10s ease-in-out infinite}
+.breath b{position:relative;color:#fff;font-size:15px}
+@keyframes breathe{0%{transform:scale(.55)}40%{transform:scale(1)}100%{transform:scale(.55)}}
+.timer{font-size:30px;font-weight:700;margin:0 0 6px}
+.prompt{min-height:3.2em;color:var(--muted);max-width:340px;margin:0 auto 10px}
+.dur{display:flex;gap:8px;justify-content:center;margin:8px 0 14px}
+
+/* week */
+.wgrid{display:grid;grid-template-columns:64px repeat(7,1fr);gap:6px 2px;align-items:center;font-size:12.5px}
+.wgrid .h{text-align:center;color:var(--muted);font-weight:600}
+.wgrid .h.today{color:var(--accent-strong)}
+.wgrid .rl{color:var(--muted);font-weight:600}
+.wgrid .c{text-align:center;display:flex;flex-wrap:wrap;gap:2px 1.5px;justify-content:center;min-height:20px;align-items:center}
+.wgrid .fut{opacity:.35}
+.wgrid .c.dots{flex-direction:column;flex-wrap:nowrap;gap:3px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border)}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.sbar{width:14px;border-radius:4px 4px 0 0;background:var(--calm);opacity:.85;margin:0 auto}
+.sbar.short{opacity:.45}
+.sleepcell{height:42px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.sleepcell small{font-size:10.5px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+.tile b{display:block;font-size:20px}
+.tile small{display:block;color:var(--muted);font-size:12.5px}
+.ins{list-style:none;margin:0;padding:0}
+.ins li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}
+.ins li:first-child{border-top:none}
+.ins li>span:first-child{font-size:18px;line-height:1.3}
+.lbar{display:grid;grid-template-columns:110px 1fr 50px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}
+.lbar .b{height:9px;border-radius:5px;background:var(--surface-2);overflow:hidden}
+.lbar .b i{display:block;height:100%;background:var(--accent)}
+.lbar .v{text-align:right;color:var(--muted);font-size:12.5px}
+
+/* settings */
+.set-meal{display:grid;grid-template-columns:auto 1fr 104px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--border)}
+.set-meal:first-of-type{border-top:none}
+.set-meal input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.toggle{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:14.5px;cursor:pointer}
+.toggle input{width:20px;height:20px;accent-color:var(--accent);margin-top:1px;flex:none}
+.toggle small{display:block;color:var(--muted);font-size:13px}
+.alt-row{display:flex;align-items:center;gap:6px;border-top:1px solid var(--border);padding:2px 0;font-size:14px}
+.alt-row:first-child{border-top:none}
+.alt-row span{flex:1}
+.file-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.support a{color:var(--accent-strong)}
+.danger-btn{color:#a3462f;border-color:#e3c3b8}
+
+.toast{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{border:none;background:none;color:var(--accent-soft);font-weight:700;padding:0;min-height:32px}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.breath::before{transform:scale(.8)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="home" href="../index.html" aria-label="Back to Esmee-o-sphere">‹</a>
+    <h1><img src="icon-192.png" alt="">Rhythm</h1>
+  </div>
+</header>
+<main id="main"></main>
+<button class="pause-fab" data-act="pause" aria-label="Pause: I have an urge"><span aria-hidden="true">🌊</span>Pause</button>
+<nav class="tabbar" aria-label="Views">
+  <div class="tabbar-inner">
+    <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">☀️</span>Today</button>
+    <button class="tab" data-act="nav" data-view="week"><span aria-hidden="true">🌿</span>Week</button>
+    <button class="tab" data-act="nav" data-view="settings"><span aria-hidden="true">⚙️</span>Settings</button>
+  </div>
+</nav>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- Constants ---------- */
+const STORE = 'rhythm.v1';
+const CAL_KEY = 'calorie-tracker.v1';
+// Slot ids match the Calorie tracker, so its history maps one to one.
+const DEFAULT_MEALS = [
+  { id: 'breakfast', name: 'Breakfast',       time: '08:00', ico: '🍳', on: true },
+  { id: 'morning',   name: 'Morning snack',   time: '10:30', ico: '🍎', on: false },
+  { id: 'lunch',     name: 'Lunch',           time: '12:30', ico: '🥗', on: true },
+  { id: 'afternoon', name: 'Afternoon snack', time: '15:30', ico: '🍌', on: true },
+  { id: 'dinner',    name: 'Dinner',          time: '18:30', ico: '🍽️', on: true },
+  { id: 'evening',   name: 'Evening snack',   time: '20:30', ico: '🌙', on: true },
+];
+const SLOT_IDS = DEFAULT_MEALS.map(m => m.id);
+const MOODS = [
+  ['calm', '😌', 'Calm'], ['happy', '😊', 'Happy'], ['stressed', '😣', 'Stressed'], ['tired', '🥱', 'Tired'],
+  ['bored', '😐', 'Bored'], ['lonely', '🫥', 'Lonely'], ['sad', '😔', 'Sad'], ['anxious', '😟', 'Anxious'],
+  ['irritated', '😠', 'Irritated'], ['restless', '🌀', 'Restless'], ['celebrating', '🎉', 'Celebrating'],
+];
+const MOOD = Object.fromEntries(MOODS.map(m => [m[0], m]));
+const HUNGER = { 1: 'Starving', 2: 'Very hungry', 3: 'Hungry', 4: 'A little hungry', 5: 'Neutral', 6: 'Satisfied', 7: 'Comfortably full', 8: 'Full', 9: 'Very full', 10: 'Painfully full' };
+const URGE = { 1: 'Barely there', 2: 'Faint', 3: 'Mild', 4: 'Noticeable', 5: 'Medium', 6: 'Strong', 7: 'Pulling', 8: 'Very strong', 9: 'Intense', 10: 'Overwhelming' };
+const RESTED = { 1: 'Exhausted', 2: 'Tired', 3: 'Okay', 4: 'Rested', 5: 'Great' };
+const FACES = { 1: '😫', 2: '🥱', 3: '😐', 4: '🙂', 5: '😄' };
+const TRIGGERS = [
+  ['skipped', 'Skipped a meal or got too hungry'], ['shortnight', 'Short night or tired'], ['stress', 'Stress'],
+  ['bored', 'Boredom'], ['lonely', 'Lonely'], ['sad', 'Sad or low'], ['social', 'Social or celebrating'],
+  ['there', 'Food was just there'], ['ruined', '"The day is ruined anyway"'], ['restrict', 'I had been holding back'], ['other', 'Something else'],
+];
+const TRIGGER = Object.fromEntries(TRIGGERS);
+const NEEDS = [['rest', 'Rest'], ['comfort', 'Comfort'], ['break', 'A break'], ['connection', 'Connection'], ['fun', 'Fun or reward'], ['food', 'Real food, I was hungry'], ['unsure', 'Not sure']];
+const NEED = Object.fromEntries(NEEDS);
+const KIND_NEXT = ['Have my next meal as normal', 'Drink some water and rest', 'Go to bed a bit earlier', 'A short walk outside', 'Talk to someone I like'];
+const DEFAULT_ALTS = ['Short walk outside', 'Cup of tea', 'Shower or bath', 'Text or call someone', 'Go to bed early', 'Five minutes of tidying', 'Music and a stretch'];
+const WIND = ['Put the phone away', 'Dim the lights', 'Something calming: read, stretch or shower', 'Into bed'];
+const KIND_LINES = [
+  'Everyone eats more than they planned sometimes. It doesn\'t cancel anything you\'ve done. Your next meal is just a normal one.',
+  'Talk to yourself the way you would talk to a good friend right now. No making up for it: just carry on with your rhythm.',
+  'One moment doesn\'t define your day, let alone you. The best next step is your next regular meal.',
+  'Guilt tends to fuel the next round; kindness breaks the cycle. You noticed, and noticing is the skill you\'re building.',
+];
+const SURF_PROMPTS = [
+  'Notice where you feel the urge in your body. Chest, throat, stomach, hands?',
+  'Urges rise, peak and fall, like a wave. You don\'t have to do anything with it.',
+  'Breathe out a little longer than you breathe in.',
+  'Is it getting stronger, weaker, or changing shape? Just watch.',
+  'You\'re not fighting it. You\'re letting it pass by.',
+  'Whatever you decide afterwards is okay. Right now you\'re only noticing.',
+];
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const toMin = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const dfmt = (d, o) => d.toLocaleDateString('en-GB', o);
+const isHM = v => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) && toMin(v) < 1440 && +v.slice(3) < 60;
+const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && keyOf(parseKey(k)) === k;
+const clampInt = (v, min, max) => { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const fmtH = h => `${String(h).replace('.5', '½')}h`;
+const plural = (n, w, p) => `${n} ${n === 1 ? w : (p || w + 's')}`;
+const fmtGap = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} hour${h === 1 ? '' : 's'}${r >= 15 ? ` ${r} minutes` : ''}` : `${m} minutes`; };
+const isShort = s => s && (s.h < 6.5 || s.r <= 2);
+const mealDef = id => state.settings.meals.find(m => m.id === id) || DEFAULT_MEALS.find(m => m.id === id);
+
+/* ---------- State ---------- */
+function defaultState() {
+  return {
+    version: 1,
+    settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
+      windDown: { on: true, bed: '23:00' }, alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
+    dishes: [], days: {}, weeks: {}, imported: null,
+  };
+}
+const MOOD_IDS = MOODS.map(m => m[0]);
+const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => MOOD_IDS.includes(x)))];
+const normIds = (a, ids) => [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))];
+function normItems(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 40).map(x => ({ name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null })).filter(x => x.name);
+}
+function normEat(e) {
+  if (!e || typeof e !== 'object') return null;
+  const o = { id: str(e.id, 40) || uid(), at: isHM(e.at) ? e.at : null, items: normItems(e.items), hb: clampInt(e.hb, 1, 10), fa: clampInt(e.fa, 1, 10), moods: normMoods(e.moods), note: str(e.note, 500) };
+  if (e.quick === true) o.quick = true;
+  if (e.imported === true) o.imported = true;
+  return o;
+}
+function normPause(p) {
+  if (!p || typeof p !== 'object') return null;
+  return { id: str(p.id, 40) || uid(), at: isHM(p.at) ? p.at : null, moods: normMoods(p.moods), before: str(p.before, 500),
+    hungry: ['yes', 'no', 'unsure'].includes(p.hungry) ? p.hungry : null, u1: clampInt(p.u1, 1, 10), u2: clampInt(p.u2, 1, 10),
+    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80) };
+}
+function normReset(r) {
+  if (!r || typeof r !== 'object') return null;
+  return { id: str(r.id, 40) || uid(), at: isHM(r.at) ? r.at : null, triggers: normIds(r.triggers, TRIGGERS.map(t => t[0])),
+    needs: normIds(r.needs, NEEDS.map(n => n[0])), note: str(r.note, 500), kind: str(r.kind, 300) };
+}
+function normalize(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.settings) throw new Error('This file is not a Rhythm backup.');
+  const out = defaultState(), s = raw.settings || {}, S = out.settings;
+  S.meals = DEFAULT_MEALS.map(def => {
+    const m = (Array.isArray(s.meals) ? s.meals : []).find(x => x && x.id === def.id) || {};
+    return { ...def, name: str(m.name, 40) || def.name, time: isHM(m.time) ? m.time : def.time, on: typeof m.on === 'boolean' ? m.on : def.on };
+  });
+  S.detail = ['full', 'light', 'tick'].includes(s.detail) ? s.detail : 'full';
+  S.showCalories = s.showCalories === true;
+  S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
+  S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00' };
+  if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
+  S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
+  S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
+  S.introSeen = s.introSeen === true;
+  S.importOffer = s.importOffer === 'dismissed' ? 'dismissed' : null;
+  for (const d of (Array.isArray(raw.dishes) ? raw.dishes : []).slice(0, 3000)) {
+    const name = str(d && d.name, 120);
+    if (!name) continue;
+    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}) });
+  }
+  const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
+  for (const k of Object.keys(days)) {
+    if (!isKey(k) || !days[k] || typeof days[k] !== 'object') continue;
+    const dd = days[k], o = {};
+    if (dd.sleep && typeof dd.sleep === 'object') {
+      const h = Number(dd.sleep.h), r = clampInt(dd.sleep.r, 1, 5);
+      if (Number.isFinite(h) && h >= 0 && h <= 16 && r) o.sleep = { h: Math.round(h * 2) / 2, r };
+    }
+    const meals = {};
+    for (const slot of SLOT_IDS) { const e = dd.meals && normEat(dd.meals[slot]); if (e) meals[slot] = e; }
+    if (Object.keys(meals).length) o.meals = meals;
+    const extra = (Array.isArray(dd.extra) ? dd.extra : []).map(normEat).filter(Boolean); if (extra.length) o.extra = extra;
+    const pauses = (Array.isArray(dd.pauses) ? dd.pauses : []).map(normPause).filter(Boolean); if (pauses.length) o.pauses = pauses;
+    const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
+    const wind = normIds(dd.wind, WIND.map((_, i) => i)); if (wind.length) o.wind = wind;
+    if (Object.keys(o).length) out.days[k] = o;
+  }
+  const weeks = raw.weeks && typeof raw.weeks === 'object' ? raw.weeks : {};
+  for (const k of Object.keys(weeks)) {
+    if (!isKey(k) || !weeks[k]) continue;
+    const helped = str(weeks[k].helped, 1000), tryNext = str(weeks[k].tryNext, 1000);
+    if (helped || tryNext) out.weeks[k] = { helped, tryNext };
+  }
+  if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
+  return out;
+}
+const loadIssue = { msg: null };
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE); }
+  catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return defaultState(); }
+  if (!raw) return defaultState();
+  try { return normalize(JSON.parse(raw)); }
+  catch (e) {
+    const backupKey = `${STORE}.unreadable-${new Date().toISOString()}`;
+    try { localStorage.setItem(backupKey, raw); loadIssue.msg = `Your saved data could not be read. It was kept under "${backupKey}" and the app started fresh.`; }
+    catch (_) { loadIssue.msg = 'Your saved data could not be read.'; }
+    return defaultState();
+  }
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(state)); return true; }
+  catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
+}
+let state = load();
+const ui = { view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+let sheet = null, timer = null;
+
+const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
+const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];
+const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.meals[m.id])).sort((a, b) => toMin(a.time) - toMin(b.time));
+const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + (i.kcal || 0), 0), 0);
+const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length));
+function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+
+/* ---------- Rendering: Today ---------- */
+function render() {
+  applyTheme();
+  document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
+  $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
+    (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : renderSettings());
+}
+function applyTheme() { const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
+
+function renderDay() {
+  const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
+  const d = state.days[k] || {};
+  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
+    <div class="period-label"><strong>${isToday ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}</small></div>
+    <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
+  if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
+  if (!S.introSeen) h += introCard();
+  else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
+  h += sleepCard(k, d, isToday);
+  if (isToday) h += nudgeCard(d);
+  h += rhythmCard(d, isToday);
+  h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
+  h += momentsCard(d);
+  if (isToday) h += windCard(d);
+  return h;
+}
+function introCard() {
+  return `<section class="card intro"><h2>Welcome to Rhythm</h2>
+    <p>This isn't a diet app. There's no goal to fail and no foods you're not allowed. It helps with the things that actually break the overeat-and-regret cycle:</p>
+    <ul><li><b>Eat regularly</b>: three meals and planned snacks, so hunger never builds up.</li>
+    <li><b>Notice</b> how hungry and full you are, and how you feel.</li>
+    <li><b>Pause</b> when an urge hits, and let it pass before you choose.</li>
+    <li><b>Reset kindly</b> after eating more than you wanted. No making up for it.</li>
+    <li><b>Sleep</b>, because short nights make everything harder.</li></ul>
+    <div class="btn-row"><button class="btn primary" data-act="intro-ok">Let's start</button></div></section>`;
+}
+function importOfferCard() {
+  return `<section class="card"><h2>Bring your Calorie tracker history?</h2>
+    <p>Your meals and dishes from the Calorie tracker can be copied in, so the patterns in Week have more to work with. Treats become normal foods, and calories stay hidden.</p>
+    <div class="btn-row"><button class="btn primary" data-act="import-cal">Import</button><button class="btn" data-act="import-dismiss">Not now</button></div></section>`;
+}
+function sleepCard(k, d, isToday) {
+  if (k > keyOf(today())) return '';
+  if (!d.sleep || ui.editSleep === k) {
+    const cur = d.sleep && d.sleep.r;
+    return `<section class="card"><h2>How did you sleep${isToday ? ' last night' : ''}?</h2>
+      <div class="sleep-row"><button class="step" data-act="sl-h" data-d="-0.5" aria-label="Less sleep">−</button><b class="num" aria-live="polite">${fmtH(ui.sleepH)}</b><button class="step" data-act="sl-h" data-d="0.5" aria-label="More sleep">+</button></div>
+      <div class="rested">${[1, 2, 3, 4, 5].map(r => `<button class="face ${cur === r ? 'on' : ''}" data-act="sl-save" data-r="${r}"><span aria-hidden="true">${FACES[r]}</span><small>${RESTED[r]}</small></button>`).join('')}</div>
+      <p class="hint">Set the hours, then tap how rested you feel to save.</p></section>`;
+  }
+  const s = d.sleep;
+  let h = `<section class="card"><button class="row-btn" data-act="sl-edit"><span aria-hidden="true">😴</span><span><b>${fmtH(s.h)}</b> sleep · ${FACES[s.r]} ${RESTED[s.r]}</span><span class="muted">Edit</span></button>`;
+  if (isShort(s) && isToday) h += `<div class="short-night"><b>Short night, so today may feel harder.</b> After little sleep, food looks more rewarding and the brake is weaker, especially in the evening. That's biology, not weakness.
+    <ul><li>Have a proper breakfast</li><li>Don't skip your afternoon snack</li><li>Expect stronger urges tonight. Pause is there for you</li><li>Aim for an earlier night if you can</li></ul></div>`;
+  return h + '</section>';
+}
+function nudgeCard(d) {
+  const S = state.settings, now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
+  const meals = activeMeals(d).filter(m => m.on);
+  const last = lastAteMin(d);
+  const next = meals.find(m => !(d.meals && d.meals[m.id]) && toMin(m.time) >= now - 60 && (last == null || toMin(m.time) > last));
+  let msg = '';
+  if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) msg = `It's been about ${fmtGap(now - last)} since you last ate. Eating something now keeps hunger from building up and makes the evening calmer.`;
+  else if (last == null && meals[0] && now > toMin(meals[0].time) + 120 && now < bed - 60) msg = 'Nothing logged yet today. If you haven\'t eaten, a proper meal now is a kind thing to do.';
+  if (!next && !msg) return '';
+  return `<section class="card nudge">${next ? `<div class="next"><span class="ico" aria-hidden="true">${next.ico}</span><div><small>Next up</small><b>${esc(next.name)}</b> <span class="muted">around ${next.time}</span></div><button class="btn primary sm" data-act="log" data-slot="${next.id}">Log</button></div>` : ''}${msg ? `<p class="gap">${esc(msg)}</p>` : ''}</section>`;
+}
+function eatSummary(e) {
+  const parts = [];
+  if (e.at) parts.push(e.at);
+  if (e.items.length) parts.push(e.items.slice(0, 2).map(i => i.name).join(', ') + (e.items.length > 2 ? ` +${e.items.length - 2}` : ''));
+  if (e.hb || e.fa) parts.push(`hunger ${e.hb || '–'} → ${e.fa || '–'}`);
+  if (e.moods.length) parts.push(e.moods.map(m => MOOD[m][1]).join(''));
+  if (state.settings.showCalories) { const k = e.items.reduce((a, i) => a + (i.kcal || 0), 0); if (k) parts.push(`${fmt(k)} kcal`); }
+  return esc(parts.join(' · ') || 'Eaten');
+}
+function rhythmCard(d, isToday) {
+  const meals = activeMeals(d), now = nowMin();
+  const eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
+  let h = `<section class="card"><h2>Your rhythm <small>${eaten} of ${meals.length} eaten</small></h2><ul class="meals">`;
+  for (const m of meals) {
+    const e = d.meals && d.meals[m.id];
+    if (e) h += `<li class="meal done"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${eatSummary(e)}</small></span></button><span class="check on" aria-label="Eaten">✓</span></li>`;
+    else {
+      const past = !isToday || toMin(m.time) < now - 120;
+      h += `<li class="meal"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${past ? 'Not logged' : 'around ' + m.time}</small></span></button><button class="check" data-act="tick" data-slot="${m.id}" aria-label="Mark ${esc(m.name)} as eaten">✓</button></li>`;
+    }
+  }
+  h += '</ul>';
+  if (!meals.length) h += '<p class="muted">No meals in your rhythm. Turn some on in Settings.</p>';
+  if (state.settings.showCalories) { const kc = kcalOf(d); if (kc) h += `<p class="kc muted">About ${fmt(kc)} kcal logged</p>`; }
+  return h + '</section>';
+}
+function momentsCard(d) {
+  const rows = [];
+  for (const e of d.extra || []) rows.push([e.at || '', `<button class="mbody" data-act="extra-edit" data-id="${e.id}">🍪 <b>${esc(e.at || '')}</b> In between<small>${eatSummary(e)}</small></button>`, 'extra', e.id]);
+  for (const p of d.pauses || []) {
+    const bits = [];
+    if (p.u1 && p.u2) bits.push(`urge ${p.u1} → ${p.u2}`);
+    if (p.choice === 'enjoy') bits.push('chose to enjoy it slowly');
+    else if (p.choice === 'other') bits.push(p.alt ? `chose: ${p.alt}` : 'chose something else');
+    else if (p.choice === 'eat') bits.push('was really hungry, so ate');
+    if (p.moods.length) bits.push(p.moods.map(m => MOOD[m][1]).join(''));
+    rows.push([p.at || '', `<div class="mbody">🌊 <b>${esc(p.at || '')}</b> Paused<small>${esc(bits.join(' · ') || 'Took a moment')}</small></div>`, 'pauses', p.id]);
+  }
+  for (const r of d.resets || []) {
+    const bits = r.triggers.map(t => TRIGGER[t].replace(/"/g, '').toLowerCase());
+    rows.push([r.at || '', `<div class="mbody">💚 <b>${esc(r.at || '')}</b> Kind reset<small>${esc(bits.join(', ') || 'Noticed and moved on')}${r.kind ? ` · next: ${esc(r.kind)}` : ''}</small></div>`, 'resets', r.id]);
+  }
+  if (!rows.length) return '';
+  rows.sort((a, b) => a[0].localeCompare(b[0]));
+  return `<section class="card"><h2>Moments</h2><ul class="moments">${rows.map(r => `<li>${r[1]}<button class="x-btn" data-act="del-moment" data-type="${r[2]}" data-id="${r[3]}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`;
+}
+function windCard(d) {
+  const S = state.settings; if (!S.windDown.on) return '';
+  const now = nowMin(), bed = toMin(S.windDown.bed);
+  const inWindow = bed >= 60 ? (now >= bed - 60 || now < 240) : (now >= bed + 1380 || now < bed + 240);
+  if (!inWindow) return '';
+  const done = d.wind || [];
+  return `<section class="card wind"><h2>Wind down <small>bedtime ${S.windDown.bed}</small></h2>
+    <p class="muted" style="font-size:13.5px">More sleep is one of the strongest levers for calmer eating tomorrow.</p>
+    ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}</section>`;
+}
+
+/* ---------- Rendering: Week ---------- */
+function renderWeek() {
+  const mon = ui.weekOf, tk = keyOf(today()), S = state.settings;
+  const keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i)));
+  const isCur = keyOf(mon) === keyOf(mondayOf(today()));
+  const sun = addDays(mon, 6);
+  let h = `<div class="periodbar"><button class="navbtn" data-act="wk-prev" aria-label="Previous week">‹</button>
+    <div class="period-label"><strong>${isCur ? 'This week' : 'Week of ' + esc(dfmt(mon, { day: 'numeric', month: 'short' }))}</strong><small>${esc(dfmt(mon, { day: 'numeric', month: 'short' }))} – ${esc(dfmt(sun, { day: 'numeric', month: 'short' }))}</small></div>
+    <button class="navbtn" data-act="wk-next" aria-label="Next week" ${isCur ? 'disabled' : ''}>›</button></div>`;
+  if (!isCur) h += `<button class="jump" data-act="wk-today">Back to this week</button>`;
+
+  const past = keys.filter(k => k <= tk);
+  let planned = 0, eaten = 0; const sleeps = [], pauses = [], resets = [];
+  for (const k of past) {
+    const d = state.days[k] || {}, meals = S.meals.filter(m => m.on);
+    const due = k < tk ? meals : meals.filter(m => toMin(m.time) <= nowMin());
+    planned += due.length; eaten += due.filter(m => d.meals && d.meals[m.id]).length;
+    if (d.sleep) sleeps.push(d.sleep.h);
+    pauses.push(...(d.pauses || [])); resets.push(...(d.resets || []));
+  }
+  // Day grid
+  const maxH = 10;
+  h += `<section class="card"><h2>Your week</h2><div class="wgrid">
+    <div></div>${keys.map((k, i) => `<div class="h ${k === tk ? 'today' : ''}">${esc(dfmt(addDays(mon, i), { weekday: 'narrow' }))}</div>`).join('')}
+    <div class="rl">Meals</div>${keys.map(k => { const d = state.days[k] || {}; const ms = S.meals.filter(m => m.on || (d.meals && d.meals[m.id])); return `<div class="c dots ${k > tk ? 'fut' : ''}" data-act="goto-day" data-k="${k}" title="${ms.filter(m => d.meals && d.meals[m.id]).length} of ${ms.length} eaten">${ms.map(m => `<i class="dot ${d.meals && d.meals[m.id] ? 'on' : ''}"></i>`).join('')}</div>`; }).join('')}
+    <div class="rl">Sleep</div>${keys.map(k => { const s = (state.days[k] || {}).sleep; return `<div class="c sleepcell">${s ? `<div class="sbar ${isShort(s) ? 'short' : ''}" style="height:${Math.max(4, Math.min(1, s.h / maxH) * 30)}px"></div><small>${String(s.h).replace('.5', '½')}</small>` : `<small>–</small>`}</div>`; }).join('')}
+    <div class="rl">Moments</div>${keys.map(k => { const d = state.days[k] || {}; const p = (d.pauses || []).length, r = (d.resets || []).length; return `<div class="c">${p ? `<span title="Pauses">🌊${p > 1 ? p : ''}</span>` : ''}${r ? `<span title="Kind resets">💚${r > 1 ? r : ''}</span>` : ''}</div>`; }).join('')}
+  </div></section>`;
+
+  const drops = pauses.filter(p => p.u1 && p.u2);
+  h += `<div class="tiles">
+    <div class="tile"><b class="num">${eaten}<span class="muted" style="font-size:14px"> / ${planned}</span></b><small>regular meals and snacks</small></div>
+    <div class="tile"><b class="num">${sleeps.length ? fmtH(Math.round(avg(sleeps) * 2) / 2) : '–'}</b><small>average sleep${sleeps.length ? ` (${plural(sleeps.length, 'night')})` : ''}</small></div>
+    <div class="tile"><b class="num">${pauses.length}</b><small>${pauses.length === 1 ? 'pause' : 'pauses'}${drops.length ? `, urge ${avg(drops.map(p => p.u1)).toFixed(0)} → ${avg(drops.map(p => p.u2)).toFixed(0)}` : ''}</small></div>
+    <div class="tile"><b class="num">${resets.length}</b><small>${resets.length === 1 ? 'kind reset' : 'kind resets'}</small></div>
+  </div>`;
+
+  // Kind wins
+  const wins = [];
+  const bf = past.filter(k => state.days[k] && state.days[k].meals && state.days[k].meals.breakfast).length;
+  if (bf) wins.push(['🍳', `Breakfast on ${plural(bf, 'day')}. That sets up the whole day.`]);
+  const fullDays = past.filter(k => k < tk && S.meals.filter(m => m.on).every(m => state.days[k] && state.days[k].meals && state.days[k].meals[m.id])).length;
+  if (fullDays) wins.push(['🌿', `${plural(fullDays, 'day')} with your full rhythm.`]);
+  if (pauses.length) wins.push(['🌊', `You paused ${plural(pauses.length, 'time')} and chose, instead of being pulled.`]);
+  if (resets.length) wins.push(['💚', `${plural(resets.length, 'time')} you met a hard moment with kindness instead of guilt.`]);
+  const good = past.filter(k => state.days[k] && state.days[k].sleep && !isShort(state.days[k].sleep)).length;
+  if (good) wins.push(['😴', `${plural(good, 'good night')} of sleep.`]);
+  if (!wins.length) wins.push(['🌱', 'A fresh week. Every meal is a new start.']);
+  h += `<section class="card"><h2>Kind wins</h2><ul class="ins">${wins.map(w => `<li><span aria-hidden="true">${w[0]}</span><span>${esc(w[1])}</span></li>`).join('')}</ul></section>`;
+
+  // Patterns
+  const ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk);
+  h += `<section class="card"><h2>Your patterns <small>last 4 weeks</small></h2>${ins.need
+    ? `<p class="muted">Patterns show up after about a week of noticing. ${plural(ins.need, 'more day')} with check-ins to go.</p>`
+    : `<ul class="ins">${ins.list.map(w => `<li><span aria-hidden="true">${w[0]}</span><span>${esc(w[1])}</span></li>`).join('')}</ul>`}</section>`;
+
+  h += loggingLoadCard(past, tk);
+
+  if (S.showCalories) {
+    const kd = past.filter(k => k < tk && state.days[k] && kcalOf(state.days[k]) > 0);
+    if (kd.length) h += `<section class="card"><h2>Calories <small>for information only</small></h2><p>About <b>${fmt(avg(kd.map(k => kcalOf(state.days[k]))))}</b> kcal a day on ${plural(kd.length, 'day')} with calories.</p></section>`;
+  }
+
+  const wk = state.weeks[keyOf(mon)] || {};
+  h += `<section class="card"><h2>Reflection</h2>
+    <div class="field"><label for="wk-helped">What helped this week?</label><textarea class="input" id="wk-helped" data-week="helped" placeholder="Even small things count">${esc(wk.helped || '')}</textarea></div>
+    <div class="field" style="margin-bottom:0"><label for="wk-try">What would you like to try next week?</label><textarea class="input" id="wk-try" data-week="tryNext" placeholder="One small, kind experiment">${esc(wk.tryNext || '')}</textarea></div></section>`;
+  return h;
+}
+// Shows how much detail actually gets logged, so a too-high barrier is visible.
+function loggingLoadCard(past, tk) {
+  const S = state.settings, all = [];
+  for (const k of past) { const d = state.days[k]; if (d) all.push(...eatsOf(d).filter(e => !e.imported)); }
+  const emptyDays = past.filter(k => k < tk && !hasData(state.days[k])).length;
+  if (all.length < 4 && !emptyDays) return '';
+  const n = all.length || 1;
+  const food = all.filter(e => e.items.length).length, hunger = all.filter(e => e.hb || e.fa).length, mood = all.filter(e => e.moods.length).length, quick = all.filter(e => e.quick).length;
+  const bar = (l, v) => `<div class="lbar"><span>${l}</span><div class="b"><i style="width:${Math.round(v / n * 100)}%"></i></div><span class="v num">${v}/${all.length}</span></div>`;
+  let tip;
+  if (all.length >= 4 && S.detail === 'full' && (quick / n > 0.4 || food / n < 0.4 || mood / n < 0.3)) tip = 'Quite a few meals are just ticked or have few details. That\'s completely fine. If logging food and mood feels like a chore, try Light mode (hunger only) in Settings. Less to log means less to push back against.';
+  else if (emptyDays >= 3) tip = `Nothing was logged on ${plural(emptyDays, 'day')}. No problem at all. If logging keeps slipping, a lighter mode in Settings might fit better.`;
+  else tip = 'Logging seems manageable right now. If it starts to feel heavy, you can switch to a lighter mode in Settings anytime.';
+  return `<section class="card"><h2>How logging is going <small>${keyOf(ui.weekOf) === keyOf(mondayOf(today())) ? 'this week' : 'that week'}</small></h2>
+    ${all.length >= 1 ? bar('Hunger', hunger) + (S.detail === 'full' ? bar('Food', food) + bar('Mood', mood) : '') + bar('Just ticked', quick) : ''}
+    <p class="hint">${esc(tip)}</p></section>`;
+}
+function insights(endKey) {
+  const end = parseKey(endKey), S = state.settings;
+  const keys = Array.from({ length: 28 }, (_, i) => keyOf(addDays(end, -i)));
+  const withData = keys.filter(k => { const d = state.days[k]; return d && (d.sleep || (d.pauses || []).length || (d.resets || []).length || eatsOf(d).some(e => !e.imported)); });
+  if (withData.length < 5) return { need: 5 - withData.length };
+  const out = [];
+  const D = k => state.days[k] || {};
+  const hard = k => (D(k).pauses || []).length + (D(k).resets || []).length;
+  // 1. Sleep and urges
+  const sl = keys.filter(k => D(k).sleep);
+  const sh = sl.filter(k => isShort(D(k).sleep)), ok = sl.filter(k => !isShort(D(k).sleep));
+  if (sh.length >= 2 && ok.length >= 2) {
+    const a = avg(sh.map(hard)), b = avg(ok.map(hard));
+    if (a > b && a >= 0.3) out.push(['😴', b > 0.05 ? `After short nights you had about ${(a / b).toFixed(1)}× as many urges and overeating moments (${a.toFixed(1)} vs ${b.toFixed(1)} a day). Sleep is one of your strongest levers.` : `Urges and overeating moments showed up after short nights (${a.toFixed(1)} a day), and hardly after better nights.`]);
+    else if (b >= a && b > 0.3) out.push(['😴', 'Sleep doesn\'t seem to be the main driver of your urges right now. Look at the other patterns.']);
+  } else if (sh.length >= 3 && sl.length >= 4 && sh.length / sl.length > 0.6) out.push(['😴', `${sh.length} of ${sl.length} logged nights were short. That alone makes cravings louder. Wind-down and an earlier bedtime are worth a try.`]);
+  // 2. Skipped meals before overeating
+  const rs = []; keys.forEach(k => (D(k).resets || []).forEach(r => rs.push([k, r])));
+  if (rs.length >= 2) {
+    const sk = rs.filter(([k, r]) => { const t = toMin(r.at); if (t == null) return false; const d = D(k); return S.meals.filter(m => m.on && toMin(m.time) < t - 60).some(m => !(d.meals && d.meals[m.id])); }).length;
+    if (sk / rs.length >= 0.5) out.push(['🍽️', `In ${sk} of ${rs.length} overeating moments, an earlier meal or snack had been skipped that day. Regular meals protect your evenings.`]);
+  }
+  // 3. Time of day
+  const times = []; keys.forEach(k => [...(D(k).pauses || []), ...(D(k).resets || [])].forEach(x => { const t = toMin(x.at); if (t != null) times.push(t); }));
+  if (times.length >= 3) {
+    const parts = [['in the morning', t => t >= 300 && t < 720], ['in the afternoon', t => t >= 720 && t < 1020], ['in the evening', t => t >= 1020 && t < 1260], ['late at night', t => t >= 1260 || t < 300]];
+    const best = parts.map(([l, f]) => [l, times.filter(f).length]).sort((a, b) => b[1] - a[1])[0];
+    if (best[1] / times.length >= 0.5) out.push(['🕘', `Most urges come ${best[0]} (${best[1]} of ${times.length}). That's a good moment to plan a snack or something kind for yourself.`]);
+  }
+  // 4. Feelings before urges
+  const cnt = {};
+  keys.forEach(k => {
+    (D(k).pauses || []).forEach(p => p.moods.forEach(m => { const l = MOOD[m][2].toLowerCase(); cnt[l] = (cnt[l] || 0) + 1; }));
+    (D(k).resets || []).forEach(r => r.triggers.forEach(t => { const l = { shortnight: 'tired', stress: 'stressed', bored: 'bored', lonely: 'lonely', sad: 'sad', skipped: 'too hungry', restrict: 'holding back', ruined: '"the day is ruined"' }[t]; if (l) cnt[l] = (cnt[l] || 0) + 1; }));
+  });
+  const top = Object.entries(cnt).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  if (top.length) out.push(['💭', `What shows up most before urges: ${top.join(' and ')}. Those are signals of a need, not of weak willpower.`]);
+  // 5. Hunger before and fullness after meals
+  for (const m of S.meals) {
+    const hb = [], fa = [];
+    keys.forEach(k => { const e = D(k).meals && D(k).meals[m.id]; if (e) { if (e.hb) hb.push(e.hb); if (e.fa) fa.push(e.fa); } });
+    if (hb.length >= 3 && avg(hb) <= 2.5) out.push(['🕰️', `You often start ${m.name.toLowerCase()} very hungry (about ${avg(hb).toFixed(0)}/10). A snack 2 to 3 hours before might make it calmer.`]);
+    if (fa.length >= 3 && avg(fa) >= 8.5) out.push(['🫶', `${m.name} often ends very full (about ${avg(fa).toFixed(0)}/10). Starting it less hungry usually helps more than willpower.`]);
+  }
+  // 6. Pauses help
+  const ps = []; keys.forEach(k => (D(k).pauses || []).forEach(p => { if (p.u1 && p.u2) ps.push(p); }));
+  if (ps.length >= 2) { const a = avg(ps.map(p => p.u1)), b = avg(ps.map(p => p.u2)); if (a - b >= 1) out.push(['🌊', `Pausing works for you: urges went from about ${a.toFixed(0)} to ${b.toFixed(0)} on average.`]); }
+  if (!out.length) out.push(['🌱', 'No clear patterns yet. Keep noticing; patterns usually show up after a few weeks.']);
+  return { list: out };
+}
+
+/* ---------- Rendering: Settings ---------- */
+function renderSettings() {
+  const S = state.settings, cal = readCalorieLocal();
+  const seg = (name, val, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button class="${val === v ? 'on' : ''}" data-act="set" data-name="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `
+  <section class="card"><h2>Your rhythm</h2>
+    <p class="hint" style="margin:0 0 8px">The usual advice is three meals and two or three planned snacks, about every 3 to 4 hours. Change times to fit your day.</p>
+    ${S.meals.map(m => `<div class="set-meal"><input type="checkbox" ${m.on ? 'checked' : ''} data-meal="${m.id}" data-f="on" aria-label="Include ${esc(m.name)}"><input class="input" value="${esc(m.name)}" maxlength="40" data-meal="${m.id}" data-f="name" aria-label="Name"><input class="input" type="time" value="${m.time}" data-meal="${m.id}" data-f="time" aria-label="Time for ${esc(m.name)}"></div>`).join('')}
+    <div class="field" style="margin:12px 0 0"><label for="gap">Gentle nudge when you haven't eaten for</label>
+      <select class="input" id="gap" data-setting="gapHours">${[3, 4, 5, 6].map(n => `<option value="${n}" ${S.gapHours === n ? 'selected' : ''}>${n} hours</option>`).join('')}</select></div>
+  </section>
+  <section class="card"><h2>What to log per meal</h2>
+    ${seg('detail', S.detail, [['full', 'Full'], ['light', 'Light'], ['tick', 'Tick only']])}
+    <p class="hint">${S.detail === 'full' ? 'Food, hunger before and after, and mood. Everything except the tick is optional.' : S.detail === 'light' ? 'Just hunger before and fullness after. Quick, and still trains noticing.' : 'Only mark meals as eaten. Good for busy or heavy weeks.'}</p>
+  </section>
+  <section class="card"><h2>Calories</h2>
+    <label class="toggle"><input type="checkbox" data-setting="showCalories" ${S.showCalories ? 'checked' : ''}><span>Show calories<small>Off by default. When on, you can add calories to food and see a total, without a goal or colours.</small></span></label>
+  </section>
+  <section class="card"><h2>Sleep and wind-down</h2>
+    <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Wind-down checklist in the evening<small>Shows on Today from an hour before bedtime.</small></span></label>
+    <div class="field" style="margin:8px 0 0"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div>
+  </section>
+  <section class="card"><h2>My alternatives</h2>
+    <p class="hint" style="margin:0 0 6px">Things you can choose instead after a pause. Make them yours.</p>
+    <div>${S.alts.map((a, i) => `<div class="alt-row"><span>${esc(a)}</span><button class="x-btn" data-act="alt-del" data-i="${i}" aria-label="Remove ${esc(a)}">×</button></div>`).join('')}</div>
+    <div class="inline" style="margin-top:8px"><input class="input" id="alt-new" maxlength="80" placeholder="Add your own"><button class="btn" data-act="alt-add">Add</button></div>
+  </section>
+  <section class="card"><h2>Import from Calorie tracker</h2>
+    <p>Copies your logged meals and saved dishes. Days you already logged here are kept as they are, so importing twice is safe.</p>
+    ${state.imported ? `<p class="hint">Last import: ${esc(state.imported.at ? dfmt(new Date(state.imported.at), { day: 'numeric', month: 'long', year: 'numeric' }) : '')}, ${plural(state.imported.meals, 'meal')} over ${plural(state.imported.days, 'day')}.</p>` : ''}
+    <div class="btn-row"><button class="btn primary" data-act="import-cal" ${cal ? '' : 'disabled'}>Import from this device</button>
+    <label class="btn file-btn">Import an export file<input type="file" accept="application/json,.json" data-file="calorie"></label></div>
+    ${cal ? '' : '<p class="hint">No Calorie tracker data found in this browser. Export it there (Settings, Export) and import the file here.</p>'}
+  </section>
+  <section class="card"><h2>Backup</h2>
+    <p class="hint" style="margin:0 0 8px">Everything stays on this device. Export now and then so you don't lose it.${S.lastExport ? ` Last export: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
+    <div class="btn-row"><button class="btn" data-act="export">Export backup</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
+  </section>
+  <section class="card"><h2>Appearance</h2>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
+  <section class="card support"><h2>Getting support</h2>
+    <p>An app can help you notice patterns, but it can't replace a person who knows you. If the overeating-and-regret cycle happens often, feels out of control or weighs on your mood, your GP (huisarts) can refer you to a psychologist or dietitian who works with CBT-E or intuitive eating.</p>
+    <p>For ongoing trouble sleeping, the standard treatment is CBT for insomnia (CBT-I), which your GP can also arrange. Asking for help is a practical step, not a sign that something is wrong with you.</p>
+    <p><a href="https://www.thuisarts.nl" target="_blank" rel="noopener">Thuisarts.nl</a></p>
+  </section>
+  <section class="card"><h2>Delete all data</h2>
+    <button class="btn danger-btn" data-act="wipe">${ui.delArmed ? 'Tap again to delete everything' : 'Delete all Rhythm data'}</button>
+    <p class="hint">Only removes Rhythm's data. The Calorie tracker is not touched.</p></section>`;
+}
+
+/* ---------- Sheets ---------- */
+function openSheet(s) { sheet = s; renderSheet(); }
+function closeSheet() {
+  if (sheet && sheet.kind === 'pause' && ['surf', 'choose'].includes(sheet.step) && !sheet.saved) savePause();
+  stopTimer(); sheet = null; $('#sheet-root').innerHTML = ''; document.body.style.overflow = '';
+}
+function renderSheet() {
+  if (!sheet) return;
+  let title = '', body = '', foot = '';
+  if (sheet.kind === 'meal') [title, body, foot] = mealSheet();
+  else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
+  else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
+  const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
+  $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
+    <div class="sheet-body">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  if (sheet.keepScroll) $('.sheet-body').scrollTop = scrollTop;
+  sheet.keepScroll = false;
+}
+function scale(name, val, labels, ends) {
+  const z = i => (i <= 3 ? 'z1' : i <= 7 ? 'z2' : 'z3');
+  return `<div class="scale">${Array.from({ length: 10 }, (_, j) => j + 1).map(i => `<button type="button" class="sc ${z(i)} ${val === i ? 'on' : ''}" data-act="scale" data-name="${name}" data-v="${i}" aria-label="${i}: ${labels[i]}" aria-pressed="${val === i}">${i}</button>`).join('')}</div>
+    <div class="sc-ends"><span>${ends[0]}</span><span>${ends[1]}</span></div><p class="sc-lbl">${val ? esc(labels[val]) : ''}</p>`;
+}
+const moodChips = (sel, cls = '') => `<div class="chips">${MOODS.map(([id, e, l]) => `<button type="button" class="chip ${cls} ${sel.includes(id) ? 'on' : ''}" data-act="mood" data-v="${id}" aria-pressed="${sel.includes(id)}">${e} ${l}</button>`).join('')}</div>`;
+
+// Meal or in-between eating
+function openMeal(slot, id) {
+  const k = keyOf(ui.date), d = state.days[k] || {}, isToday = k === keyOf(today());
+  const e = slot === 'extra' ? (d.extra || []).find(x => x.id === id) : d.meals && d.meals[slot];
+  const m = slot === 'extra' ? null : mealDef(slot);
+  openSheet({ kind: 'meal', k, slot, existing: !!e,
+    f: e ? JSON.parse(JSON.stringify(e)) : { id: uid(), at: isToday ? nowHM() : (m ? m.time : '12:00'), items: [], hb: null, fa: null, moods: [], note: '' },
+    input: '', kcal: '' });
+}
+function mealSheet() {
+  const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
+  const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
+  let b = `<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>`;
+  if (det === 'full') {
+    const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
+      .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).filter(x => !f.items.some(i => i.name === x.name)).slice(0, 10);
+    b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
+      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item">${esc(it.name)}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(it.kcal)}</small>` : ''}<button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
+      <div class="inline"><input class="input" id="m-item" list="dish-list" placeholder="e.g. pasta with vegetables" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
+      ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
+      <button type="button" class="btn" data-act="item-add">Add</button></div>
+      <datalist id="dish-list">${state.dishes.slice(0, 400).map(x => `<option value="${esc(x.name)}"></option>`).join('')}</datalist>
+      ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => `<button type="button" class="chip" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  if (det !== 'tick') {
+    b += `<div class="field"><span class="lab">How hungry were you before?</span>${scale('hb', f.hb, HUNGER, ['starving', 'painfully full'])}</div>
+      <div class="field"><span class="lab">How full were you after?</span>${scale('fa', f.fa, HUNGER, ['starving', 'painfully full'])}<p class="hint" style="margin:0">You can fill this in later.</p></div>`;
+  }
+  if (det === 'full') {
+    b += `<div class="field"><span class="lab">How were you feeling?</span>${moodChips(f.moods)}</div>
+      <div class="field"><label for="m-note">Note <span style="font-weight:400">(optional)</span></label><textarea class="input" id="m-note" maxlength="500" data-bind="note" placeholder="Where were you, who with, anything you noticed">${esc(f.note)}</textarea></div>`;
+  }
+  const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
+  return [title, b, foot];
+}
+function addItem(name, kcal) {
+  name = str(name, 120); if (!name) return;
+  const dish = state.dishes.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const k = clampInt(kcal, 0, 20000);
+  sheet.f.items.push({ name, kcal: k != null ? k : dish ? dish.kcal : null });
+  sheet.input = ''; sheet.kcal = '';
+}
+function saveMeal() {
+  const f = sheet.f, k = sheet.k;
+  if (sheet.input.trim()) addItem(sheet.input, sheet.kcal);
+  f.at = isHM(f.at) ? f.at : (f.at && /^\d{1,2}:\d{2}/.test(f.at) ? f.at.slice(0, 5) : null);
+  delete f.quick;
+  if (f.items.length || f.hb || f.fa || f.moods.length || f.note) delete f.imported;
+  const d = dayOf(k, true);
+  if (sheet.slot === 'extra') { d.extra = d.extra || []; const i = d.extra.findIndex(x => x.id === f.id); if (i >= 0) d.extra[i] = f; else d.extra.push(f); }
+  else { d.meals = d.meals || {}; d.meals[sheet.slot] = f; }
+  // Remember new foods as dishes so they're quick to pick next time.
+  for (const it of f.items) if (!state.dishes.some(x => x.name.toLowerCase() === it.name.toLowerCase())) state.dishes.push({ id: uid(), name: it.name, kcal: it.kcal, slots: sheet.slot === 'extra' ? [] : [sheet.slot] });
+  save(); closeSheet(); render(); toast('Saved');
+}
+
+// Pause: notice, check hunger, surf the urge, choose.
+function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '' }, dur: 5 }); }
+function pauseSheet() {
+  const p = sheet.p, st = sheet.step;
+  if (st === 'feel') return ['🌊 Pause', `<p class="lead">Let's take a moment. Nothing has to happen yet.</p>
+    <div class="field"><span class="lab">How strong is the urge right now?</span>${scale('u1', p.u1, URGE, ['barely there', 'overwhelming'])}</div>
+    <div class="field"><span class="lab">What are you feeling?</span>${moodChips(p.moods, 'calm')}</div>
+    <div class="field"><label for="p-before">What happened just before? <span style="font-weight:400">(optional)</span></label><textarea class="input" id="p-before" maxlength="500" data-bind="before" placeholder="A message, a long day, walking past the kitchen…">${esc(p.before)}</textarea></div>`,
+    '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="hungry">Next</button>'];
+  if (st === 'hungry') {
+    const d = state.days[keyOf(today())] || {}, last = lastAteMin(d), gap = last != null ? nowMin() - last : null;
+    return ['🌊 Is your body hungry?', `<div class="soft-box"><b>Body hunger</b> builds slowly, you feel it in your stomach, and almost any food would do.<br><b>An urge</b> often comes suddenly, wants one specific thing, and sits more in your head or chest.</div>
+      ${gap != null && gap >= 180 ? `<p class="lead">You last ate about ${fmtGap(gap)} ago, so real hunger is quite likely.</p>` : ''}
+      <div class="big-choice">
+        <button data-act="p-hungry" data-v="yes"><span class="e">🍽️</span><span>Yes, my stomach is hungry</span></button>
+        <button data-act="p-hungry" data-v="no"><span class="e">💭</span><span>Not really, it's more in my head</span></button>
+        <button data-act="p-hungry" data-v="unsure"><span class="e">🤷</span><span>Not sure</span></button></div>`, ''];
+  }
+  if (st === 'eat') return ['🍽️ Then eat', `<div class="kind-box"><p>Real hunger isn't something to ride out. Eating now is exactly right.</p><p>Have a proper meal or snack, sit down if you can, and enjoy it. Regular eating is what makes urges quieter later on.</p></div>`,
+    '<button class="btn" data-act="close">Close</button><span class="spacer"></span><button class="btn primary" data-act="p-log">Log what I eat</button>'];
+  if (st === 'surf') {
+    if (!sheet.endAt) return ['🌊 Ride the wave', `<p class="lead">${p.hungry === 'unsure' ? 'Not sure is fine. ' : ''}Let's watch the urge for a few minutes without acting on it or fighting it. Urges rise, peak and fall, usually within minutes.</p>
+      <p class="lab" style="font-size:13px;color:var(--muted);font-weight:700;margin:0">How long?</p>
+      <div class="dur">${[3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} minutes</button>`).join('')}</div>`,
+      '<button class="btn" data-act="p-next" data-to="choose">Skip</button><span class="spacer"></span><button class="btn calm" data-act="p-start">Start</button>'];
+    return ['🌊 Ride the wave', `<div class="surf"><div class="breath" aria-hidden="true"><b id="pz-breath">Breathe in</b></div>
+      <div class="timer num" id="pz-left" aria-live="off"></div><p class="prompt" id="pz-prompt">${esc(SURF_PROMPTS[0])}</p></div>`,
+      '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="choose">I\'m done</button>'];
+  }
+  if (st === 'choose') return ['🌊 What do you choose?', `<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
+    <div class="big-choice">
+      <button class="${p.choice === 'enjoy' ? 'on' : ''}" data-act="p-choice" data-v="enjoy"><span class="e">🍫</span><span>I'll have it, slowly and on purpose<small>Sit down, no screens, really taste it.</small></span></button>
+      <button class="${p.choice === 'other' ? 'on' : ''}" data-act="p-choice" data-v="other"><span class="e">🚶</span><span>I'll do something else<small>Pick one below, or your own.</small></span></button></div>
+    ${p.choice === 'other' ? `<div class="chips">${state.settings.alts.map(a => `<button class="chip calm ${p.alt === a ? 'on' : ''}" data-act="p-alt" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
+    <p class="hint">Both are fine. What matters is that you chose.</p>`,
+    `<span class="spacer"></span><button class="btn calm" data-act="p-done" ${p.choice ? '' : 'disabled'}>Done</button>`];
+  // done
+  const drop = p.u1 && p.u2 && p.u2 < p.u1;
+  return ['🌊 Well done', `<div class="kind-box">${drop ? `<p><b>The urge went from ${p.u1} to ${p.u2}.</b></p>` : ''}
+    <p>${p.choice === 'enjoy' ? 'Enjoy it: sit down, take your time, and taste it. When it\'s done, it\'s done. No guilt needed.' : `Good choice${p.alt ? `: ${esc(p.alt.toLowerCase())}` : ''}. If the urge comes back, that's normal. You can pause again.`}</p>
+    <p>Stopping to notice is the skill. Whatever you chose is okay.</p></div>`,
+    '<span class="spacer"></span><button class="btn calm" data-act="close">Close</button>'];
+}
+function savePause() {
+  const p = sheet.p, d = dayOf(keyOf(today()), true);
+  d.pauses = d.pauses || [];
+  const i = d.pauses.findIndex(x => x.id === p.id);
+  if (i >= 0) d.pauses[i] = { ...p }; else d.pauses.push({ ...p });
+  sheet.saved = true; save(); render();
+}
+function startTimer() {
+  sheet.startAt = Date.now(); sheet.endAt = sheet.startAt + sheet.dur * 60000;
+  renderSheet(); tick(); timer = setInterval(tick, 250);
+}
+function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+function tick() {
+  if (!sheet || sheet.kind !== 'pause' || sheet.step !== 'surf') return stopTimer();
+  const now = Date.now(), left = Math.max(0, sheet.endAt - now), el = now - sheet.startAt;
+  sheet.p.mins = Math.round(el / 6000) / 10;
+  const l = $('#pz-left'), b = $('#pz-breath'), pr = $('#pz-prompt');
+  if (l) l.textContent = `${Math.floor(left / 60000)}:${pad(Math.floor(left / 1000) % 60)}`;
+  if (b) b.textContent = el % 10000 < 4000 ? 'Breathe in' : 'Breathe out';
+  if (pr) { const t = SURF_PROMPTS[Math.floor(el / 20000) % SURF_PROMPTS.length]; if (pr.textContent !== t) pr.textContent = t; }
+  if (!left) { stopTimer(); sheet.p.mins = sheet.dur; sheet.step = 'choose'; renderSheet(); }
+}
+
+// Kind reset after eating more than wanted.
+function openReset() { openSheet({ kind: 'reset', step: 'what', r: { id: uid(), at: keyOf(ui.date) === keyOf(today()) ? nowHM() : '20:00', triggers: [], needs: [], note: '', kind: '' }, line: KIND_LINES[Math.floor(Math.random() * KIND_LINES.length)] }); }
+function resetSheet() {
+  const r = sheet.r, st = sheet.step;
+  const chips = (list, sel, act) => `<div class="chips">${list.map(([id, l]) => `<button type="button" class="chip ${sel.includes(id) ? 'on' : ''}" data-act="${act}" data-v="${id}" aria-pressed="${sel.includes(id)}">${esc(l)}</button>`).join('')}</div>`;
+  if (st === 'what') return ['💚 Kind reset', `<p class="lead">Thanks for being honest with yourself. This happens to everyone, and noticing it is the important part.</p>
+    <div class="field"><span class="lab">What was going on before?</span>${chips(TRIGGERS, r.triggers, 'r-trig')}</div>
+    <div class="field"><label for="r-time">Around what time?</label><input class="input" type="time" id="r-time" value="${esc(r.at || '')}" data-bind="at"></div>
+    <div class="field"><label for="r-note">Anything else? <span style="font-weight:400">(optional)</span></label><textarea class="input" id="r-note" maxlength="500" data-bind="note">${esc(r.note)}</textarea></div>`,
+    '<span class="spacer"></span><button class="btn primary" data-act="r-next" data-to="need">Next</button>'];
+  if (st === 'need') return ['💚 What did you need?', `<p class="lead">Overeating is often a way of looking after a need. What were you looking for in that moment?</p>${chips(NEEDS, r.needs, 'r-need')}
+    ${r.needs.length && !r.needs.includes('food') && !r.needs.includes('unsure') ? `<p class="hint">Next time that need shows up, a Pause can help you find another way to meet it, or to eat on purpose.</p>` : ''}`,
+    '<button class="btn" data-act="r-next" data-to="what">Back</button><span class="spacer"></span><button class="btn primary" data-act="r-next" data-to="next">Next</button>'];
+  if (st === 'next') {
+    const d = state.days[keyOf(ui.date)] || {}, t = toMin(r.at) ?? nowMin();
+    const nm = keyOf(ui.date) === keyOf(today()) ? activeMeals(d).find(m => m.on && !(d.meals && d.meals[m.id]) && toMin(m.time) > t) : null;
+    return ['💚 One kind thing', `${nm ? `<div class="soft-box">Your next meal is <b>${esc(nm.name.toLowerCase())}</b> around ${nm.time}. Keep it as normal, with no skipping and no making up for it. Skipping now often leads to the next round.</div>` : `<div class="soft-box">Tomorrow starts with a normal breakfast, with no skipping and no making up for it.</div>`}
+      <div class="field"><label for="r-kind">One kind thing for the rest of today</label><input class="input" id="r-kind" maxlength="300" value="${esc(r.kind)}" data-bind="kind" placeholder="Something small and doable"></div>
+      <div class="chips">${KIND_NEXT.map(x => `<button type="button" class="chip" data-act="r-kind" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`,
+      '<button class="btn" data-act="r-next" data-to="need">Back</button><span class="spacer"></span><button class="btn primary" data-act="r-done">Done</button>'];
+  }
+  const extra = [];
+  if (r.triggers.includes('ruined')) extra.push('That "the day is ruined anyway" thought has a name: the what-the-hell effect. The day isn\'t ruined. It simply carries on.');
+  if (r.triggers.includes('restrict') || r.triggers.includes('skipped')) extra.push('Holding back or skipping meals tends to come back later as an urge. The fix is regular meals, not more control.');
+  if (r.triggers.includes('shortnight')) extra.push('Tiredness makes food louder. That\'s your body, not a lack of willpower. Tonight, sleep is the kind thing.');
+  return ['💚 Done', `<div class="kind-box"><p>${esc(sheet.line)}</p>${extra.map(x => `<p>${esc(x)}</p>`).join('')}${r.kind ? `<p>Your kind thing: <b>${esc(r.kind)}</b></p>` : ''}</div>`,
+    '<span class="spacer"></span><button class="btn primary" data-act="close">Close</button>'];
+}
+
+/* ---------- Import / export ---------- */
+function readCalorieLocal() {
+  try { const raw = localStorage.getItem(CAL_KEY); if (!raw) return null; const o = JSON.parse(raw); return o && typeof o === 'object' && o.days && Object.keys(o.days).length ? o : null; }
+  catch (e) { return null; }
+}
+function importCalorie(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || !(o.days || o.dishes) || o.app === 'rhythm') throw new Error('This file is not a Calorie tracker export.');
+  let dishes = 0, days = 0, meals = 0;
+  const names = new Set(state.dishes.map(d => d.name.toLowerCase()));
+  for (const x of Array.isArray(o.dishes) ? o.dishes : []) {
+    const name = str(x && x.name, 120);
+    if (!name || names.has(name.toLowerCase())) continue;
+    names.add(name.toLowerCase());
+    state.dishes.push({ id: uid(), name, kcal: clampInt(x.kcal, 0, 20000), slots: normIds(x.slots, SLOT_IDS), ...(x.fav === true ? { fav: true } : {}) });
+    dishes++;
+  }
+  const src = o.days && typeof o.days === 'object' ? o.days : {};
+  for (const k of Object.keys(src)) {
+    if (!isKey(k)) continue;
+    const es = Array.isArray(src[k] && src[k].entries) ? src[k].entries : [];
+    let touched = false;
+    for (const slot of SLOT_IDS) {
+      const items = es.filter(e => e && e.slot === slot).map(e => ({ name: str(e.name, 120), kcal: clampInt(e.kcal, 0, 20000) })).filter(i => i.name).slice(0, 40);
+      if (!items.length) continue;
+      const d = dayOf(k, true); d.meals = d.meals || {};
+      if (d.meals[slot]) continue;
+      d.meals[slot] = { id: uid(), at: mealDef(slot).time, items, hb: null, fa: null, moods: [], note: '', imported: true };
+      meals++; touched = true;
+    }
+    if (touched) days++;
+  }
+  const prev = state.imported || { days: 0, meals: 0 };
+  state.imported = { at: new Date().toISOString(), days: prev.days + days, meals: prev.meals + meals };
+  state.settings.importOffer = 'dismissed';
+  save();
+  return { dishes, days, meals };
+}
+function doImportCalorie(o) {
+  try { const r = importCalorie(o); render(); toast(r.meals || r.dishes ? `Imported ${plural(r.meals, 'meal')} over ${plural(r.days, 'day')} and ${plural(r.dishes, 'dish', 'dishes')}` : 'Nothing new to import. Everything was already here.'); }
+  catch (e) { toast(e.message || 'Import failed.'); }
+}
+function exportBackup() {
+  state.settings.lastExport = new Date().toISOString(); save();
+  const blob = new Blob([JSON.stringify({ app: 'rhythm', exportedAt: state.settings.lastExport, ...state }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rhythm-backup-${keyOf(today())}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  render(); toast('Backup exported');
+}
+async function readFile(input, kind) {
+  const file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
+  if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
+  try {
+    const prev = JSON.stringify(state); state = normalize(o); save(); render();
+    toast('Backup restored', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } });
+  } catch (e) { toast(e.message || 'Restore failed.'); }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg, action) {
+  const root = $('#toast-root'); clearTimeout(toastTimer);
+  root.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${action ? `<button data-act="toast-action">${esc(action.label)}</button>` : ''}</div>`;
+  root._action = action ? action.fn : null;
+  toastTimer = setTimeout(() => { root.innerHTML = ''; root._action = null; }, action ? 6000 : 3000);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act, S = state.settings;
+  if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
+  switch (act) {
+    case 'nav': ui.view = t.dataset.view; ui.delArmed = false; render(); window.scrollTo(0, 0); break;
+    case 'day-prev': ui.date = addDays(ui.date, -1); ui.editSleep = null; render(); break;
+    case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); ui.editSleep = null; render(); break;
+    case 'day-today': ui.date = today(); render(); break;
+    case 'goto-day': ui.date = parseKey(t.dataset.k); ui.view = 'day'; render(); window.scrollTo(0, 0); break;
+    case 'wk-prev': ui.weekOf = addDays(ui.weekOf, -7); render(); break;
+    case 'wk-next': ui.weekOf = addDays(ui.weekOf, 7); render(); break;
+    case 'wk-today': ui.weekOf = mondayOf(today()); render(); break;
+    case 'intro-ok': S.introSeen = true; save(); render(); break;
+    case 'import-dismiss': S.importOffer = 'dismissed'; save(); render(); break;
+    case 'import-cal': { const o = readCalorieLocal(); if (o) doImportCalorie(o); else toast('No Calorie tracker data found in this browser.'); break; }
+    case 'sl-h': ui.sleepH = Math.max(0, Math.min(14, ui.sleepH + Number(t.dataset.d))); render(); break;
+    case 'sl-save': { const k = keyOf(ui.date); dayOf(k, true).sleep = { h: ui.sleepH, r: Number(t.dataset.r) }; ui.editSleep = null; save(); render(); break; }
+    case 'sl-edit': { const s = state.days[keyOf(ui.date)].sleep; ui.sleepH = s.h; ui.editSleep = keyOf(ui.date); render(); break; }
+    case 'log': openMeal(t.dataset.slot); break;
+    case 'extra': openMeal('extra'); break;
+    case 'extra-edit': openMeal('extra', t.dataset.id); break;
+    case 'tick': {
+      const k = keyOf(ui.date), slot = t.dataset.slot, d = dayOf(k, true); d.meals = d.meals || {};
+      d.meals[slot] = { id: uid(), at: k === keyOf(today()) ? nowHM() : mealDef(slot).time, items: [], hb: null, fa: null, moods: [], note: '', quick: true };
+      save(); render();
+      toast(`${mealDef(slot).name} eaten`, { label: 'Undo', fn: () => { const dd = state.days[k]; if (dd && dd.meals) delete dd.meals[slot]; cleanDay(k); save(); render(); } });
+      break;
+    }
+    case 'del-moment': {
+      const k = keyOf(ui.date), d = state.days[k]; if (!d || !d[t.dataset.type]) break;
+      const arr = d[t.dataset.type], i = arr.findIndex(x => x.id === t.dataset.id); if (i < 0) break;
+      const [gone] = arr.splice(i, 1), type = t.dataset.type; cleanDay(k); save(); render();
+      toast('Removed', { label: 'Undo', fn: () => { const dd = dayOf(k, true); (dd[type] = dd[type] || []).push(gone); save(); render(); } });
+      break;
+    }
+    case 'reset': openReset(); break;
+    case 'pause': openPause(); break;
+    case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); break; }
+    case 'close': closeSheet(); break;
+    case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
+    // sheet controls
+    case 'scale': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.f, v = Number(t.dataset.v); tgt[t.dataset.name] = tgt[t.dataset.name] === v ? null : v; sheet.keepScroll = true; renderSheet(); break; }
+    case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.f, v = t.dataset.v; tgt.moods = tgt.moods.includes(v) ? tgt.moods.filter(x => x !== v) : [...tgt.moods, v]; sheet.keepScroll = true; renderSheet(); break; }
+    case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
+    case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
+    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) sheet.f.items.push({ name: x.name, kcal: x.kcal }); sheet.keepScroll = true; renderSheet(); break; }
+    case 'meal-save': saveMeal(); break;
+    case 'meal-del': {
+      const k = sheet.k, d = state.days[k], slot = sheet.slot, f = sheet.f;
+      if (d) { if (slot === 'extra') d.extra = (d.extra || []).filter(x => x.id !== f.id); else if (d.meals) delete d.meals[slot]; cleanDay(k); }
+      save(); closeSheet(); render();
+      toast('Removed', { label: 'Undo', fn: () => { const dd = dayOf(k, true); if (slot === 'extra') (dd.extra = dd.extra || []).push(f); else (dd.meals = dd.meals || {})[slot] = f; save(); render(); } });
+      break;
+    }
+    case 'p-next': sheet.step = t.dataset.to; if (sheet.step !== 'surf') stopTimer(); renderSheet(); break;
+    case 'p-hungry': sheet.p.hungry = t.dataset.v; sheet.step = t.dataset.v === 'yes' ? 'eat' : 'surf'; if (sheet.step === 'eat') { sheet.p.choice = 'eat'; savePause(); } renderSheet(); break;
+    case 'p-log': { closeSheet(); ui.date = today(); ui.view = 'day'; render(); const d = state.days[keyOf(today())] || {}; const nm = activeMeals(d).find(m => m.on && !(d.meals && d.meals[m.id]) && Math.abs(toMin(m.time) - nowMin()) <= 90); openMeal(nm ? nm.id : 'extra'); break; }
+    case 'p-dur': sheet.dur = Number(t.dataset.v); renderSheet(); break;
+    case 'p-start': startTimer(); break;
+    case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
+    case 'p-alt': sheet.p.alt = sheet.p.alt === t.dataset.v ? '' : t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
+    case 'p-done': savePause(); sheet.step = 'done'; renderSheet(); break;
+    case 'r-trig': case 'r-need': { const f = act === 'r-trig' ? 'triggers' : 'needs', v = t.dataset.v, r = sheet.r; r[f] = r[f].includes(v) ? r[f].filter(x => x !== v) : [...r[f], v]; sheet.keepScroll = true; renderSheet(); break; }
+    case 'r-kind': sheet.r.kind = t.dataset.v; renderSheet(); break;
+    case 'r-next': sheet.step = t.dataset.to; renderSheet(); break;
+    case 'r-done': {
+      const r = sheet.r; r.at = isHM(r.at) ? r.at : null;
+      const d = dayOf(keyOf(ui.date), true); (d.resets = d.resets || []).push({ ...r });
+      save(); sheet.step = 'done'; renderSheet(); render(); break;
+    }
+    // settings
+    case 'set': {
+      const n = t.dataset.name; S[n] = t.dataset.v; save(); render(); break;
+    }
+    case 'alt-del': S.alts.splice(Number(t.dataset.i), 1); save(); render(); break;
+    case 'alt-add': { const v = str($('#alt-new').value, 80); if (v && !S.alts.includes(v)) { S.alts.push(v); save(); render(); } break; }
+    case 'export': exportBackup(); break;
+    case 'wipe':
+      if (!ui.delArmed) { ui.delArmed = true; render(); setTimeout(() => { ui.delArmed = false; if (ui.view === 'settings') render(); }, 5000); break; }
+      { const prev = JSON.stringify(state); state = defaultState(); state.settings.introSeen = true; ui.delArmed = false; save(); render();
+        toast('All Rhythm data deleted', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } }); }
+      break;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.f)[t.dataset.bind] = t.value; return; }
+  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; return; }
+  if (t.dataset.week) {
+    const k = keyOf(ui.weekOf); state.weeks[k] = state.weeks[k] || { helped: '', tryNext: '' };
+    state.weeks[k][t.dataset.week] = t.value.slice(0, 1000);
+    if (!state.weeks[k].helped && !state.weeks[k].tryNext) delete state.weeks[k];
+    clearTimeout(t._t); t._t = setTimeout(save, 400);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target, S = state.settings;
+  if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.meal) {
+    const m = S.meals.find(x => x.id === t.dataset.meal); if (!m) return;
+    if (t.dataset.f === 'on') m.on = t.checked;
+    else if (t.dataset.f === 'name') m.name = str(t.value, 40) || DEFAULT_MEALS.find(x => x.id === m.id).name;
+    else if (t.dataset.f === 'time' && isHM(t.value)) m.time = t.value;
+    save(); render(); return;
+  }
+  if (t.dataset.setting) {
+    const s = t.dataset.setting;
+    if (s === 'gapHours') S.gapHours = clampInt(t.value, 2, 8) || 4;
+    else if (s === 'showCalories') S.showCalories = t.checked;
+    else if (s === 'windDown.on') S.windDown.on = t.checked;
+    else if (s === 'windDown.bed' && isHM(t.value)) S.windDown.bed = t.value;
+    save(); render();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sheet) closeSheet();
+  if (e.key === 'Enter' && e.target.id === 'm-item') { e.preventDefault(); addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const i = $('#m-item'); if (i) i.focus(); }
+  if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
+});
+// Pick up changes from another tab, and refresh time-based nudges.
+window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) render(); });
+setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
+
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
