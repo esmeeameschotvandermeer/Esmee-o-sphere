@@ -357,6 +357,44 @@ textarea.input{min-height:72px;resize:vertical}
 [data-look=pride] .tabbar{border-top:none;background-image:var(--rainbow);background-repeat:no-repeat;background-size:100% 3px;background-position:top}
 [data-look=pride] .tab.on:nth-child(1){color:#d01c1c}[data-look=pride] .tab.on:nth-child(2){color:#e87a00}[data-look=pride] .tab.on:nth-child(3){color:#0a8a35}[data-look=pride] .tab.on:nth-child(4){color:#2d55c8}[data-look=pride] .tab.on:nth-child(5){color:#7b2d93}
 
+
+/* yarn sprite companion */
+.pom-card{background:var(--surface) var(--rainbow,linear-gradient(var(--rasp),var(--rasp))) no-repeat top/100% 3px}
+.pom-row{display:flex;gap:12px;align-items:center}
+.pom-sprite{border:none;background:none;padding:0;flex:none;line-height:0}
+.pom-svg{animation:pombob 3.2s ease-in-out infinite;transform-origin:50% 90%}
+.pom-svg.sleep{animation:pombreathe 4.5s ease-in-out infinite}
+.pom-sprite.hop .pom-svg{animation:pomhop .7s cubic-bezier(.3,1.6,.5,1) 2,pombob 3.2s ease-in-out 1.4s infinite}
+@keyframes pombob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes pombreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03,.97)}}
+@keyframes pomhop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(1.05,.95)}100%{transform:translateY(0) scale(1)}}
+.pom-txt{flex:1;min-width:0}
+.pom-txt b{font-size:16px}
+.pom-say{margin:2px 0 6px!important;font-size:13.5px;color:var(--muted);background:var(--surface-2);border-radius:14px 14px 14px 4px;padding:7px 10px}
+.pom-glow{display:flex;gap:5px;align-items:center}
+.pom-mini{margin-left:auto;font-size:16px;letter-spacing:2px}
+.pom-glow i{width:14px;height:14px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border)}
+.pom-glow i.on{background:hsl(calc(var(--i) * 55),90%,55%);animation:pomtw 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * .2s)}
+@keyframes pomtw{0%,100%{opacity:1}50%{opacity:.6}}
+.pom-story{text-align:center}
+.pom-stage{position:relative;display:inline-block;margin:6px 0 4px}
+.pom-find{position:absolute;right:-26px;top:4px;font-size:40px;animation:pomfind 1s cubic-bezier(.3,1.6,.5,1) both .3s}
+@keyframes pomfind{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.pom-tale{font-size:16px;line-height:1.5;margin:8px 6px}
+.pom-got{font-size:14px;color:var(--muted)}
+.pom-room{display:flex;align-items:flex-end;gap:10px;padding:12px;border-radius:18px;background:var(--rainbow-soft,var(--surface-2));margin-bottom:6px}
+.pom-shelf{flex:1;display:flex;flex-wrap:wrap;gap:6px;font-size:28px;align-items:center;min-height:60px}
+.pom-h{font-size:13.5px;margin:14px 0 6px;display:flex;justify-content:space-between}
+.pom-h small{color:var(--muted);font-weight:500}
+.pom-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pom-item{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px}
+.pom-item span{font-size:24px}
+.pom-item small{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2}
+.pom-item.on{border-color:var(--calm);background:var(--calm-soft)}
+.pom-item.locked{opacity:.45;border-style:dashed}
+.pom-item.locked span{font-size:18px;font-weight:700;color:var(--muted);height:30px;display:grid;place-items:center}
+@media (prefers-reduced-motion: reduce){.pom-svg,.pom-glow i.on,.pom-find{animation:none!important}}
+
 /* d3 visuals */
 .moodmap { margin: 2px 0 10px; }
 .moodmap svg, .garden svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -551,6 +589,118 @@ function normReset(r) {
   return { id: str(r.id, 40) || uid(), at: isHM(r.at) ? r.at : null, triggers: normIds(r.triggers, TRIGGERS.map(t => t[0])),
     needs: normIds(r.needs, NEEDS.map(n => n[0])), note: str(r.note, 500), kind: str(r.kind, 300) };
 }
+/* ---------- Yarn sprite companion ---------- */
+// Glow comes from kind things you did; it is never shown as a score and never goes down.
+const POM_ITEMS = [
+  ['y-red', '🧶', 'Poppy red yarn', 'yarn'], ['y-orange', '🧶', 'Marigold yarn', 'yarn'], ['y-yellow', '🧶', 'Sunbeam yarn', 'yarn'], ['y-green', '🧶', 'Moss green yarn', 'yarn'], ['y-blue', '🧶', 'Lake blue yarn', 'yarn'], ['y-violet', '🧶', 'Lilac yarn', 'yarn'],
+  ['s-daisy', '🌼', 'Daisy seed', 'seed'], ['s-tulip', '🌷', 'Tulip bulb', 'seed'], ['s-sun', '🌻', 'Sunflower seed', 'seed'], ['s-rose', '🌹', 'Rose cutting', 'seed'], ['s-clover', '🍀', 'Lucky clover', 'seed'], ['s-blossom', '🌸', 'Cherry blossom twig', 'seed'],
+  ['n-mug', '☕', 'Tiny teacup', 'nook'], ['n-lamp', '🪔', 'Glow lamp', 'nook'], ['n-book', '📖', 'Pocket storybook', 'nook'], ['n-cushion', '🛋️', 'Squishy cushion', 'nook'], ['n-plant', '🪴', 'Potted fern', 'nook'], ['n-frame', '🖼️', 'Little painting', 'nook'], ['n-candle', '🕯️', 'Honey candle', 'nook'], ['n-shell', '🐚', 'Shell from the lake', 'nook'], ['n-feather', '🪶', 'Soft feather', 'nook'], ['n-button', '🔘', 'Lucky button', 'nook'], ['n-scissors', '✂️', 'Golden snips', 'nook'], ['n-needle', '🪡', 'Silver needle', 'nook'],
+  ['r-ribbon', '🎀', 'Rainbow ribbon', 'rare'], ['r-star', '⭐', 'Fallen star', 'rare'], ['r-rainbow', '🌈', 'Bottled rainbow', 'rare'], ['r-crystal', '🔮', 'Dream marble', 'rare'], ['r-trophy', '🏆', 'Finished-project trophy', 'rare'],
+  ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-mitten', '🧤', 'Single mitten', 'season'], ['sp-egg', '🥚', 'Speckled egg', 'season'], ['su-ice', '🍦', 'Ice-cream spoon', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
+];
+const POM_ITEM = Object.fromEntries(POM_ITEMS.map(i => [i[0], i]));
+const POM_STORIES = {
+  craft: ['{n} followed a loose thread all the way to the old mill and came back with {i}.', '{n} visited the button market under the bridge and traded a song for {i}.', 'Inspired by your crafting, {n} knitted a tiny scarf for a snail, who gave {i} in thanks.'],
+  move: ['{n} rolled down the big hill by the meadow, twice, and found {i} at the bottom.', '{n} went for a long night walk along the canal and spotted {i} in the reeds.', '{n} raced a hedgehog to the old oak. Nobody won, but {n} found {i}.'],
+  brave: ['{n} heard how you paused today and felt brave too. It climbed the tallest bookshelf and found {i}.', 'Being kind to yourself is the bravest thing, {n} says. It crossed the wobbly bridge and found {i}.'],
+  calm: ['{n} lay in the grass and counted stars until one fell softly nearby: {i}.', '{n} sat by the lake listening to the frogs and found {i} on the shore.', '{n} had tea with a sleepy moth and was given {i}.'],
+  any: ['{n} wandered through the rainbow woods and came back with {i}.', '{n} helped a lost ladybug find home and was thanked with {i}.', '{n} explored the attic of an old cottage and found {i}.', '{n} followed a trail of glitter and found {i} at the end.'],
+};
+const pomOn = () => state.settings.companion !== false;
+const pomName = () => (state.companion && state.companion.name) || 'Pom';
+function dayGlow(k) {
+  const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0 };
+  const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted;
+  return { g, t };
+}
+const GLOW_FULL = 6, GLOW_ADV = 2;
+const seeded = (k, salt) => hash01(k, salt);
+function pomSeason(dt) { const m = dt.getMonth(); return m === 11 || m < 2 ? ['w-snow', 'w-mitten'] : m < 5 ? ['sp-egg'] : m < 8 ? ['su-ice'] : ['au-leaf', 'au-acorn']; }
+function pomAdventure(k) {
+  const { g, t } = dayGlow(k); if (g < GLOW_ADV) return null;
+  const finished = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done' && p.endDate === k);
+  const theme = finished || t.crafted ? 'craft' : t.pauses + t.resets ? 'brave' : t.moves ? 'move' : t.checkins ? 'calm' : 'any';
+  const have = new Set(state.companion.found.map(f => f.id));
+  let pool = POM_ITEMS.filter(i => !have.has(i[0]) && (i[3] === 'yarn' || i[3] === 'seed' || i[3] === 'nook' || (i[3] === 'season' && pomSeason(parseKey(k)).includes(i[0])) || (i[3] === 'rare' && g >= GLOW_FULL && i[0] !== 'r-trophy')));
+  let item = finished && !have.has('r-trophy') ? 'r-trophy' : null;
+  if (!item && pool.length) { const pref = theme === 'craft' ? pool.filter(i => i[3] === 'yarn' || i[0].startsWith('n-')) : theme === 'move' ? pool.filter(i => i[3] === 'seed') : pool; const ps = pref.length ? pref : pool; item = ps[Math.floor(seeded(k, 3) * ps.length)][0]; }
+  const st = POM_STORIES[theme], text = st[Math.floor(seeded(k, 5) * st.length)];
+  return { k, theme, item, text };
+}
+// Runs when the app opens: every finished day since the last check may hold an adventure.
+function pomCatchUp() {
+  if (!pomOn()) return;
+  const C = state.companion, tk = keyOf(today());
+  let from = C.last ? keyOf(addDays(parseKey(C.last), 1)) : keyOf(addDays(today(), -1));
+  if (from < keyOf(addDays(today(), -7))) from = keyOf(addDays(today(), -7));
+  let changed = false;
+  for (let dt = parseKey(from); keyOf(dt) < tk; dt = addDays(dt, 1)) {
+    const k = keyOf(dt), a = pomAdventure(k);
+    if (a) { C.stories.push({ k, theme: a.theme, item: a.item, text: a.text, seen: false }); if (a.item) C.found.push({ id: a.item, k }); }
+    C.last = k; changed = true;
+  }
+  if (C.stories.length > 60) C.stories = C.stories.slice(-60);
+  if (changed) save();
+}
+function pomSvg(size, mood) {
+  // A round ball of rainbow yarn with a face; strands are drawn as curved bands.
+  const cols = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
+  const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${30 + i * 9}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
+  const eyes = mood === 'sleep' ? '<path d="M36 50q4 4 8 0M56 50q4 4 8 0" fill="none" stroke="#2a2224" stroke-width="2.6" stroke-linecap="round"/>'
+    : mood === 'joy' ? '<path d="M36 51q4 -5 8 0M56 51q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/>'
+    : '<circle cx="40" cy="50" r="3.6" fill="#2a2224"/><circle cx="60" cy="50" r="3.6" fill="#2a2224"/><circle cx="41.3" cy="48.6" r="1.2" fill="#fff"/><circle cx="61.3" cy="48.6" r="1.2" fill="#fff"/>';
+  return `<svg class="pom-svg ${mood || ''}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
+    <defs><clipPath id="pc${size}"><circle cx="50" cy="52" r="34"/></clipPath><radialGradient id="pg${size}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8ee"/><stop offset="1" stop-color="#f3d9e6"/></radialGradient></defs>
+    <ellipse cx="50" cy="92" rx="26" ry="4" fill="#000" opacity=".08"/>
+    <path d="M80 70q14 6 10 18" fill="none" stroke="#a24bd1" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="50" cy="52" r="34" fill="url(#pg${size})"/>
+    <g clip-path="url(#pc${size})" opacity=".55">${strands}</g>
+    <circle cx="50" cy="52" r="34" fill="none" stroke="#e6c3d4" stroke-width="2"/>
+    <ellipse cx="50" cy="56" rx="21" ry="15" fill="#fffaf4" opacity=".93"/>
+    ${eyes}<ellipse cx="34" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="66" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
+    <path d="M46 60q4 3.5 8 0" fill="none" stroke="#2a2224" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="24" y1="18" x2="40" y2="34" stroke="#c99a5b" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="17" r="3" fill="#e40303"/>
+    ${mood === 'sleep' ? '<text x="78" y="26" font-size="12" font-weight="700" fill="#7a3fd1">z</text><text x="86" y="16" font-size="9" font-weight="700" fill="#7a3fd1">z</text>' : ''}
+  </svg>`;
+}
+let pomLastGlow = null;
+function companionCard() {
+  if (!pomOn()) return '';
+  const C = state.companion, n = esc(pomName()), tk = keyOf(today()), { g } = dayGlow(tk);
+  const unseen = C.stories.filter(s => !s.seen), hr = new Date().getHours();
+  const grew = pomLastGlow !== null && g > pomLastGlow; pomLastGlow = g;
+  const mood = unseen.length || grew || g >= GLOW_FULL ? 'joy' : hr >= 23 || hr < 6 ? 'sleep' : '';
+  const sparks = Array.from({ length: GLOW_FULL }, (_, i) => `<i class="${i < g ? 'on' : ''}" style="--i:${i}"></i>`).join('');
+  const lastRest = !unseen.length && C.last && C.last === keyOf(addDays(today(), -1)) && !C.stories.some(s => s.k === C.last);
+  const say = unseen.length ? `I went on ${unseen.length > 1 ? unseen.length + ' adventures' : 'an adventure'} while you slept! Want to hear?`
+    : g >= GLOW_FULL ? 'I\'m glowing all over. Thank you for taking such good care of you.'
+    : g >= GLOW_ADV ? 'I have enough glow for an adventure tonight ✨'
+    : lastRest ? 'I rested yesterday and watched the stars. Ready when you are.'
+    : hr < 12 ? 'Good morning! Every little thing you log gives me glow.' : 'Every little thing you log gives me glow, even a pause or a kind reset.';
+  return `<section class="card pom-card"><div class="pom-row"><button class="pom-sprite ${grew ? 'hop' : ''}" data-act="pom-nook" aria-label="Open ${n}'s nook">${pomSvg(84, mood)}</button>
+    <div class="pom-txt"><b>${n}</b><p class="pom-say">${esc(say)}</p><div class="pom-glow" title="Today's glow">${sparks}${C.placed.length ? `<span class="pom-mini">${C.placed.map(id => POM_ITEM[id] ? POM_ITEM[id][1] : '').join('')}</span>` : ''}</div></div></div>
+    <div class="btn-row" style="margin-top:10px">${unseen.length ? `<button class="btn primary sm" data-act="pom-story">🌙 Hear the story</button>` : ''}<button class="btn sm" data-act="pom-nook">🏡 ${n}'s nook <small class="muted">${C.found.length}</small></button></div></section>`;
+}
+function pomStorySheet() {
+  const C = state.companion, s = C.stories.find(x => !x.seen) || C.stories[C.stories.length - 1];
+  if (!s) return ['Stories', '<p class="muted">No adventures yet.</p>', ''];
+  const it = s.item && POM_ITEM[s.item], n = pomName();
+  const text = s.text.replace(/\{n\}/g, n).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
+  const left = C.stories.filter(x => !x.seen && x !== s).length;
+  return [`🌙 ${esc(dfmt(parseKey(s.k), { weekday: 'long' }))} night`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div>
+    <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · it will bloom in your year garden' : ''}</p>` : ''}</div>`,
+    `<button class="btn primary block" data-act="pom-seen" data-k="${s.k}">${left ? `Next story (${left} more)` : 'Lovely'}</button>`];
+}
+function pomNookSheet() {
+  const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
+  const placed = C.placed.filter(id => have.has(id));
+  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  const body = `<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
+    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
+    <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
+  return [`🏡 ${n}'s nook`, body, ''];
+}
+
 function normalize(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.settings) throw new Error('This file is not a Rhythm backup.');
   const out = defaultState(), s = raw.settings || {}, S = out.settings;
@@ -569,6 +719,7 @@ function normalize(raw) {
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
   S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
   S.look = s.look === 'studio' ? 'studio' : 'pride';
+  S.companion = s.companion !== false;
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
   S.introSeen = s.introSeen === true;
   S.importOffer = s.importOffer === 'dismissed' ? 'dismissed' : null;
@@ -612,6 +763,11 @@ function normalize(raw) {
     if (Object.keys(done).length) out.bingo[m] = done;
   }
   out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => w && isKey(w.d) && Number.isFinite(Number(w.kg)) && w.kg > 20 && w.kg < 400).map(w => ({ d: w.d, kg: Math.round(Number(w.kg) * 10) / 10 })).slice(-2000);
+  { const c = raw.companion && typeof raw.companion === 'object' ? raw.companion : {};
+    out.companion = { name: str(c.name, 24) || 'Pom', last: isKey(c.last) ? c.last : null,
+      found: (Array.isArray(c.found) ? c.found : []).filter(f => f && POM_ITEM[f.id] && isKey(f.k)).map(f => ({ id: f.id, k: f.k })).slice(0, 200),
+      placed: (Array.isArray(c.placed) ? c.placed : []).filter(id => POM_ITEM[id]).slice(0, 8),
+      stories: (Array.isArray(c.stories) ? c.stories : []).filter(x => x && isKey(x.k) && typeof x.text === 'string').map(x => ({ k: x.k, theme: str(x.theme, 10), item: POM_ITEM[x.item] ? x.item : null, text: str(x.text, 300), seen: !!x.seen })).slice(-60) }; }
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
@@ -671,6 +827,7 @@ function renderDay() {
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday) h += wrappedCard() + finishedCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
+  if (isToday) h += companionCard();
   if (isToday) h += craftHero();
   if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
   h += sleepCard(k, d, isToday);
@@ -1005,6 +1162,8 @@ function renderSettings() {
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. Export now and then so you don't lose it.${S.lastExport ? ` Last export: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn" data-act="export">Export backup</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
   </section>
+  <section class="card"><h2>🧶 Companion</h2><label class="toggle"><input type="checkbox" data-setting="companion" ${S.companion ? 'checked' : ''}><span>Show my yarn sprite<small>A little friend who gathers glow from what you log and goes on adventures. Never sad, no streaks.</small></span></label>
+    ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>` : ''}</section>
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
   <section class="card support"><h2>Getting support</h2>
     <p>An app can help you notice patterns, but it can't replace a person who knows you. If the overeating-and-regret cycle happens often, feels out of control or weighs on your mood, your GP (huisarts) can refer you to a psychologist or dietitian who works with CBT-E or intuitive eating.</p>
@@ -1029,6 +1188,8 @@ function renderSheet() {
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
   else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
+  else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
+  else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
   else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
   else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
   else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
@@ -1736,12 +1897,13 @@ function drawMoodMap(cs) {
 function gardenSection(y) {
   viz.garden = { y };
   return `<section class="card garden-card"><h2>Your year as a garden <small>${y}</small></h2><div class="garden" id="garden"></div>
-    <div class="ylegend" style="margin-top:8px"><span><i style="background:${QUAD.yellow[2]}"></i>heart = mood that day</span><span><i style="background:#b8466e;border-radius:50% 0"></i>petals = you crafted</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #6f8f7a"></i>leaf ring = you moved</span><span>bigger = more meals in rhythm</span></div>
+    <div class="ylegend" style="margin-top:8px"><span><i style="background:${QUAD.yellow[2]}"></i>heart = mood that day</span><span><i style="background:#b8466e;border-radius:50% 0"></i>petals = you crafted</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #6f8f7a"></i>leaf ring = you moved</span><span>bigger = more meals in rhythm</span>${pomOn() ? `<span>🌼 = a seed ${esc(pomName())} found</span>` : ''}</div>
     <p class="hint">Tap a flower to open that day.</p></section>`;
 }
 function drawGarden({ y }) {
   const el = document.getElementById('garden'); if (!el || !window.d3) return;
   const tk = keyOf(today()), S = state.settings, days = [];
+  const seeds = new Map(pomOn() ? state.companion.found.filter(f => POM_ITEM[f.id][3] === 'seed').map(f => [f.k, POM_ITEM[f.id][1]]) : []);
   for (let m = 0; m < 12; m++) for (let dd = 1; dd <= 31; dd++) {
     const dt = new Date(y, m, dd); if (dt.getMonth() !== m) continue;
     const k = keyOf(dt), d = state.days[k] || {}, e = cbDay(k);
@@ -1750,7 +1912,7 @@ function drawGarden({ y }) {
     const moved = (d.moves || []).length > 0 || (d.ch || []).length > 0;
     const mood = dayMood(d, k), logged = Object.keys(d).length > 0 || crafted.length > 0;
     const disc = crafted.length ? cbDisc(crafted[0].disciplineId) : null;
-    days.push({ k, m, dd, future: k > tk, crafted: crafted.length, petal: disc && /^#[0-9a-f]{6}$/i.test(disc.color) ? disc.color : '#b8466e', moved, mood, logged, size: ms.length ? eaten / ms.length : 0, today: k === tk, label: dfmt(dt, { day: 'numeric', month: 'long' }) });
+    days.push({ k, m, dd, future: k > tk, crafted: crafted.length, petal: disc && /^#[0-9a-f]{6}$/i.test(disc.color) ? disc.color : '#b8466e', moved, mood, logged, size: ms.length ? eaten / ms.length : 0, today: k === tk, seed: seeds.get(k) || null, label: dfmt(dt, { day: 'numeric', month: 'long' }) });
   }
   const sig = y + JSON.stringify(days.map(d => [d.crafted, d.moved, d.mood, d.logged, d.size])), animate = viz.sig.garden !== sig; viz.sig.garden = sig;
   const W = 360, lab = 18, cw = (W - lab) / 12, ch = 17, H = 14 + 31 * ch;
@@ -1769,6 +1931,7 @@ function drawGarden({ y }) {
   ps.selectAll('ellipse').data(d => petal.map(a => ({ a, c: d.petal, n: d.crafted }))).join('ellipse')
     .attr('rx', 2.6).attr('ry', p => p.n > 1 ? 4.6 : 4).attr('cy', -4).attr('transform', p => `rotate(${p.a})`).attr('fill', p => p.c).attr('opacity', .85);
   live.append('circle').attr('r', d => 2.2 + 1.8 * d.size).attr('style', d => `fill:${d.mood ? QUAD[d.mood][2] : 'var(--muted)'};${d.mood ? '' : 'opacity:.55'}`);
+  inner.filter(d => d.seed).append('text').attr('x', 3).attr('y', -2).attr('font-size', 9).text(d => d.seed);
   fl.filter(d => d.today).append('circle').attr('r', 8.4).attr('fill', 'none').attr('stroke-dasharray', '2 2').attr('style', 'stroke:var(--text);stroke-width:1');
   if (animate) {
     inner.attr('transform', 'scale(0)').transition().delay(d => d.m * 70 + d.dd * 12).duration(700).ease(d3.easeBackOut.overshoot(1.8)).attr('transform', 'scale(1)');
@@ -1873,6 +2036,7 @@ function shareLines(k) {
   const ps = d.pauses || [];
   if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2); out.push(['🌊', `Paused ${ps.length === 1 ? 'once' : ps.length + ' times'}${dr.length ? ` · urge ${avg(dr.map(p => p.u1)).toFixed(0)} → ${avg(dr.map(p => p.u2)).toFixed(0)}` : ''}`, null]); }
   if ((d.resets || []).length) out.push(['💚', plural(d.resets.length, 'kind reset'), null]);
+  if (pomOn() && dayGlow(k).g >= GLOW_ADV) out.push(['🧶', `${pomName()} is going on an adventure tonight`, null]);
   return out;
 }
 function wrapText(ctx, text, maxW) {
@@ -2145,6 +2309,10 @@ document.addEventListener('click', e => {
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
+    case 'pom-story': openSheet({ kind: 'pom-story' }); break;
+    case 'pom-nook': openSheet({ kind: 'pom-nook' }); break;
+    case 'pom-seen': { const st = state.companion.stories.find(x => !x.seen && x.k === t.dataset.k); if (st) st.seen = true; save(); if (state.companion.stories.some(x => !x.seen)) renderSheet(); else { closeSheet(); render(); } break; }
+    case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); sheet.keepScroll = true; renderSheet(); break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
     case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); break; }
@@ -2226,6 +2394,8 @@ document.addEventListener('change', e => {
     else if (s === 'windDown.on') S.windDown.on = t.checked;
     else if (s === 'windDown.bed' && isHM(t.value)) S.windDown.bed = t.value;
     else if (s === 'share.on') S.share.on = t.checked;
+    else if (s === 'companion') S.companion = t.checked;
+    else if (s === 'pomName') state.companion.name = str(t.value, 24) || 'Pom';
     else if (s === 'move.sportMin') { S.move.sportMin = clampInt(t.value, 0, 14) ?? 2; if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin; }
     else if (s === 'move.sportGoal') { S.move.sportGoal = clampInt(t.value, 0, 14) ?? 3; if (S.move.sportGoal < S.move.sportMin) S.move.sportMin = S.move.sportGoal; }
     else if (s === 'move.walkMins') S.move.walkMins = clampInt(t.value, 5, 300) || 30;
@@ -2240,14 +2410,14 @@ document.addEventListener('keydown', e => {
 });
 // Pick up changes from another tab, and refresh time-based nudges.
 window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); readCraftboard().then(c => { cb = c; pomCatchUp(); if (!sheet) render(); }); } });
 window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 { const hv = location.hash.slice(1); if (['day', 'week', 'year', 'move', 'settings'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
-readCraftboard().then(c => { cb = c; if (!sheet) render(); });
+readCraftboard().then(c => { cb = c; pomCatchUp(); if (!sheet) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
