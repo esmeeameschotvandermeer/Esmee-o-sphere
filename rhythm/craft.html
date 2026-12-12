@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{var L=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}).look;document.documentElement.dataset.look=L==="studio"?"studio":"pride";}catch(e){document.documentElement.dataset.look="pride";}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Craft · Rhythm</title>
@@ -440,6 +441,18 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .rh-bar a span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
 .rh-bar a.on{color:var(--accent)}
 .rh-bar a.on span{filter:none;opacity:1}
+
+/* ---------- Rainbow look (follows Rhythm's setting) ---------- */
+:root[data-look=pride]{--rainbow:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);--rainbow-text:linear-gradient(90deg,#d01c1c,#e87a00,#c99a00,#0a8a35,#2d55c8,#7b2d93);--rainbow-soft:linear-gradient(135deg,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5);--bg:#fffaf6;--surface2:#f6f0f4;--border:#eee3ea;--accent:#b0207a;--accent-soft:#fbe4f1;--grad:linear-gradient(135deg,#e40303,#ff8c00,#008026,#24408e,#732982)}
+@media (prefers-color-scheme: dark){:root[data-look=pride]:not([data-theme=light]){--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--accent:#ff7ac8;--accent-soft:#3a2234}}
+:root[data-look=pride][data-theme=dark]{--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--accent:#ff7ac8;--accent-soft:#3a2234}
+
+[data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(255,140,0,.10),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(115,41,130,.12),transparent 70%),var(--bg);background-attachment:fixed}
+[data-look=pride] header.top{border-bottom:none;background:var(--bg) var(--rainbow) no-repeat bottom/100% 4px}
+[data-look=pride] header.top h1{background-image:var(--rainbow-text);background-size:74px 100%;background-position:34px 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-look=pride] nav.tabs button[aria-current="page"]{background:linear-gradient(135deg,#b0207a,#7a3fd1);color:#fff}
+[data-look=pride] .rh-bar{border-top:none;background-image:var(--rainbow);background-repeat:no-repeat;background-size:100% 3px;background-position:top}
+[data-look=pride] .rh-bar a.on{color:#e87a00}
 </style>
 </head>
 <body>

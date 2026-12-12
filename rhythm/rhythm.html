@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{var L=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}).look;document.documentElement.dataset.look=L==="studio"?"studio":"pride";}catch(e){document.documentElement.dataset.look="pride";}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rhythm</title>
@@ -336,6 +337,26 @@ textarea.input{min-height:72px;resize:vertical}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.breath::before{transform:scale(.8)}}
 
+
+/* ---------- Rainbow look (default) ---------- */
+:root[data-look=pride]{--rainbow:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);--rainbow-text:linear-gradient(90deg,#d01c1c,#e87a00,#c99a00,#0a8a35,#2d55c8,#7b2d93);--rainbow-soft:linear-gradient(135deg,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5);--bg:#fffaf6;--surface-2:#f6f0f4;--border:#eee3ea;--rasp:#b0207a;--rasp-strong:#8f1863;--rasp-soft:#fbe4f1;--accent:#2f6fd6;--accent-strong:#2558ad;--accent-soft:#e3ecfb;--calm:#7a3fd1;--calm-soft:#efe6fb}
+@media (prefers-color-scheme: dark){:root[data-look=pride]:not([data-theme=light]){--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface-2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--rasp:#ff7ac8;--rasp-strong:#ff9bd6;--rasp-soft:#3a2234;--accent:#7fb0ff;--accent-strong:#a6c8ff;--accent-soft:#1f2c45;--calm:#b08cff;--calm-soft:#2a2340}}
+:root[data-look=pride][data-theme=dark]{--rainbow-text:linear-gradient(90deg,#ff6b6b,#ffa940,#ffe14d,#4cd07a,#7aa5ff,#c785ff);--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a);--bg:#17151f;--surface:#211e2b;--surface-2:#2c2838;--border:#3a3448;--text:#eee9f5;--muted:#a7a0b8;--rasp:#ff7ac8;--rasp-strong:#ff9bd6;--rasp-soft:#3a2234;--accent:#7fb0ff;--accent-strong:#a6c8ff;--accent-soft:#1f2c45;--calm:#b08cff;--calm-soft:#2a2340}
+
+[data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(255,140,0,.10),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(115,41,130,.12),transparent 70%),var(--bg);background-attachment:fixed}
+[data-look=pride] .topbar{border-bottom:none;background:var(--bg) var(--rainbow) no-repeat bottom/100% 4px}
+[data-look=pride] .topbar h1{background-image:var(--rainbow-text);background-size:112px 100%;background-position:34px 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-look=pride] .card{background:var(--surface) var(--rainbow) no-repeat top/100% 3px}
+[data-look=pride] .hero{background:var(--rainbow-soft)}
+[data-look=pride] .hero .ph{background-image:linear-gradient(135deg,rgba(228,3,3,.85),rgba(255,140,0,.85),rgba(0,128,38,.8),rgba(36,64,142,.85),rgba(115,41,130,.9))}
+[data-look=pride] .hero .pbar i,[data-look=pride] .pbar i{background:var(--rainbow)}
+[data-look=pride] .btn.primary{background:linear-gradient(135deg,var(--rasp),var(--calm));border-color:transparent}
+[data-look=pride] .btn.primary:hover{filter:brightness(1.08)}
+[data-look=pride] .chip.on{background:var(--rainbow-soft);border-color:var(--calm)}
+[data-look=pride] .pause-fab{background:linear-gradient(135deg,#7a3fd1,#2f6fd6);box-shadow:0 6px 18px rgba(80,60,200,.35)}
+[data-look=pride] .tabbar{border-top:none;background-image:var(--rainbow);background-repeat:no-repeat;background-size:100% 3px;background-position:top}
+[data-look=pride] .tab.on:nth-child(1){color:#d01c1c}[data-look=pride] .tab.on:nth-child(2){color:#e87a00}[data-look=pride] .tab.on:nth-child(3){color:#0a8a35}[data-look=pride] .tab.on:nth-child(4){color:#2d55c8}[data-look=pride] .tab.on:nth-child(5){color:#7b2d93}
+
 /* d3 visuals */
 .moodmap { margin: 2px 0 10px; }
 .moodmap svg, .garden svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -547,6 +568,7 @@ function normalize(raw) {
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
   S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
+  S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
   S.introSeen = s.introSeen === true;
   S.importOffer = s.importOffer === 'dismissed' ? 'dismissed' : null;
@@ -636,7 +658,7 @@ function render() {
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
 }
-function applyTheme() { const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
+function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
 function renderDay() {
   const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
@@ -983,7 +1005,7 @@ function renderSettings() {
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. Export now and then so you don't lose it.${S.lastExport ? ` Last export: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn" data-act="export">Export backup</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
   </section>
-  <section class="card"><h2>Appearance</h2>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
+  <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
   <section class="card support"><h2>Getting support</h2>
     <p>An app can help you notice patterns, but it can't replace a person who knows you. If the overeating-and-regret cycle happens often, feels out of control or weighs on your mood, your GP (huisarts) can refer you to a psychologist or dietitian who works with CBT-E or intuitive eating.</p>
     <p>For ongoing trouble sleeping, the standard treatment is CBT for insomnia (CBT-I), which your GP can also arrange. Asking for help is a practical step, not a sign that something is wrong with you.</p>
@@ -1875,7 +1897,10 @@ function drawShare(k, how, help, photo) {
   H += 110;
   c.width = W; c.height = H;
   ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#b8466e'; ctx.fillRect(0, 0, W, 190);
+  if (state.settings.look === 'pride') {
+    const hg = ctx.createLinearGradient(0, 0, W, 190); hg.addColorStop(0, '#b0207a'); hg.addColorStop(1, '#5b3fc4'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 190);
+    ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 6, 190, W / 6 + 1, 14); });
+  } else { ctx.fillStyle = '#b8466e'; ctx.fillRect(0, 0, W, 190); }
   ctx.fillStyle = '#ffffff'; ctx.font = `700 56px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 98);
   ctx.font = `500 36px ${font}`; ctx.fillStyle = '#f6dbe5'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 150);
   let y = 250;
