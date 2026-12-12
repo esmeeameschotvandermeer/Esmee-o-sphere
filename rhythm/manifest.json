@@ -9,8 +9,86 @@
   "background_color": "#f6f4ef",
   "theme_color": "#4f7a68",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./craft.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Pause",
+      "short_name": "Pause",
+      "description": "I have an urge",
+      "url": "./rhythm.html?pause=1",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Craft check-in",
+      "short_name": "Craft check-in",
+      "description": "Today's craft check-in",
+      "url": "./craft.html?checkin=1",
+      "icons": [
+        {
+          "src": "shortcut-checkin.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Quick add project",
+      "short_name": "Quick add",
+      "description": "Add a project in one line",
+      "url": "./craft.html?quick=1",
+      "icons": [
+        {
+          "src": "shortcut-quick.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "New idea",
+      "short_name": "New idea",
+      "description": "Save a new craft idea",
+      "url": "./craft.html?new=idea",
+      "icons": [
+        {
+          "src": "shortcut-idea.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

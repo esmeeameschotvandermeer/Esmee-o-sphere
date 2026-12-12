@@ -48,6 +48,7 @@ button{cursor:pointer}
 .topbar h1 img{width:26px;height:26px;border-radius:7px}
 .home{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:22px}
 .home:hover{background:var(--surface-2)}
+.gear{border:none;background:none;font-size:19px;filter:grayscale(1)}
 main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
 .card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -144,7 +145,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.tab{border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+.tab{text-decoration:none;border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
 .tab.on{color:var(--accent-strong)}
 .tab.on span{filter:none;opacity:1}
@@ -301,6 +302,7 @@ textarea.input{min-height:72px;resize:vertical}
   <div class="topbar-inner">
     <a class="home" href="../index.html" aria-label="Back to Esmee-o-sphere">‹</a>
     <h1><img src="icon-192.png" alt="">Rhythm</h1>
+    <button class="home gear" data-act="nav" data-view="settings" aria-label="Settings">⚙️</button>
   </div>
 </header>
 <main id="main"></main>
@@ -311,7 +313,7 @@ textarea.input{min-height:72px;resize:vertical}
     <button class="tab" data-act="nav" data-view="week"><span aria-hidden="true">🌿</span>Week</button>
     <button class="tab" data-act="nav" data-view="year"><span aria-hidden="true">🗓️</span>Year</button>
     <button class="tab" data-act="nav" data-view="move"><span aria-hidden="true">🏃</span>Move</button>
-    <button class="tab" data-act="nav" data-view="settings"><span aria-hidden="true">⚙️</span>Settings</button>
+    <a class="tab" href="craft.html"><span aria-hidden="true">🎨</span>Craft</a>
   </div>
 </nav>
 <div id="sheet-root"></div>
@@ -571,7 +573,7 @@ function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra
 /* ---------- Rendering: Today ---------- */
 function render() {
   applyTheme();
-  document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
+  document.querySelectorAll('.tab[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
     (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
 }
@@ -1283,12 +1285,13 @@ const cbDay = k => (cb && cb.days && cb.days[k]) || null;
 const cbProject = id => (cb && Array.isArray(cb.projects) ? cb.projects.find(p => p.id === id) : null);
 const cbDisc = id => (cb && Array.isArray(cb.disciplines) ? cb.disciplines.find(x => x.id === id) : null);
 function craftCard(k) {
-  const e = cbDay(k); if (!e) return '';
-  const ps = (Array.isArray(e.projects) ? e.projects : []).map(cbProject).filter(Boolean);
-  if (!ps.length && !e.rest) return '';
-  return `<section class="card"><h2>🎨 Crafting <small>from Craftboard</small></h2>${ps.length ? `<div class="craft-row">${ps.map(p => { const di = cbDisc(p.disciplineId); return `<span>${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</span>`; }).join('')}</div>` : '<p class="muted">Rest day</p>'}</section>`;
+  const e = cbDay(k), isToday = k === keyOf(today());
+  const ps = e ? (Array.isArray(e.projects) ? e.projects : []).map(cbProject).filter(Boolean) : [];
+  if (!ps.length && !(e && e.rest)) {
+    return isToday ? `<section class="card"><h2>🎨 Crafting</h2><p class="muted" style="font-size:14px">Did you craft today?</p><a class="btn sm" href="craft.html?checkin=1" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">Craft check-in</a></section>` : '';
+  }
+  return `<section class="card"><h2>🎨 Crafting <a href="craft.html${isToday ? '?checkin=1' : ''}" style="font-size:13px;color:var(--accent-strong);font-weight:600">${isToday ? 'Edit' : 'Open'}</a></h2>${ps.length ? `<div class="craft-row">${ps.map(p => { const di = cbDisc(p.disciplineId); return `<span>${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</span>`; }).join('')}</div>` : '<p class="muted">Rest day</p>'}</section>`;
 }
-
 /* ---------- Year: one block per day ---------- */
 const LENSES = [['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting']];
 function dayMood(d, k) {
@@ -1770,6 +1773,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 render();
+if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 readCraftboard().then(c => { cb = c; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
