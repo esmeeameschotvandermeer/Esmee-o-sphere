@@ -325,6 +325,8 @@ function nextThing(d) {
   if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your partner a picture of today', b: ['share', '💬 Share'] };
   const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
   if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['evening', '🌙 Evening ritual'] };
+  const late = meals.find(m => !(d.meals && d.meals[m.id]) && now - toMin(m.time) >= 120 && now - toMin(m.time) < 300 && (last == null || toMin(m.time) > last) && now < bed - 30);
+  if (late && !inWind) return { t: `${late.name} was planned around ${late.time}. A small something now keeps the evening calmer.`, b: ['log', `${late.ico} Log`, null, late.id] };
   if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };
   if (next) return { t: `Next: ${next.name} around ${next.time}`, b: ['log', `${next.ico} Log`, null, next.id] };
   return { t: 'All set for now. Enjoy your day.', b: null };

@@ -762,3 +762,21 @@ textarea.input{min-height:72px;resize:vertical}
 .ev-miss i{border:none!important;background:none!important;width:28px;font-size:20px;box-shadow:none!important}
 .plus-modes{background:rgba(20,12,40,.55)!important}
 .plus-modes button:not(.on){color:#fff!important;opacity:1}
+
+/* Pause: the way that works for you */
+.sheet.ocean .way{position:relative}
+.sheet.ocean .way.best{box-shadow:0 0 0 3px #fdd817}
+.sheet.ocean .way em{position:absolute;top:8px;right:8px;font-style:normal;font-size:10.5px;font-weight:800;background:#fdd817;color:#2a2224;border-radius:999px;padding:1px 7px}
+/* Simple Move tab */
+.mv-big{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;border:none;border-radius:22px;padding:18px 12px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#2f8f9d,#2f6fd6);box-shadow:var(--shadow)}
+[data-look=pride] .mv-big{background:linear-gradient(135deg,#008026,#24408e,#732982)}
+.mv-big span{font-size:34px;line-height:1}.mv-big b{font-size:19px}.mv-big small{opacity:.9;font-size:12.5px}
+.mv-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mv-day{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mv-day small{font-size:11.5px;color:var(--muted);font-weight:700}
+.mv-day span{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:18px}
+.mv-day.on span{background:color-mix(in srgb,#2f8f9d 25%,var(--surface))}
+.mv-day.today span{box-shadow:0 0 0 2px var(--calm)}
+.mv-day.fut span{opacity:.45}
+.mv-list summary,.mv-more>summary{cursor:pointer;font-weight:700;font-size:14px;margin-top:10px}
+.mv-more{padding:12px 14px}.mv-more .card{box-shadow:none;margin:10px 0 0}

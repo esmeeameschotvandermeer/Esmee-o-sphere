@@ -147,6 +147,15 @@ const WAYS = {
   song: ['🎵', 'One song', 'Put on a song you love', ['Put on a song you love, loud enough to feel it.', 'Sing along or move a little if you want.', 'Just this song. Nothing else to do.']],
   hands: ['✋', 'Busy hands', 'Fidget, doodle, a few stitches', ['Give your hands something: yarn, a pen, a fidget.', 'A few stitches, a doodle, anything with your fingers.', 'Notice how the urge changes while your hands are busy.']],
 };
+// Which ways helped you: each use counts 1, each "what helped" tick that matches counts 2, last 90 days.
+const WAY_HELP = { breath: 'breath', move: 'walk', water: 'drink', hands: 'craft' };
+function waysScore() {
+  const sc = Object.fromEntries(Object.keys(WAYS).map(k => [k, 0])), t0 = today();
+  for (let i = 0; i < 90; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (!d) continue;
+    for (const p of d.pauses || []) { if (p.way && sc[p.way] != null) sc[p.way] += 1; for (const h of p.helped || []) for (const [k, hk] of Object.entries(WAY_HELP)) if (hk === h) sc[k] += 2; } }
+  return sc;
+}
+const waysByFit = () => { const sc = waysScore(), base = Object.keys(WAYS); return [...base].sort((a, b) => (sc[b] - sc[a]) || base.indexOf(a) - base.indexOf(b)); };
 // ---- What helped (after a craving) ----
 const HELPS = [['breath', '🫁', 'Breathing'], ['wait', '⏳', 'Waiting it out'], ['name', '💭', 'Naming the feeling'], ['walk', '🚶', 'A walk or moving'], ['drink', '🍵', 'Tea or water'], ['craft', '🧶', 'Crafting'], ['talk', '💬', 'Talking to someone'], ['rest', '🛋️', 'Resting'], ['slow', '🍫', 'Eating it slowly'], ['other', '✨', 'Something else']];
 const HELP = Object.fromEntries(HELPS.map(h => [h[0], h]));
@@ -234,10 +243,10 @@ function pauseSheet() {
   const p = sheet.p, st = sheet.step;
   // One screen, one tap: pick how to ride the wave and it starts. Details are optional, afterwards.
   if (st === 'feel') {
-    const top = helpCounts(60).map(([h]) => h), order = Object.keys(WAYS).sort((a, b) => (top.indexOf(a === 'breath' ? 'breath' : a === 'move' ? 'walk' : a === 'water' ? 'drink' : a === 'hands' ? 'craft' : a) + 1 || 99) - (top.indexOf(b === 'breath' ? 'breath' : b === 'move' ? 'walk' : b === 'water' ? 'drink' : b === 'hands' ? 'craft' : b) + 1 || 99));
+    const order = waysByFit(), best = waysScore()[order[0]] >= 2 ? order[0] : null;
     return ['🌊 Pause', `<p class="lead">Let the urge pass first. You can still eat afterwards if you want to: you choose, not the urge.</p>
     <div class="dur">${[1, 3, 5].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
-    <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way" data-act="p-way" data-v="${k}"><span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
+    <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way ${k === best ? 'best' : ''}" data-act="p-way" data-v="${k}">${k === best ? '<em>works for you</em>' : ''}<span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
     <button class="linkish" data-act="p-hungry" data-v="yes">🍽️ Actually, my stomach is really hungry</button>`, ''];
   }
   if (st === 'surf') {
@@ -431,13 +440,15 @@ const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8],
 const bingoLines = b => { const n = LINES.filter(l => l.every(i => b[i])).length; return Object.keys(b).length === 9 ? 8 : n; };
 function renderMove() {
   const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
-  let h = `<section class="card"><h2>This week</h2><div class="wk-move">
-    <span>Sport: <b>${mw.sport}</b> <span class="muted">(minimum ${S.move.sportMin}, usually ${S.move.sportGoal})</span> ${mw.sport >= S.move.sportMin && S.move.sportMin ? '<span class="pill-ok">✓</span>' : ''}</span>
-    <span>Weekend walk: <b>${mw.walk ? '✓' : 'not yet'}</b></span><span>Total: <b>${mw.mins}</b> min</span></div>`;
+  const strip = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), ms = (state.days[k] || {}).moves || [], fut = k > tk;
+    return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
+  let h = `<button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
+    <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
+    <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
   const rows = [];
   for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); for (const m of (state.days[k] || {}).moves || []) rows.push(`<div class="ci-row"><span aria-hidden="true">${m.type === 'walk' ? '🚶' : '🏃'}</span><span class="mbody"><b>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</b> ${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></div>`); }
-  h += rows.join('') || '<p class="muted" style="font-size:14px">Nothing logged yet this week.</p>';
-  h += `<button class="btn primary block" data-act="move-log" style="margin-top:10px">🏃 I moved</button></section>`;
+  h += rows.length ? `<details class="mv-list"><summary>What you logged (${rows.length})</summary>${rows.join('')}</details>` : '';
+  h += '</section>';
 
   const act = S.challenges.map(id => CH[id]).filter(Boolean);
   h += `<section class="card"><h2>Small steps <small>up to 3 at a time</small></h2>${act.map(c => { const n = chWeek(c.id, mon), done = ((state.days[tk] || {}).ch || []).includes(c.id);
@@ -446,6 +457,7 @@ function renderMove() {
     <button class="btn sm" data-act="ch-pick" style="margin-top:8px">Choose small steps</button></section>`;
 
   const mk = tk.slice(0, 7), b = state.bingo[mk] || {}, sq = bingoSquares(mk), lines = bingoLines(b);
+  h += `<details class="card set-more mv-more"${ui.mvMore ? ' open' : ''}><summary>Bingo and weight</summary>`;
   h += `<section class="card"><h2>${esc(dfmt(today(), { month: 'long' }))} bingo <small>${lines ? (lines === 8 ? 'full card 🎉' : plural(lines, 'line')) : `${Object.keys(b).length} of 9`}</small></h2>
     <div class="bingo">${sq.map((t, i) => `<button class="${b[i] ? 'on' : ''}" data-act="bingo" data-i="${i}" aria-pressed="${!!b[i]}">${esc(t)}</button>`).join('')}</div>
     <p class="hint">A new card every month. Nothing to lose: whatever you tick is a win.</p></section>`;
@@ -466,6 +478,7 @@ function renderMove() {
   h += `<section class="card"><h2>Weight <small>monthly trend</small></h2>${chart}
     <p class="hint">Only monthly averages are shown, on purpose: day-to-day numbers mostly measure water, not you.</p>
     <div class="inline" style="margin-top:8px"><input class="input" type="date" id="w-date" value="${tk}" max="${tk}" aria-label="Date"><input class="input kcal-in" id="w-kg" inputmode="decimal" placeholder="kg" aria-label="Weight in kg"><button class="btn" data-act="w-add">Add</button></div></section>`;
+  h += '</details>';
   return h;
 }
 

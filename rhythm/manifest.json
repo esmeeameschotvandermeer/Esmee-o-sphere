@@ -39,9 +39,9 @@
   },
   "shortcuts": [
     {
-      "name": "Pause",
-      "short_name": "Pause",
-      "description": "I have an urge",
+      "name": "Pause: ride the wave",
+      "short_name": "🌊 Pause",
+      "description": "Calm an urge in one tap",
       "url": "./rhythm.html?pause=1",
       "icons": [
         {
