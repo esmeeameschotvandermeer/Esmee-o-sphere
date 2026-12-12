@@ -143,7 +143,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tab{border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
 .tab.on{color:var(--accent-strong)}
@@ -251,6 +251,40 @@ textarea.input{min-height:72px;resize:vertical}
 .share-due{background:var(--accent-soft);border-color:transparent}
 .share-btn{margin-bottom:12px;min-height:50px}
 .share-preview{display:block;width:100%;max-width:340px;margin:0 auto 14px;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.qdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;flex:none}
+.quads{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.quad{border:2px solid transparent;background:color-mix(in srgb,var(--qc) 22%,var(--surface));border-radius:12px;min-height:54px;font-size:12.5px;font-weight:700;line-height:1.25;color:var(--text)}
+.quad.on{border-color:var(--qc);background:color-mix(in srgb,var(--qc) 38%,var(--surface))}
+.chip[style*="--qc"].on{background:color-mix(in srgb,var(--qc) 30%,var(--surface));border-color:var(--qc)}
+.ci-row{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--border);padding:8px 0}
+.ci-row:first-child{border-top:none}
+.ci-row .mbody{flex:1;min-width:0;font-size:14px;border:none;background:none;text-align:left;padding:0}
+.ci-row small{display:block;color:var(--muted);font-size:12.5px}
+.ci-dots{display:flex;gap:3px;padding-top:5px}
+.wk-move{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
+.wk-move b{font-size:15px}
+.pill-ok{color:var(--accent-strong);font-weight:700}
+.ch-row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding:6px 0}
+.ch-row:first-of-type{border-top:none}
+.ch-row .mm small{white-space:normal}
+.bingo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bingo button{min-height:86px;border:1.5px solid var(--border);background:var(--surface);border-radius:12px;font-size:12.5px;font-weight:600;padding:6px;line-height:1.25}
+.bingo button.on{background:var(--accent-soft);border-color:var(--accent);}
+.bingo button.on::before{content:'✓ ';color:var(--accent-strong)}
+.wchart{width:100%;height:auto;display:block}
+.wchart text{fill:var(--muted);font-size:10px}
+.ylens{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.ylens .chip{flex:none}
+.ygrid{display:grid;grid-template-columns:18px repeat(12,1fr);gap:2px;font-size:9.5px}
+.ygrid .yh{text-align:center;color:var(--muted);font-weight:700}
+.ygrid .yd{color:var(--muted);text-align:right;padding-right:2px;line-height:13px}
+.ygrid .yc{height:13px;border-radius:3px;background:var(--surface-2);border:none;padding:0}
+.ygrid .yc.x{background:transparent}
+.ygrid .yc.today{outline:2px solid var(--text);outline-offset:-1px}
+.ylegend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
+.ylegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.craft-row{display:flex;flex-wrap:wrap;gap:6px}
+.craft-row span{background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:13.5px}
 .danger-btn{color:#a3462f;border-color:#e3c3b8}
 
 .toast{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -275,6 +309,8 @@ textarea.input{min-height:72px;resize:vertical}
   <div class="tabbar-inner">
     <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">☀️</span>Today</button>
     <button class="tab" data-act="nav" data-view="week"><span aria-hidden="true">🌿</span>Week</button>
+    <button class="tab" data-act="nav" data-view="year"><span aria-hidden="true">🗓️</span>Year</button>
+    <button class="tab" data-act="nav" data-view="move"><span aria-hidden="true">🏃</span>Move</button>
     <button class="tab" data-act="nav" data-view="settings"><span aria-hidden="true">⚙️</span>Settings</button>
   </div>
 </nav>
@@ -297,12 +333,25 @@ const DEFAULT_MEALS = [
   { id: 'evening',   name: 'Evening snack',   time: '20:30', ico: '🌙', on: true },
 ];
 const SLOT_IDS = DEFAULT_MEALS.map(m => m.id);
-const MOODS = [
-  ['calm', '😌', 'Calm'], ['happy', '😊', 'Happy'], ['stressed', '😣', 'Stressed'], ['tired', '🥱', 'Tired'],
-  ['bored', '😐', 'Bored'], ['lonely', '🫥', 'Lonely'], ['sad', '😔', 'Sad'], ['anxious', '😟', 'Anxious'],
-  ['irritated', '😠', 'Irritated'], ['restless', '🌀', 'Restless'], ['celebrating', '🎉', 'Celebrating'],
+// Mood meter in the style of How We Feel: energy (high/low) x pleasantness.
+const QUADS = [
+  ['red', 'High energy, unpleasant', '#e46b5d'], ['yellow', 'High energy, pleasant', '#e3ad2f'],
+  ['blue', 'Low energy, unpleasant', '#5b8fd6'], ['green', 'Low energy, pleasant', '#4fa877'],
 ];
-const MOOD = Object.fromEntries(MOODS.map(m => [m[0], m]));
+const QUAD = Object.fromEntries(QUADS.map(q => [q[0], q]));
+const EMO_WORDS = {
+  red: 'stressed anxious worried frustrated irritated annoyed tense nervous restless overwhelmed frazzled jittery angry livid scared frightened apprehensive concerned uneasy troubled conflicted confused distracted panicked pressured embarrassed jealous',
+  yellow: 'happy excited energized motivated focused productive enthusiastic eager confident optimistic hopeful upbeat curious inspired proud accomplished amazed alive buoyant challenged chatty pleased pleasant good celebrating playful surprised absorbed attentive',
+  blue: 'tired exhausted sad lonely bored meh bleh down drained fatigued weary spent burned_out apathetic disconnected disengaged disheartened hurting miserable numb pessimistic despair ashamed guilty brooding burdened avoidant groggy poopy',
+  green: 'calm content relaxed chill peaceful grateful at_ease comfortable mellow relieved satisfied fulfilled connected supported valued included carefree thoughtful pensive rejuvenated clear ok safe loved cozy',
+};
+const EMO = {};
+for (const q of Object.keys(EMO_WORDS)) for (const w of EMO_WORDS[q].split(' ')) EMO[w] = q;
+const emoLabel = w => String(w).replace(/_/g, ' ');
+const emoColor = w => (EMO[w] ? QUAD[EMO[w]][2] : '#9a9e95');
+const PEOPLE = ['By Myself', 'Partner', 'Family', 'Friends', 'Kids', 'Co-Workers'];
+const PLACES = ['Home', 'Work', 'Outside', 'Going Out', 'Holiday', 'Commute'];
+const EVENTS = ['Working', 'Resting', 'Hobbies', 'Crafting', 'House Work', 'Fitness', 'Eating', 'Hanging Out', 'Selfcare', 'Children', 'Traveling'];
 const HUNGER = { 1: 'Starving', 2: 'Very hungry', 3: 'Hungry', 4: 'A little hungry', 5: 'Neutral', 6: 'Satisfied', 7: 'Comfortably full', 8: 'Full', 9: 'Very full', 10: 'Painfully full' };
 const URGE = { 1: 'Barely there', 2: 'Faint', 3: 'Mild', 4: 'Noticeable', 5: 'Medium', 6: 'Strong', 7: 'Pulling', 8: 'Very strong', 9: 'Intense', 10: 'Overwhelming' };
 const RESTED = { 1: 'Exhausted', 2: 'Tired', 3: 'Okay', 4: 'Rested', 5: 'Great' };
@@ -333,6 +382,27 @@ const SURF_PROMPTS = [
   'Whatever you decide afterwards is okay. Right now you\'re only noticing.',
 ];
 
+const CHALLENGES = [
+  { id: 'stairs', ico: '🪜', title: 'Stairs only on office days', target: 3, hint: 'Skip the lift every time. Small climbs add up.' },
+  { id: 'afterwalk', ico: '🚶', title: '10-minute walk after lunch or dinner', target: 4, hint: 'Good for digestion and a calmer evening.' },
+  { id: 'stretch', ico: '🧘', title: '5 minutes of stretching before bed', target: 4, hint: 'Doubles as wind-down for better sleep.' },
+  { id: 'hourly', ico: '⏱️', title: 'Stand up and move every hour at work', target: 3 },
+  { id: 'stop', ico: '🚏', title: 'Get off a stop early or park further away', target: 3 },
+  { id: 'daylight', ico: '☀️', title: '10 minutes of daylight before noon', target: 4, hint: 'Morning light helps you sleep at night.' },
+  { id: 'kettle', ico: '🫖', title: '10 squats while the kettle boils', target: 4 },
+  { id: 'bike', ico: '🚲', title: 'Cycle or walk instead of taking the car', target: 2 },
+  { id: 'bedtime', ico: '🛏️', title: 'In bed by your bedtime', target: 4, hint: 'More sleep means quieter cravings.' },
+  { id: 'water', ico: '💧', title: 'A glass of water with every meal', target: 5 },
+  { id: 'dance', ico: '💃', title: 'Dance to one song', target: 3 },
+  { id: 'phonefree', ico: '📵', title: 'A walk without your phone', target: 1 },
+];
+const CH = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
+const BINGO = ['Walk in the rain', 'Try a new sport or class', 'A walk with your husband', 'Stairs only for a whole week', 'Dance to three songs',
+  'Walk a route you\'ve never taken', 'Sport 3 times in one week', 'A walk without your phone', 'Morning walk before work', 'Walk in the woods, dunes or a park',
+  'Watch the sunset on a walk', 'Shopping on foot or by bike', '10-minute yoga or stretch video', 'Go for a swim', '10,000 steps in one day',
+  'Craft something outside', 'Two walks in one weekend', 'Invite a friend for a walk', 'Stretch after every workout for a week', 'A walk on your lunch break'];
+const SPORTS = ['Gym', 'Running', 'Swimming', 'Yoga', 'Cycling', 'Class', 'Tennis', 'Dance', 'Other sport'];
+
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
@@ -356,7 +426,7 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const fmtH = h => `${String(h).replace('.5', '½')}h`;
 const plural = (n, w, p) => `${n} ${n === 1 ? w : (p || w + 's')}`;
 const fmtGap = m => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} hour${h === 1 ? '' : 's'}${r >= 15 ? ` ${r} minutes` : ''}` : `${m} minutes`; };
-const isShort = s => s && (s.h < 6.5 || s.r <= 2);
+const isShort = s => s && (s.h < 6.5 || (s.r && s.r <= 2));
 const mealDef = id => state.settings.meals.find(m => m.id === id) || DEFAULT_MEALS.find(m => m.id === id);
 
 /* ---------- State ---------- */
@@ -364,12 +434,12 @@ function defaultState() {
   return {
     version: 1,
     settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
-      windDown: { on: true, bed: '23:00' }, share: { on: true, time: '21:00', food: false }, alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
-    dishes: [], days: {}, weeks: {}, imported: null,
+      windDown: { on: true, bed: '23:00' }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
+    dishes: [], days: {}, weeks: {}, imported: null, bingo: {}, weights: [], importedHwf: null,
   };
 }
-const MOOD_IDS = MOODS.map(m => m[0]);
-const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => MOOD_IDS.includes(x)))];
+const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && /^[a-z_]{2,30}$/.test(x)))].slice(0, 8);
+const normTags = a => [...new Set((Array.isArray(a) ? a : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 12);
 const normIds = (a, ids) => [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))];
 function normItems(a) {
   return (Array.isArray(a) ? a : []).slice(0, 40).map(x => ({ name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null })).filter(x => x.name);
@@ -386,6 +456,19 @@ function normPause(p) {
   return { id: str(p.id, 40) || uid(), at: isHM(p.at) ? p.at : null, moods: normMoods(p.moods), before: str(p.before, 500),
     hungry: ['yes', 'no', 'unsure'].includes(p.hungry) ? p.hungry : null, u1: clampInt(p.u1, 1, 10), u2: clampInt(p.u2, 1, 10),
     mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80) };
+}
+function normCheckin(c) {
+  if (!c || typeof c !== 'object') return null;
+  const o = { id: str(c.id, 60) || uid(), at: isHM(c.at) ? c.at : null, emotions: normMoods(c.emotions), people: normTags(c.people), places: normTags(c.places), events: normTags(c.events), note: str(c.note, 3000) };
+  if (c.src === 'hwf') o.src = 'hwf';
+  return o.emotions.length || o.note || o.people.length || o.events.length ? o : null;
+}
+function normMove(m) {
+  if (!m || typeof m !== 'object') return null;
+  const type = ['sport', 'walk', 'other'].includes(m.type) ? m.type : 'other';
+  const o = { id: str(m.id, 60) || uid(), type, label: str(m.label, 40) || (type === 'walk' ? 'Walk' : 'Exercise'), mins: clampInt(m.mins, 0, 1000) || 0, at: isHM(m.at) ? m.at : null, feel: clampInt(m.feel, 1, 3) };
+  if (m.src === 'hwf') o.src = 'hwf';
+  return o;
 }
 function normReset(r) {
   if (!r || typeof r !== 'object') return null;
@@ -404,6 +487,9 @@ function normalize(raw) {
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00' };
   S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true) };
+  S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
+  if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
+  if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
   S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
@@ -420,7 +506,7 @@ function normalize(raw) {
     const dd = days[k], o = {};
     if (dd.sleep && typeof dd.sleep === 'object') {
       const h = Number(dd.sleep.h), r = clampInt(dd.sleep.r, 1, 5);
-      if (Number.isFinite(h) && h >= 0 && h <= 16 && r) o.sleep = { h: Math.round(h * 2) / 2, r };
+      if (Number.isFinite(h) && h >= 0 && h <= 16) o.sleep = { h: Math.round(h * 2) / 2, r };
     }
     const meals = {};
     for (const slot of SLOT_IDS) { const e = dd.meals && normEat(dd.meals[slot]); if (e) meals[slot] = e; }
@@ -430,6 +516,9 @@ function normalize(raw) {
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
     const wind = normIds(dd.wind, WIND.map((_, i) => i)); if (wind.length) o.wind = wind;
     if (isHM(dd.shared)) o.shared = dd.shared;
+    const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
+    const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
+    const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
     if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300); if (how || help) o.shareNote = { how, help }; }
     if (Object.keys(o).length) out.days[k] = o;
   }
@@ -439,6 +528,13 @@ function normalize(raw) {
     const helped = str(weeks[k].helped, 1000), tryNext = str(weeks[k].tryNext, 1000);
     if (helped || tryNext) out.weeks[k] = { helped, tryNext };
   }
+  if (raw.bingo && typeof raw.bingo === 'object') for (const m of Object.keys(raw.bingo)) {
+    if (!/^\d{4}-\d{2}$/.test(m) || !raw.bingo[m]) continue;
+    const done = {}; for (const [i, k] of Object.entries(raw.bingo[m])) if (/^[0-8]$/.test(i) && isKey(k)) done[i] = k;
+    if (Object.keys(done).length) out.bingo[m] = done;
+  }
+  out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => w && isKey(w.d) && Number.isFinite(Number(w.kg)) && w.kg > 20 && w.kg < 400).map(w => ({ d: w.d, kg: Math.round(Number(w.kg) * 10) / 10 })).slice(-2000);
+  if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
   return out;
 }
@@ -461,23 +557,23 @@ function save() {
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = load();
-const ui = { view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+const ui = { lens: 'overall', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
 const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];
 const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.meals[m.id])).sort((a, b) => toMin(a.time) - toMin(b.time));
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + (i.kcal || 0), 0), 0);
-const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length));
+const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'checkins', 'moves', 'ch']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 
 /* ---------- Rendering: Today ---------- */
 function render() {
   applyTheme();
   document.querySelectorAll('.tab').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : renderSettings());
+    (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
 }
 function applyTheme() { const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
@@ -493,6 +589,9 @@ function renderDay() {
   h += sleepCard(k, d, isToday);
   if (isToday) h += nudgeCard(d);
   h += rhythmCard(d, isToday);
+  h += moodCard(d);
+  h += moveTodayCard(k, d, isToday);
+  h += craftCard(k);
   h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
   h += momentsCard(d);
   h += shareCard(d, isToday);
@@ -524,7 +623,7 @@ function sleepCard(k, d, isToday) {
       <p class="hint">Set the hours, then tap how rested you feel to save.</p></section>`;
   }
   const s = d.sleep;
-  let h = `<section class="card"><button class="row-btn" data-act="sl-edit"><span aria-hidden="true">😴</span><span><b>${fmtH(s.h)}</b> sleep · ${FACES[s.r]} ${RESTED[s.r]}</span><span class="muted">Edit</span></button>`;
+  let h = `<section class="card"><button class="row-btn" data-act="sl-edit"><span aria-hidden="true">😴</span><span><b>${fmtH(s.h)}</b> sleep${s.r ? ` · ${FACES[s.r]} ${RESTED[s.r]}` : ''}</span><span class="muted">Edit</span></button>`;
   if (isShort(s) && isToday) h += `<div class="short-night"><b>Short night, so today may feel harder.</b> After little sleep, food looks more rewarding and the brake is weaker, especially in the evening. That's biology, not weakness.
     <ul><li>Have a proper breakfast</li><li>Don't skip your afternoon snack</li><li>Expect stronger urges tonight. Pause is there for you</li><li>Aim for an earlier night if you can</li></ul></div>`;
   return h + '</section>';
@@ -545,7 +644,7 @@ function eatSummary(e) {
   if (e.at) parts.push(e.at);
   if (e.items.length) parts.push(e.items.slice(0, 2).map(i => i.name).join(', ') + (e.items.length > 2 ? ` +${e.items.length - 2}` : ''));
   if (e.hb || e.fa) parts.push(`hunger ${e.hb || '–'} → ${e.fa || '–'}`);
-  if (e.moods.length) parts.push(e.moods.map(m => MOOD[m][1]).join(''));
+  if (e.moods.length) parts.push(e.moods.map(emoLabel).join(', '));
   if (state.settings.showCalories) { const k = e.items.reduce((a, i) => a + (i.kcal || 0), 0); if (k) parts.push(`${fmt(k)} kcal`); }
   return esc(parts.join(' · ') || 'Eaten');
 }
@@ -575,7 +674,7 @@ function momentsCard(d) {
     if (p.choice === 'enjoy') bits.push('chose to enjoy it slowly');
     else if (p.choice === 'other') bits.push(p.alt ? `chose: ${p.alt}` : 'chose something else');
     else if (p.choice === 'eat') bits.push('was really hungry, so ate');
-    if (p.moods.length) bits.push(p.moods.map(m => MOOD[m][1]).join(''));
+    if (p.moods.length) bits.push(p.moods.map(emoLabel).join(', '));
     rows.push([p.at || '', `<div class="mbody">🌊 <b>${esc(p.at || '')}</b> Paused<small>${esc(bits.join(' · ') || 'Took a moment')}</small></div>`, 'pauses', p.id]);
   }
   for (const r of d.resets || []) {
@@ -641,6 +740,8 @@ function renderWeek() {
     <div class="tile"><b class="num">${sleeps.length ? fmtH(Math.round(avg(sleeps) * 2) / 2) : '–'}</b><small>average sleep${sleeps.length ? ` (${plural(sleeps.length, 'night')})` : ''}</small></div>
     <div class="tile"><b class="num">${pauses.length}</b><small>${pauses.length === 1 ? 'pause' : 'pauses'}${drops.length ? `, urge ${avg(drops.map(p => p.u1)).toFixed(0)} → ${avg(drops.map(p => p.u2)).toFixed(0)}` : ''}</small></div>
     <div class="tile"><b class="num">${resets.length}</b><small>${resets.length === 1 ? 'kind reset' : 'kind resets'}</small></div>
+    ${(() => { const mw = moveWeek(mon); return `<div class="tile"><b class="num">${mw.sport}<span class="muted" style="font-size:14px"> / ${S.move.sportMin}+</span></b><small>sport sessions</small></div>
+    <div class="tile"><b>${mw.walk ? '✓' : '–'}</b><small>weekend walk</small></div>`; })()}
   </div>`;
 
   // Kind wins
@@ -652,6 +753,9 @@ function renderWeek() {
   if (pauses.length) wins.push(['🌊', `You paused ${plural(pauses.length, 'time')} and chose, instead of being pulled.`]);
   if (resets.length) wins.push(['💚', `${plural(resets.length, 'time')} you met a hard moment with kindness instead of guilt.`]);
   const good = past.filter(k => state.days[k] && state.days[k].sleep && !isShort(state.days[k].sleep)).length;
+  const mw = moveWeek(mon);
+  if (mw.sport >= S.move.sportMin && S.move.sportMin) wins.push(['🏃', `Sport ${plural(mw.sport, 'time')}${mw.sport >= S.move.sportGoal ? ', right on your usual rhythm' : ', your minimum is covered'}.`]);
+  if (mw.walk) wins.push(['🌳', 'A good weekend walk.']);
   if (good) wins.push(['😴', `${plural(good, 'good night')} of sleep.`]);
   if (!wins.length) wins.push(['🌱', 'A fresh week. Every meal is a new start.']);
   h += `<section class="card"><h2>Kind wins</h2><ul class="ins">${wins.map(w => `<li><span aria-hidden="true">${w[0]}</span><span>${esc(w[1])}</span></li>`).join('')}</ul></section>`;
@@ -695,7 +799,7 @@ function loggingLoadCard(past, tk) {
 function insights(endKey) {
   const end = parseKey(endKey), S = state.settings;
   const keys = Array.from({ length: 28 }, (_, i) => keyOf(addDays(end, -i)));
-  const withData = keys.filter(k => { const d = state.days[k]; return d && (d.sleep || (d.pauses || []).length || (d.resets || []).length || eatsOf(d).some(e => !e.imported)); });
+  const withData = keys.filter(k => { const d = state.days[k]; return d && (d.sleep || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || eatsOf(d).some(e => !e.imported)); });
   if (withData.length < 5) return { need: 5 - withData.length };
   const out = [];
   const D = k => state.days[k] || {};
@@ -724,7 +828,7 @@ function insights(endKey) {
   // 4. Feelings before urges
   const cnt = {};
   keys.forEach(k => {
-    (D(k).pauses || []).forEach(p => p.moods.forEach(m => { const l = MOOD[m][2].toLowerCase(); cnt[l] = (cnt[l] || 0) + 1; }));
+    (D(k).pauses || []).forEach(p => p.moods.forEach(m => { const l = emoLabel(m); cnt[l] = (cnt[l] || 0) + 1; }));
     (D(k).resets || []).forEach(r => r.triggers.forEach(t => { const l = { shortnight: 'tired', stress: 'stressed', bored: 'bored', lonely: 'lonely', sad: 'sad', skipped: 'too hungry', restrict: 'holding back', ruined: '"the day is ruined"' }[t]; if (l) cnt[l] = (cnt[l] || 0) + 1; }));
   });
   const top = Object.entries(cnt).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
@@ -739,6 +843,11 @@ function insights(endKey) {
   // 6. Pauses help
   const ps = []; keys.forEach(k => (D(k).pauses || []).forEach(p => { if (p.u1 && p.u2) ps.push(p); }));
   if (ps.length >= 2) { const a = avg(ps.map(p => p.u1)), b = avg(ps.map(p => p.u2)); if (a - b >= 1) out.push(['🌊', `Pausing works for you: urges went from about ${a.toFixed(0)} to ${b.toFixed(0)} on average.`]); }
+  const mv = keys.filter(k => withData.includes(k) && (D(k).moves || []).length), nm = keys.filter(k => withData.includes(k) && !(D(k).moves || []).length);
+  if (mv.length >= 3 && nm.length >= 3) { const a = avg(mv.map(hard)), b = avg(nm.map(hard)); if (b - a >= 0.25) out.push(['🏃', `On days you moved, urges and overeating moments were less common (${a.toFixed(1)} vs ${b.toFixed(1)} a day).`]); }
+  const moodQ = {}; keys.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w]) moodQ[EMO[w]] = (moodQ[EMO[w]] || 0) + 1; })));
+  const tq = Object.values(moodQ).reduce((a, b) => a + b, 0);
+  if (tq >= 8 && (moodQ.blue || 0) / tq >= 0.4) out.push(['💙', 'A lot of your check-ins sit in low energy and unpleasant (tired, drained, low). Rest, sleep and gentle movement are worth more than extra effort right now.']);
   if (!out.length) out.push(['🌱', 'No clear patterns yet. Keep noticing; patterns usually show up after a few weeks.']);
   return { list: out };
 }
@@ -764,6 +873,16 @@ function renderSettings() {
   <section class="card"><h2>Sleep and wind-down</h2>
     <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Wind-down checklist in the evening<small>Shows on Today from an hour before bedtime.</small></span></label>
     <div class="field" style="margin:8px 0 0"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div>
+  </section>
+  <section class="card"><h2>Movement</h2>
+    <div class="field"><label for="sp-min">Sport sessions a week: your minimum</label><select class="input" id="sp-min" data-setting="move.sportMin">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${S.move.sportMin === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="sp-goal">Your usual week</label><select class="input" id="sp-goal" data-setting="move.sportGoal">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${S.move.sportGoal === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="field" style="margin-bottom:0"><label for="walk-m">A good weekend walk is at least</label><select class="input" id="walk-m" data-setting="move.walkMins">${[20, 30, 45, 60, 90].map(n => `<option value="${n}" ${S.move.walkMins === n ? 'selected' : ''}>${n} minutes</option>`).join('')}</select></div>
+  </section>
+  <section class="card"><h2>Import from How We Feel</h2>
+    <p>Export your check-ins in How We Feel and pick the CSV file here. Moods, who/where/what tags and notes come in; sleep and exercise minutes too, where they were filled in. Importing again skips what's already here.</p>
+    ${state.importedHwf ? `<p class="hint">Last import: ${esc(state.importedHwf.at ? dfmt(new Date(state.importedHwf.at), { day: 'numeric', month: 'long' }) : '')}, ${plural(state.importedHwf.n, 'check-in')}.</p>` : ''}
+    <label class="btn file-btn">Import How We Feel CSV<input type="file" accept=".csv,text/csv,text/comma-separated-values" data-file="hwf"></label>
   </section>
   <section class="card"><h2>Sharing your day</h2>
     <label class="toggle"><input type="checkbox" data-setting="share.on" ${S.share.on ? 'checked' : ''}><span>Remind me to share<small>A "Share your day" card appears on Today from this time.</small></span></label>
@@ -811,6 +930,9 @@ function renderSheet() {
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
   else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
+  else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
+  else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
+  else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
@@ -824,7 +946,29 @@ function scale(name, val, labels, ends) {
   return `<div class="scale">${Array.from({ length: 10 }, (_, j) => j + 1).map(i => `<button type="button" class="sc ${z(i)} ${val === i ? 'on' : ''}" data-act="scale" data-name="${name}" data-v="${i}" aria-label="${i}: ${labels[i]}" aria-pressed="${val === i}">${i}</button>`).join('')}</div>
     <div class="sc-ends"><span>${ends[0]}</span><span>${ends[1]}</span></div><p class="sc-lbl">${val ? esc(labels[val]) : ''}</p>`;
 }
-const moodChips = (sel, cls = '') => `<div class="chips">${MOODS.map(([id, e, l]) => `<button type="button" class="chip ${cls} ${sel.includes(id) ? 'on' : ''}" data-act="mood" data-v="${id}" aria-pressed="${sel.includes(id)}">${e} ${l}</button>`).join('')}</div>`;
+function moodPicker(sel) {
+  const q = sheet.quad || (sel[0] && EMO[sel[0]]) || null;
+  const used = moodUsage();
+  let h = `${sel.length ? `<div class="item-list">${sel.map(w => `<span class="item"><i class="qdot" style="background:${emoColor(w)}"></i>${esc(emoLabel(w))}<button type="button" data-act="mood" data-v="${esc(w)}" aria-label="Remove ${esc(emoLabel(w))}">×</button></span>`).join('')}</div>` : ''}
+    <div class="quads">${QUADS.map(([id, l, c]) => `<button type="button" class="quad ${q === id ? 'on' : ''}" style="--qc:${c}" data-act="quad" data-v="${id}" aria-pressed="${q === id}">${l.replace(', ', '<br>')}</button>`).join('')}</div>`;
+  if (q) {
+    const words = EMO_WORDS[q].split(' ').sort((a, b) => (used[b] || 0) - (used[a] || 0) || a.localeCompare(b));
+    const shown = sheet.moreWords ? words : words.slice(0, 14);
+    h += `<div class="chips" style="margin-top:8px">${shown.map(w => `<button type="button" class="chip ${sel.includes(w) ? 'on' : ''}" style="--qc:${QUAD[q][2]}" data-act="mood" data-v="${w}" aria-pressed="${sel.includes(w)}">${esc(emoLabel(w))}</button>`).join('')}
+      ${words.length > shown.length ? `<button type="button" class="chip" data-act="more-words">More…</button>` : ''}</div>`;
+  } else h += '<p class="hint">Pick the area that fits, then a word.</p>';
+  return h;
+}
+let _usage = null, _usageAt = 0;
+function moodUsage() {
+  if (_usage && Date.now() - _usageAt < 5000) return _usage;
+  const c = {};
+  for (const d of Object.values(state.days)) {
+    for (const ci of d.checkins || []) ci.emotions.forEach(w => { c[w] = (c[w] || 0) + 1; });
+    for (const e of [...eatsOf(d), ...(d.pauses || [])]) (e.moods || []).forEach(w => { c[w] = (c[w] || 0) + 1; });
+  }
+  _usage = c; _usageAt = Date.now(); return c;
+}
 
 // Meal or in-between eating
 function openMeal(slot, id) {
@@ -856,7 +1000,7 @@ function mealSheet() {
       <div class="field"><span class="lab">How full were you after?</span>${scale('fa', f.fa, HUNGER, ['starving', 'painfully full'])}<p class="hint" style="margin:0">You can fill this in later.</p></div>`;
   }
   if (det === 'full') {
-    b += `<div class="field"><span class="lab">How were you feeling?</span>${moodChips(f.moods)}</div>
+    b += `<div class="field"><span class="lab">How were you feeling?</span>${moodPicker(f.moods)}</div>
       <div class="field"><label for="m-note">Note <span style="font-weight:400">(optional)</span></label><textarea class="input" id="m-note" maxlength="500" data-bind="note" placeholder="Where were you, who with, anything you noticed">${esc(f.note)}</textarea></div>`;
   }
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
@@ -889,7 +1033,7 @@ function pauseSheet() {
   const p = sheet.p, st = sheet.step;
   if (st === 'feel') return ['🌊 Pause', `<p class="lead">Let's take a moment. Nothing has to happen yet.</p>
     <div class="field"><span class="lab">How strong is the urge right now?</span>${scale('u1', p.u1, URGE, ['barely there', 'overwhelming'])}</div>
-    <div class="field"><span class="lab">What are you feeling?</span>${moodChips(p.moods, 'calm')}</div>
+    <div class="field"><span class="lab">What are you feeling?</span>${moodPicker(p.moods)}</div>
     <div class="field"><label for="p-before">What happened just before? <span style="font-weight:400">(optional)</span></label><textarea class="input" id="p-before" maxlength="500" data-bind="before" placeholder="A message, a long day, walking past the kitchen…">${esc(p.before)}</textarea></div>`,
     '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="hungry">Next</button>'];
   if (st === 'hungry') {
@@ -978,6 +1122,279 @@ function resetSheet() {
     '<span class="spacer"></span><button class="btn primary" data-act="close">Close</button>'];
 }
 
+/* ---------- Mood check-ins (How We Feel style) ---------- */
+function moodCard(d) {
+  const cs = (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+  let h = `<section class="card"><h2>Mood <small>${cs.length ? plural(cs.length, 'check-in') : ''}</small></h2>`;
+  for (const c of cs) {
+    const tags = [...c.people, ...c.places, ...c.events];
+    h += `<div class="ci-row"><span class="ci-dots">${c.emotions.slice(0, 3).map(w => `<i class="qdot" style="background:${emoColor(w)};margin:0"></i>`).join('')}</span>
+      <button class="mbody" data-act="checkin" data-id="${esc(c.id)}"><b>${esc(c.at || '')}</b> ${esc(c.emotions.map(emoLabel).join(', ') || 'Check-in')}
+      ${tags.length ? `<small>${esc(tags.join(' · '))}</small>` : ''}${c.note ? `<small>📝 ${esc(c.note.length > 80 ? c.note.slice(0, 80) + '…' : c.note)}</small>` : ''}</button></div>`;
+  }
+  return h + `<button class="btn ${cs.length ? 'sm' : 'block'}" data-act="checkin" style="${cs.length ? 'margin-top:6px' : ''}">💭 How are you feeling?</button></section>`;
+}
+function openCheckin(id) {
+  const k = keyOf(ui.date), d = state.days[k] || {}, isToday = k === keyOf(today());
+  const c = id ? (d.checkins || []).find(x => x.id === id) : null;
+  openSheet({ kind: 'checkin', k, existing: !!c, quad: c && c.emotions[0] ? EMO[c.emotions[0]] : null,
+    c: c ? JSON.parse(JSON.stringify(c)) : { id: uid(), at: isToday ? nowHM() : '12:00', emotions: [], people: [], places: [], events: [], note: '' } });
+}
+function checkinSheet() {
+  const c = sheet.c;
+  const tagRow = (f, list) => { const all = [...new Set([...list, ...c[f]])]; return `<div class="chips">${all.map(v => `<button type="button" class="chip ${c[f].includes(v) ? 'on' : ''}" data-act="ci-tag" data-f="${f}" data-v="${esc(v)}" aria-pressed="${c[f].includes(v)}">${esc(v)}</button>`).join('')}</div>`; };
+  return ['💭 How are you feeling?', `<div class="field"><span class="lab">Energy and pleasantness</span>${moodPicker(c.emotions)}</div>
+    <div class="field"><span class="lab">Who were you with?</span>${tagRow('people', PEOPLE)}</div>
+    <div class="field"><span class="lab">Where were you?</span>${tagRow('places', PLACES)}</div>
+    <div class="field"><span class="lab">What were you doing?</span>${tagRow('events', EVENTS)}</div>
+    <div class="field"><label for="ci-note">Note <span style="font-weight:400">(private, never shared)</span></label><textarea class="input" id="ci-note" maxlength="3000" data-bind="note">${esc(c.note)}</textarea></div>
+    <div class="field"><label for="ci-at">Time</label><input class="input" type="time" id="ci-at" value="${esc(c.at || '')}" data-bind="at"></div>`,
+    `${sheet.existing ? '<button class="btn" data-act="ci-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="ci-save" ${c.emotions.length || c.note.trim() ? '' : 'disabled'}>Save</button>`];
+}
+function saveCheckin() {
+  const c = normCheckin(sheet.c); if (!c) return toast('Pick a feeling or write a note first.');
+  const d = dayOf(sheet.k, true); d.checkins = d.checkins || [];
+  const i = d.checkins.findIndex(x => x.id === c.id); if (i >= 0) d.checkins[i] = c; else d.checkins.push(c);
+  save(); closeSheet(); render(); toast('Check-in saved');
+}
+
+/* ---------- Movement ---------- */
+function moveWeek(mon) {
+  const S = state.settings; let sport = 0, walk = false, mins = 0;
+  for (let i = 0; i < 7; i++) {
+    const k = keyOf(addDays(mon, i)), d = state.days[k] || {};
+    for (const m of d.moves || []) {
+      mins += m.mins || 0;
+      if (m.type === 'sport' || (m.type === 'other' && m.mins >= 20)) sport++;
+      if (m.type === 'walk' && i >= 5 && (m.mins || 0) >= S.move.walkMins) walk = true;
+    }
+  }
+  return { sport, walk, mins };
+}
+const chWeek = (id, mon) => Array.from({ length: 7 }, (_, i) => keyOf(addDays(mon, i))).filter(k => (state.days[k] && state.days[k].ch || []).includes(id)).length;
+function moveTodayCard(k, d, isToday) {
+  const S = state.settings, mon = mondayOf(ui.date), mw = moveWeek(mon), dow = (ui.date.getDay() + 6) % 7;
+  const ms = d.moves || [];
+  let h = `<section class="card"><h2>Movement <small>this week: sport ${mw.sport} of ${S.move.sportMin}+${mw.walk ? ' · weekend walk ✓' : ''}</small></h2>`;
+  for (const m of ms) h += `<div class="ci-row"><span aria-hidden="true">${m.type === 'walk' ? '🚶' : '🏃'}</span><button class="mbody" data-act="move-log" data-id="${esc(m.id)}"><b>${esc(m.label)}</b>${m.mins ? ` · ${m.mins} min` : ''}${m.feel ? ` · ${['', '😮‍💨', '🙂', '🤩'][m.feel]}` : ''}</button></div>`;
+  if (isToday && !ms.length) {
+    let tip = '';
+    if (dow >= 5 && !mw.walk) tip = `It's the weekend: a good walk of ${S.move.walkMins}+ minutes today?`;
+    else if (dow < 5 && mw.sport < S.move.sportMin) { const left = S.move.sportMin - mw.sport, daysLeft = 5 - dow; tip = left >= daysLeft ? 'Sport today would cover your minimum for the week.' : `${plural(left, 'sport session')} to go for your minimum this week. No rush.`; }
+    if (tip) h += `<p class="hint" style="margin:0 0 8px">${esc(tip)}</p>`;
+  }
+  h += `<button class="btn ${ms.length ? 'sm' : 'block'}" data-act="move-log" style="${ms.length ? 'margin-top:6px' : ''}">🏃 I moved</button>`;
+  const act = S.challenges.map(id => CH[id]).filter(Boolean);
+  if (act.length) {
+    h += `<div style="margin-top:12px">${act.map(c => { const done = (d.ch || []).includes(c.id), n = chWeek(c.id, mon);
+      return `<div class="ch-row"><span class="ico" aria-hidden="true">${c.ico}</span><span class="mm"><b>${esc(c.title)}</b><small>${n >= c.target ? '<span class="pill-ok">Done this week ✓</span>' : `${n} of ${c.target} this week`}</small></span><button class="check ${done ? 'on' : ''}" data-act="ch-tick" data-id="${c.id}" aria-pressed="${done}" aria-label="${esc(c.title)} done today">✓</button></div>`; }).join('')}</div>`;
+  }
+  return h + '</section>';
+}
+function openMove(id) {
+  const k = keyOf(ui.view === 'day' ? ui.date : today()), d = state.days[k] || {};
+  const m = id ? (d.moves || []).find(x => x.id === id) : null;
+  openSheet({ kind: 'move', k, existing: !!m, m: m ? { ...m } : { id: uid(), type: '', label: '', mins: 30, feel: null, at: k === keyOf(today()) ? nowHM() : null } });
+}
+function moveSheet() {
+  const m = sheet.m;
+  const chip = (type, v) => `<button type="button" class="chip ${m.type === type && m.label === v ? 'on' : ''}" data-act="mv-type" data-type="${type}" data-v="${esc(v)}">${esc(v)}</button>`;
+  return ['🏃 I moved', `<div class="field"><span class="lab">What did you do?</span><div class="chips">${chip('walk', 'Walk')}${SPORTS.map(v => chip('sport', v)).join('')}${chip('other', 'Something else')}</div></div>
+    <div class="field"><span class="lab">How long?</span><div class="chips">${[10, 15, 20, 30, 45, 60, 90, 120].map(n => `<button type="button" class="chip ${m.mins === n ? 'on' : ''}" data-act="mv-mins" data-v="${n}">${n} min</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">How did it feel? <span style="font-weight:400">(optional)</span></span><div class="chips">${[[1, '😮‍💨 Hard work'], [2, '🙂 Good'], [3, '🤩 Great']].map(([v, l]) => `<button type="button" class="chip ${m.feel === v ? 'on' : ''}" data-act="mv-feel" data-v="${v}">${l}</button>`).join('')}</div></div>`,
+    `${sheet.existing ? '<button class="btn" data-act="mv-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="mv-save" ${m.type ? '' : 'disabled'}>Save</button>`];
+}
+function saveMove() {
+  const m = normMove(sheet.m), d = dayOf(sheet.k, true); d.moves = d.moves || [];
+  const i = d.moves.findIndex(x => x.id === m.id); if (i >= 0) d.moves[i] = m; else d.moves.push(m);
+  save(); closeSheet(); render(); toast(m.type === 'walk' ? 'Walk saved. Nice.' : 'Saved. Well done for moving.');
+}
+function chPickSheet() {
+  const S = state.settings;
+  return ['🌱 Small steps', `<p class="lead">Pick up to three small habits. Each has a gentle weekly target; missing a day never breaks anything.</p>
+    <div class="big-choice">${CHALLENGES.map(c => `<button class="${S.challenges.includes(c.id) ? 'on' : ''}" data-act="ch-toggle" data-id="${c.id}"><span class="e">${c.ico}</span><span>${esc(c.title)}<small>${c.target} times a week${c.hint ? ` · ${esc(c.hint)}` : ''}</small></span></button>`).join('')}</div>`,
+    '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>'];
+}
+// The same nine squares for everyone in a given month, shuffled by the month.
+function bingoSquares(mk) {
+  let seed = [...mk].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const a = BINGO.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 9);
+}
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const bingoLines = b => { const n = LINES.filter(l => l.every(i => b[i])).length; return Object.keys(b).length === 9 ? 8 : n; };
+function renderMove() {
+  const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
+  let h = `<section class="card"><h2>This week</h2><div class="wk-move">
+    <span>Sport: <b>${mw.sport}</b> <span class="muted">(minimum ${S.move.sportMin}, usually ${S.move.sportGoal})</span> ${mw.sport >= S.move.sportMin && S.move.sportMin ? '<span class="pill-ok">✓</span>' : ''}</span>
+    <span>Weekend walk: <b>${mw.walk ? '✓' : 'not yet'}</b></span><span>Total: <b>${mw.mins}</b> min</span></div>`;
+  const rows = [];
+  for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); for (const m of (state.days[k] || {}).moves || []) rows.push(`<div class="ci-row"><span aria-hidden="true">${m.type === 'walk' ? '🚶' : '🏃'}</span><span class="mbody"><b>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</b> ${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></div>`); }
+  h += rows.join('') || '<p class="muted" style="font-size:14px">Nothing logged yet this week.</p>';
+  h += `<button class="btn primary block" data-act="move-log" style="margin-top:10px">🏃 I moved</button></section>`;
+
+  const act = S.challenges.map(id => CH[id]).filter(Boolean);
+  h += `<section class="card"><h2>Small steps <small>up to 3 at a time</small></h2>${act.map(c => { const n = chWeek(c.id, mon), done = ((state.days[tk] || {}).ch || []).includes(c.id);
+    const weeks = new Set(Object.keys(state.days).filter(k => (state.days[k].ch || []).includes(c.id)).map(k => keyOf(mondayOf(parseKey(k))))).size;
+    return `<div class="ch-row"><span class="ico" aria-hidden="true">${c.ico}</span><span class="mm"><b>${esc(c.title)}</b><small>${n >= c.target ? '<span class="pill-ok">Done this week ✓</span>' : `${n} of ${c.target} this week`}${weeks > 1 ? ` · practised in ${weeks} weeks` : ''}</small></span><button class="check ${done ? 'on' : ''}" data-act="ch-tick" data-id="${c.id}" aria-pressed="${done}" aria-label="${esc(c.title)} done today">✓</button></div>`; }).join('') || '<p class="muted">No small steps chosen yet.</p>'}
+    <button class="btn sm" data-act="ch-pick" style="margin-top:8px">Choose small steps</button></section>`;
+
+  const mk = tk.slice(0, 7), b = state.bingo[mk] || {}, sq = bingoSquares(mk), lines = bingoLines(b);
+  h += `<section class="card"><h2>${esc(dfmt(today(), { month: 'long' }))} bingo <small>${lines ? (lines === 8 ? 'full card 🎉' : plural(lines, 'line')) : `${Object.keys(b).length} of 9`}</small></h2>
+    <div class="bingo">${sq.map((t, i) => `<button class="${b[i] ? 'on' : ''}" data-act="bingo" data-i="${i}" aria-pressed="${!!b[i]}">${esc(t)}</button>`).join('')}</div>
+    <p class="hint">A new card every month. Nothing to lose: whatever you tick is a win.</p></section>`;
+
+  // Monthly weight trend only: averages per month, never a daily number.
+  const byM = {}; for (const w of state.weights) (byM[w.d.slice(0, 7)] = byM[w.d.slice(0, 7)] || []).push(w.kg);
+  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(today().getFullYear(), today().getMonth() - 11 + i, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; });
+  const pts = months.map((m, i) => [i, byM[m] ? avg(byM[m]) : null]).filter(x => x[1] != null);
+  let chart = '<p class="muted" style="font-size:14px">No measurements yet.</p>';
+  if (pts.length) {
+    const lo = Math.min(...pts.map(p => p[1])) - 1, hi = Math.max(...pts.map(p => p[1])) + 1, W = 320, H = 110, x = i => 14 + i * (W - 28) / 11, y = v => 10 + (hi - v) / (hi - lo) * (H - 34);
+    chart = `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly average weight, last 12 months">
+      <polyline fill="none" stroke="var(--calm)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p => `${x(p[0])},${y(p[1])}`).join(' ')}"/>
+      ${pts.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3.5" fill="var(--calm)"><title>${esc(months[p[0]])}: ${p[1].toFixed(1)} kg</title></circle>`).join('')}
+      ${months.map((m, i) => `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${esc(dfmt(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1), { month: 'narrow' }))}</text>`).join('')}</svg>
+      ${pts.length >= 2 ? `<p class="hint">Monthly average now ${pts[pts.length - 1][1].toFixed(1)} kg, ${(() => { const dlt = pts[pts.length - 1][1] - pts[pts.length - 2][1]; return Math.abs(dlt) < 0.3 ? 'about the same as the month before' : `${Math.abs(dlt).toFixed(1)} kg ${dlt < 0 ? 'lower' : 'higher'} than the month before`; })()}.</p>` : ''}`;
+  }
+  h += `<section class="card"><h2>Weight <small>monthly trend</small></h2>${chart}
+    <p class="hint">Only monthly averages are shown, on purpose: day-to-day numbers mostly measure water, not you.</p>
+    <div class="inline" style="margin-top:8px"><input class="input" type="date" id="w-date" value="${tk}" max="${tk}" aria-label="Date"><input class="input kcal-in" id="w-kg" inputmode="decimal" placeholder="kg" aria-label="Weight in kg"><button class="btn" data-act="w-add">Add</button></div></section>`;
+  return h;
+}
+
+/* ---------- Craftboard (read from the same device) ---------- */
+let cb = null;
+function readCraftboard() {
+  return new Promise(resolve => {
+    if (!('indexedDB' in window)) return resolve(null);
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(null); }
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) { /* never create an empty database */ } };
+    req.onerror = () => resolve(null); req.onblocked = () => resolve(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      try { const g = db.transaction('kv', 'readonly').objectStore('kv').get('state'); g.onsuccess = () => { db.close(); resolve(g.result && typeof g.result === 'object' ? g.result : null); }; g.onerror = () => { db.close(); resolve(null); }; }
+      catch (_) { db.close(); resolve(null); }
+    };
+  });
+}
+const cbDay = k => (cb && cb.days && cb.days[k]) || null;
+const cbProject = id => (cb && Array.isArray(cb.projects) ? cb.projects.find(p => p.id === id) : null);
+const cbDisc = id => (cb && Array.isArray(cb.disciplines) ? cb.disciplines.find(x => x.id === id) : null);
+function craftCard(k) {
+  const e = cbDay(k); if (!e) return '';
+  const ps = (Array.isArray(e.projects) ? e.projects : []).map(cbProject).filter(Boolean);
+  if (!ps.length && !e.rest) return '';
+  return `<section class="card"><h2>🎨 Crafting <small>from Craftboard</small></h2>${ps.length ? `<div class="craft-row">${ps.map(p => { const di = cbDisc(p.disciplineId); return `<span>${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</span>`; }).join('')}</div>` : '<p class="muted">Rest day</p>'}</section>`;
+}
+
+/* ---------- Year: one block per day ---------- */
+const LENSES = [['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting']];
+function dayMood(d, k) {
+  const c = {};
+  for (const ci of d.checkins || []) ci.emotions.forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 2; });
+  for (const e of [...eatsOf(d), ...(d.pauses || [])]) (e.moods || []).forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 1; });
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : null;
+}
+function cellColor(k, lens) {
+  const d = state.days[k] || {}, S = state.settings, mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
+  if (lens === 'meals') { const ms = S.meals.filter(m => m.on); const n = ms.filter(m => d.meals && d.meals[m.id]).length; return n ? mix('var(--accent)', 25 + 75 * n / ms.length) : null; }
+  if (lens === 'sleep') { if (!d.sleep) return null; return mix('var(--calm)', Math.max(15, Math.min(100, (d.sleep.h - 4) / 4 * 100))); }
+  if (lens === 'mood') { const q = dayMood(d, k); return q ? QUAD[q][2] : null; }
+  if (lens === 'move') { const ms = d.moves || []; if (ms.some(m => m.type === 'sport' || (m.type === 'other' && m.mins >= 20))) return '#2f8f9d'; if (ms.length) return mix('#2f8f9d', 45); return (d.ch || []).length ? mix('#2f8f9d', 20) : null; }
+  if (lens === 'craft') { const e = cbDay(k); if (!e) return null; const p = (e.projects || []).map(cbProject).filter(Boolean)[0]; if (p) { const di = cbDisc(p.disciplineId); return di && /^#[0-9a-f]{6}$/i.test(di.color) ? di.color : '#b8466e'; } return e.rest ? mix('#b8466e', 20) : null; }
+  // Everything: how many kind things happened, never a judgement.
+  const ms = S.meals.filter(m => m.on);
+  let n = 0;
+  if (ms.length && ms.filter(m => d.meals && d.meals[m.id]).length >= ms.length - 1) n++;
+  if (d.sleep && !isShort(d.sleep)) n++;
+  if ((d.moves || []).length || (d.ch || []).length) n++;
+  if ((d.checkins || []).length || (d.pauses || []).length || (d.resets || []).length) n++;
+  const e = cbDay(k); if (e && (e.projects || []).length) n++;
+  return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
+}
+function renderYear() {
+  const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
+  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>one block per day</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
+    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>
+    <section class="card"><div class="ygrid"><div></div>${Array.from({ length: 12 }, (_, m) => `<div class="yh">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</div>`).join('')}`;
+  for (let day = 1; day <= 31; day++) {
+    h += `<div class="yd">${day % 5 === 0 || day === 1 ? day : ''}</div>`;
+    for (let m = 0; m < 12; m++) {
+      const dt = new Date(y, m, day);
+      if (dt.getMonth() !== m) { h += '<span class="yc x"></span>'; continue; }
+      const k = keyOf(dt), col = k <= tk ? cellColor(k, ui.lens) : null;
+      h += `<button class="yc ${k === tk ? 'today' : ''}" ${col ? `style="background:${col}"` : ''} data-act="goto-day" data-k="${k}" aria-label="${esc(dfmt(dt, { day: 'numeric', month: 'long' }))}" ${k > tk ? 'disabled' : ''}></button>`;
+    }
+  }
+  h += '</div>';
+  const lg = {
+    overall: [['color-mix(in srgb,var(--accent) 30%,var(--surface-2))', 'a few kind things'], ['var(--accent)', 'lots of kind things']],
+    meals: [['color-mix(in srgb,var(--accent) 40%,var(--surface-2))', 'some meals'], ['var(--accent)', 'full rhythm']],
+    sleep: [['color-mix(in srgb,var(--calm) 25%,var(--surface-2))', 'short night'], ['var(--calm)', '8h or more']],
+    mood: QUADS.map(q => [q[2], q[1].toLowerCase()]),
+    move: [['#2f8f9d', 'sport'], ['color-mix(in srgb,#2f8f9d 45%,var(--surface-2))', 'walk or other'], ['color-mix(in srgb,#2f8f9d 20%,var(--surface-2))', 'small steps']],
+    craft: [['#b8466e', 'crafted (project colour)'], ['color-mix(in srgb,#b8466e 20%,var(--surface-2))', 'rest day']],
+  }[ui.lens];
+  h += `<div class="ylegend">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}<span><i style="background:var(--surface-2)"></i>nothing logged</span></div>`;
+  if (ui.lens === 'craft' && !cb) h += '<p class="hint">No Craftboard data found in this browser.</p>';
+  return h + '<p class="hint">Tap a day to open it.</p></section>';
+}
+
+/* ---------- How We Feel import ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x !== ''));
+}
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function parseHwfDate(v) {
+  const m = /^(\d{4})\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(v).trim());
+  if (m && MONTHS[m[2].toLowerCase()] != null) {
+    let hh = +m[4]; if (m[6]) { const pm = m[6].toUpperCase() === 'PM'; if (hh === 12) hh = pm ? 12 : 0; else if (pm) hh += 12; }
+    const d = new Date(+m[1], MONTHS[m[2].toLowerCase()], +m[3]);
+    return d.getDate() === +m[3] ? { k: keyOf(d), at: `${pad(hh)}:${m[5]}` } : null;
+  }
+  const t = Date.parse(v); if (isNaN(t)) return null;
+  const d = new Date(t); return { k: keyOf(d), at: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+function importHwf(text) {
+  const rows = parseCSV(text.replace(/^﻿/, ''));
+  if (rows.length < 2) return toast('That file has no check-ins.');
+  const head = rows[0].map(h => h.trim().toLowerCase()), col = n => head.indexOf(n);
+  const cDate = col('date'), cMood = col('mood keys') >= 0 ? col('mood keys') : col('mood');
+  if (cDate < 0 || cMood < 0) return toast('This doesn\'t look like a How We Feel check-in export.');
+  const get = (r, n) => { const i = col(n); return i >= 0 ? (r[i] || '').trim() : ''; };
+  const split = v => v.split(';').map(x => x.trim()).filter(Boolean);
+  let n = 0, skipped = 0;
+  for (const r of rows.slice(1)) {
+    const dt = parseHwfDate(r[cDate] || ''); if (!dt) { skipped++; continue; }
+    const id = `hwf-${dt.k}-${dt.at}`, d = dayOf(dt.k, true);
+    d.checkins = d.checkins || [];
+    if (d.checkins.some(c => c.id === id)) { cleanDay(dt.k); continue; }
+    const emotions = normMoods(split(r[cMood] || '').map(w => w.toLowerCase().replace(/\s+/g, '_')));
+    const c = normCheckin({ id, at: dt.at, emotions, people: split(get(r, 'tags (people)')), places: split(get(r, 'tags (places)')), events: split(get(r, 'tags (events)')), note: get(r, 'notes'), src: 'hwf' });
+    if (c) { d.checkins.push(c); n++; }
+    const sleep = Number(get(r, 'sleep')); if (!d.sleep && sleep > 0 && sleep < 1000) d.sleep = { h: Math.round(sleep / 30) / 2, r: null };
+    const ex = Number(get(r, 'exercise')); if (ex > 0) { d.moves = d.moves || []; if (!d.moves.some(m => m.id === id)) d.moves.push({ id, type: 'other', label: 'Exercise', mins: Math.round(ex), at: dt.at, feel: null, src: 'hwf' }); }
+    cleanDay(dt.k);
+  }
+  const prev = state.importedHwf ? state.importedHwf.n : 0;
+  state.importedHwf = { at: new Date().toISOString(), n: prev + n };
+  _usage = null; save(); render();
+  toast(n ? `Imported ${plural(n, 'check-in')} from How We Feel` : 'Nothing new: these check-ins were already here.');
+}
+
 /* ---------- Share a day as an image ---------- */
 function openShare() {
   const k = keyOf(ui.date), d = state.days[k] || {};
@@ -994,7 +1411,7 @@ function shareSheet() {
 }
 function shareLines(k) {
   const d = state.days[k] || {}, S = state.settings, out = [];
-  if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep · ${RESTED[d.sleep.r]}`, null]);
+  if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep${d.sleep.r ? ` · ${RESTED[d.sleep.r]}` : ''}`, null]);
   const meals = activeMeals(d);
   if (meals.length) {
     out.push(['🍽️', `Meals: ${meals.filter(m => d.meals && d.meals[m.id]).length} of ${meals.length}`, null]);
@@ -1006,6 +1423,10 @@ function shareLines(k) {
   const ex = d.extra || [];
   if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(x => x.name).join(', ') : null]); }
   else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
+  const words = [...new Set((d.checkins || []).flatMap(c => c.emotions))];
+  if (words.length) out.push(['💭', `Felt ${words.slice(0, 4).map(emoLabel).join(', ')}`, null]);
+  if ((d.moves || []).length) out.push(['🏃', d.moves.map(m => `${m.label}${m.mins ? ` ${m.mins} min` : ''}`).join(', '), null]);
+  for (const c of d.ch || []) out.push([CH[c].ico, CH[c].title + ' ✓', null]);
   const ps = d.pauses || [];
   if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2); out.push(['🌊', `Paused ${ps.length === 1 ? 'once' : ps.length + ' times'}${dr.length ? ` · urge ${avg(dr.map(p => p.u1)).toFixed(0)} → ${avg(dr.map(p => p.u2)).toFixed(0)}` : ''}`, null]); }
   if ((d.resets || []).length) out.push(['💚', plural(d.resets.length, 'kind reset'), null]);
@@ -1154,6 +1575,7 @@ function exportBackup() {
 async function readFile(input, kind) {
   const file = input.files && input.files[0]; input.value = '';
   if (!file) return;
+  if (kind === 'hwf') return importHwf(await file.text());
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
   try {
@@ -1209,6 +1631,46 @@ document.addEventListener('click', e => {
       break;
     }
     case 'reset': openReset(); break;
+    case 'quad': sheet.quad = sheet.quad === t.dataset.v ? null : t.dataset.v; sheet.moreWords = false; sheet.keepScroll = true; renderSheet(); break;
+    case 'more-words': sheet.moreWords = true; sheet.keepScroll = true; renderSheet(); break;
+    case 'checkin': openCheckin(t.dataset.id); break;
+    case 'ci-tag': { const f = t.dataset.f, v = t.dataset.v, c = sheet.c; c[f] = c[f].includes(v) ? c[f].filter(x => x !== v) : [...c[f], v]; sheet.keepScroll = true; renderSheet(); break; }
+    case 'ci-save': saveCheckin(); break;
+    case 'ci-del': {
+      const k = sheet.k, d = state.days[k], c = sheet.c; if (d) { d.checkins = (d.checkins || []).filter(x => x.id !== c.id); cleanDay(k); }
+      save(); closeSheet(); render(); toast('Removed', { label: 'Undo', fn: () => { (dayOf(k, true).checkins = dayOf(k, true).checkins || []).push(c); save(); render(); } }); break;
+    }
+    case 'move-log': openMove(t.dataset.id); break;
+    case 'mv-type': sheet.m.type = t.dataset.type; sheet.m.label = t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
+    case 'mv-mins': sheet.m.mins = Number(t.dataset.v); sheet.keepScroll = true; renderSheet(); break;
+    case 'mv-feel': sheet.m.feel = sheet.m.feel === Number(t.dataset.v) ? null : Number(t.dataset.v); sheet.keepScroll = true; renderSheet(); break;
+    case 'mv-save': saveMove(); break;
+    case 'mv-del': {
+      const k = sheet.k, d = state.days[k], m = sheet.m; if (d) { d.moves = (d.moves || []).filter(x => x.id !== m.id); cleanDay(k); }
+      save(); closeSheet(); render(); toast('Removed', { label: 'Undo', fn: () => { (dayOf(k, true).moves = dayOf(k, true).moves || []).push(m); save(); render(); } }); break;
+    }
+    case 'ch-tick': {
+      const k = keyOf(ui.view === 'day' ? ui.date : today()), d = dayOf(k, true), id = t.dataset.id; d.ch = d.ch || [];
+      const had = d.ch.includes(id); d.ch = had ? d.ch.filter(x => x !== id) : [...d.ch, id]; cleanDay(k); save();
+      const before = chWeek(id, mondayOf(parseKey(k)));
+      render(); if (!had && before === CH[id].target) toast(`${CH[id].ico} Done for this week. Lovely.`); break;
+    }
+    case 'ch-pick': openSheet({ kind: 'chpick' }); break;
+    case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { toast('Three at a time works best. Remove one first.'); break; } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
+    case 'bingo': {
+      const mk = keyOf(today()).slice(0, 7), b = state.bingo[mk] = state.bingo[mk] || {}, i = t.dataset.i, before = bingoLines(b);
+      if (b[i]) delete b[i]; else b[i] = keyOf(today());
+      if (!Object.keys(b).length) delete state.bingo[mk];
+      save(); render(); const after = bingoLines(state.bingo[mk] || {});
+      if (after > before) toast(after === 8 ? '🎉 Full card! What a month.' : '🎉 Bingo! A full line.'); break;
+    }
+    case 'w-add': {
+      const kg = Number(String($('#w-kg').value).replace(',', '.')), d = $('#w-date').value;
+      if (!isKey(d) || !(kg > 20 && kg < 400)) { toast('Enter a date and a weight in kg.'); break; }
+      state.weights.push({ d, kg: Math.round(kg * 10) / 10 }); state.weights.sort((a, b) => a.d.localeCompare(b.d)); save(); render(); toast('Added to your monthly trend'); break;
+    }
+    case 'lens': ui.lens = t.dataset.v; render(); break;
+    case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
     case 'share-send': sendShare(); break;
     case 'share-cal': calendarReminder(); break;
@@ -1218,7 +1680,7 @@ document.addEventListener('click', e => {
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
     // sheet controls
     case 'scale': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.f, v = Number(t.dataset.v); tgt[t.dataset.name] = tgt[t.dataset.name] === v ? null : v; sheet.keepScroll = true; renderSheet(); break; }
-    case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.f, v = t.dataset.v; tgt.moods = tgt.moods.includes(v) ? tgt.moods.filter(x => x !== v) : [...tgt.moods, v]; sheet.keepScroll = true; renderSheet(); break; }
+    case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.kind === 'checkin' ? sheet.c : sheet.f, v = t.dataset.v, key = sheet.kind === 'checkin' ? 'emotions' : 'moods'; tgt[key] = tgt[key].includes(v) ? tgt[key].filter(x => x !== v) : [...tgt[key], v].slice(-5); sheet.keepScroll = true; renderSheet(); break; }
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
     case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
     case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) sheet.f.items.push({ name: x.name, kcal: x.kcal }); sheet.keepScroll = true; renderSheet(); break; }
@@ -1262,7 +1724,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.f)[t.dataset.bind] = t.value; return; }
+  if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
   if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; return; }
   if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
   if (t.dataset.week) {
@@ -1290,6 +1752,9 @@ document.addEventListener('change', e => {
     else if (s === 'windDown.on') S.windDown.on = t.checked;
     else if (s === 'windDown.bed' && isHM(t.value)) S.windDown.bed = t.value;
     else if (s === 'share.on') S.share.on = t.checked;
+    else if (s === 'move.sportMin') { S.move.sportMin = clampInt(t.value, 0, 14) ?? 2; if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin; }
+    else if (s === 'move.sportGoal') { S.move.sportGoal = clampInt(t.value, 0, 14) ?? 3; if (S.move.sportGoal < S.move.sportMin) S.move.sportMin = S.move.sportGoal; }
+    else if (s === 'move.walkMins') S.move.walkMins = clampInt(t.value, 5, 300) || 30;
     else if (s === 'share.time' && isHM(t.value)) S.share.time = t.value;
     save(); render();
   }
@@ -1305,6 +1770,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 render();
+readCraftboard().then(c => { cb = c; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
