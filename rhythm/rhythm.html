@@ -420,6 +420,8 @@ textarea.input{min-height:72px;resize:vertical}
 .fold[open]>summary::after{transform:rotate(90deg)}
 .fold-body{padding:0 14px 14px}
 [data-look] .fold-body>.card,.fold-body>.card,.fold-body>section.card{border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none}
+.fold-body>.hero{overflow:hidden;border-radius:16px}
+.fold-body>.hero .hb{padding:10px 0 0}
 .fold-body>.card>h2:first-child{font-size:13px;color:var(--muted)}
 
 
@@ -2052,10 +2054,12 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
-  let h = loveCard() + nowCard(k, d) + quickRow(k, d) + craftHero();
+  let h = loveCard() + nowCard(k, d) + quickRow(k, d) + yarnCard(k, d);
+  { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
+    h += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), !dd.craftDone); }
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
   h += fold('meals', '🍽️ Meals', mealStatus, nudgeCard(d) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
-  h += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d) + yarnCard(k, d));
+  h += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d));
   h += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
   h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
   const ps = (d.pauses || []).length + (d.resets || []).length;
@@ -2267,9 +2271,9 @@ function yarnEvents(k, d) {
 }
 function yarnCard(k, d) {
   if (!window.d3) return '';
-  const ev = yarnEvents(k, d); if (ev.cis.length + ev.marks.length < 2) return '';
+  const ev = yarnEvents(k, d); if (ev.cis.length + ev.marks.length < 1) return '';
   viz.yarn = { k };
-  return `<section class="card"><h2>🧵 Your day as a yarn <small>colour = mood · knots = moments</small></h2><div class="yarn" id="yarn"></div></section>`;
+  return `<section class="card"><h2>🧵 Your day as a yarn</h2><div class="yarn" id="yarn"></div></section>`;
 }
 function drawYarn({ k }) {
   const el = document.getElementById('yarn'); if (!el) return;
@@ -2590,7 +2594,7 @@ function shareSheet() {
     <div class="field"><label for="sh-how">How are you doing?</label><textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="e.g. Rough afternoon, but I paused and went for a walk">${esc(sheet.how)}</textarea></div>
     <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label><textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="e.g. A walk together after dinner would be nice">${esc(sheet.help)}</textarea></div>
     <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
-    <p class="hint">Your mood check-ins and crafting are included. Private notes never are.</p>`,
+    <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
 }
 function shareLines(k) {
@@ -2615,24 +2619,37 @@ function shareLines(k) {
     const sub = cps.map(p => { const pr = projProgress(p); return pr ? (cps.length === 1 ? `${pr}% done` : `${p.title || 'Untitled'} ${pr}%`) : null; }).filter(Boolean).join(' · ');
     out.push(['🎨', `Crafted: ${cps.map(p => p.title || 'Untitled').join(', ')}`, [sub, (d.craftPhotos || []).length ? '📷 photo in my craft diary' : ''].filter(Boolean).join(' · ') || null]);
   } else if (ce && ce.rest) out.push(['🎨', 'Craft rest day', null]);
-  // Every mood check-in: time, feelings (coloured by quadrant) and who/where/what. Private notes never go on the image.
-  for (const c of (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''))) {
-    if (!c.emotions.length && !c.people.length && !c.events.length) continue;
-    const ctx = [c.people.join(', '), c.places.join(', '), c.events.join(', ')].filter(Boolean).join(' · ');
-    out.push(['💭', `${c.at ? c.at + ' · ' : ''}${c.emotions.length ? 'Felt ' + c.emotions.slice(0, 4).map(emoLabel).join(', ') : 'Check-in'}`, ctx || null, 'mood', c.emotions.map(emoColor)]);
-  }
   if ((d.moves || []).length) out.push(['🏃', d.moves.map(m => `${m.label}${m.mins ? ` ${m.mins} min` : ''}`).join(', '), null]);
   for (const c of d.ch || []) out.push([CH[c].ico, CH[c].title + ' ✓', null]);
   const ps = d.pauses || [];
   if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2); out.push(['🌊', `Paused ${ps.length === 1 ? 'once' : ps.length + ' times'}${dr.length ? ` · urge ${avg(dr.map(p => p.u1)).toFixed(0)} → ${avg(dr.map(p => p.u2)).toFixed(0)}` : ''}`, null]); }
   if ((d.resets || []).length) out.push(['💚', plural(d.resets.length, 'kind reset'), null]);
-  if (pomOn() && dayGlow(k).g >= GLOW_ADV) out.push(['🧶', `${pomName()} is going on an adventure tonight`, null]);
   return out;
 }
 function wrapText(ctx, text, maxW) {
   const words = String(text).split(/\s+/), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
+}
+// The yarn timeline drawn for the shared picture.
+function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
+  ctx.save();
+  ctx.fillStyle = '#f3ece6'; roundRect(ctx, x0 - 8, y0 - 20, w + 16, h + 20, 28); ctx.fill();
+  ctx.fillStyle = '#776a6d'; ctx.font = `700 26px ${font}`; ctx.fillText('MY DAY AS A YARN', x0 + 20, y0 + 20);
+  const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
+  const lo = Math.min(360, Math.min(...all) - 20), hi = Math.max(1320, Math.max(...all) + 20);
+  const X = m => x0 + 30 + (m - lo) / (hi - lo) * (w - 90), cy = y0 + h / 2 + 14, Y = px => cy + 10 * Math.sin(px / 16) + 4 * Math.sin(px / 46);
+  const stops = ev.cis.length ? ev.cis : [{ m: lo, col: '#b9a8b0' }], gr = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
+  gr.addColorStop(0, stops[0].col); stops.forEach(s0 => gr.addColorStop(Math.max(0, Math.min(1, (X(s0.m) - X(lo)) / (X(hi) - X(lo)))), s0.col)); gr.addColorStop(1, stops[stops.length - 1].col);
+  const path = () => { ctx.beginPath(); for (let px = X(lo); px <= X(hi); px += 3) px === X(lo) ? ctx.moveTo(px, Y(px)) : ctx.lineTo(px, Y(px)); };
+  ctx.lineCap = 'round'; path(); ctx.strokeStyle = gr; ctx.lineWidth = 16; ctx.stroke();
+  path(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([6, 10]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  for (const c of ev.cis) { const px = X(c.m); ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(px, Y(px), 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = `700 24px ${font}`; ctx.fillText(emoLabel(c.w), px, Y(px) - 24); }
+  ctx.font = `30px ${font}`; for (const m of ev.marks) { const px = X(m.m); ctx.fillStyle = '#2a2224'; ctx.fillText(m.ico, px, Y(px) + 52); }
+  if (ev.crafted) { ctx.font = `34px ${font}`; ctx.fillText('🧶', X(hi) + 30, Y(X(hi)) + 12); }
+  ctx.fillStyle = '#9a8f92'; ctx.font = `500 20px ${font}`; for (let m = Math.ceil(lo / 180) * 180; m <= hi; m += 180) ctx.fillText(`${Math.floor(m / 60) % 24}:00`, X(m), y0 + h - 6);
+  ctx.restore();
 }
 function drawShare(k, how, help, photo) {
   const W = 1080, P = 72, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
@@ -2646,8 +2663,10 @@ function drawShare(k, how, help, photo) {
   for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : (l[2] ? 120 : 78);
   if (!lines.length) H += 78;
   for (const n of notes) H += 70 + n[1].length * 52 + 40;
-  const phH = photo ? Math.round((W - 2 * P) * Math.min(0.75, photo.height / photo.width)) : 0;
+  const phH = photo ? 260 : 0, phW = photo ? Math.min(W - 2 * P, Math.round(phH * photo.width / photo.height)) : 0;
   if (photo) H += phH + 50;
+  const yev = yarnEvents(k, state.days[k] || {}), yarnH = yev.cis.length + yev.marks.length >= 1 ? 250 : 0;
+  H += yarnH;
   H += 110;
   const SC = 0.6; c.width = Math.round(W * SC); c.height = Math.round(H * SC); ctx.scale(SC, SC);
   ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
@@ -2679,8 +2698,9 @@ function drawShare(k, how, help, photo) {
       y += 78;
     }
   }
+  if (yarnH) { drawYarnCanvas(ctx, k, yev, P, y - 10, W - 2 * P, yarnH - 30, font); y += yarnH; }
   if (photo) {
-    const w = W - 2 * P, sc = Math.max(w / photo.width, phH / photo.height), sw = w / sc, sh = phH / sc;
+    const w = phW, sc = Math.max(w / photo.width, phH / photo.height), sw = w / sc, sh = phH / sc;
     ctx.save(); roundRect(ctx, P, y - 20, w, phH, 28); ctx.clip();
     ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, P, y - 20, w, phH); ctx.restore();
     y += phH + 50;
