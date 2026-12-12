@@ -301,6 +301,8 @@ textarea.input{min-height:72px;resize:vertical}
 .hero small{display:block;color:var(--muted);font-size:12.5px}
 .hero .pbar{height:8px;border-radius:5px;background:rgba(184,70,110,.15);overflow:hidden;margin-top:10px}
 .hero .pbar i{display:block;height:100%;background:var(--rasp)}
+.hero .craft-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hero .hb>small{display:block}
 .hero .done{background:var(--accent);border-color:var(--accent)}
 .idea-card a{color:var(--rasp);font-weight:700;text-decoration:none}
 .diary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -398,6 +400,9 @@ textarea.input{min-height:72px;resize:vertical}
 
 
 /* more visuals */
+.ylens2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+.ylens2 .lg{width:100%;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+.ylens2 .chip{min-height:34px;padding:4px 11px;font-size:13px}
 .yarn>svg,.web>svg,.spiral>svg,.waves>svg,.pom-map>svg{display:block;width:100%;height:auto;overflow:visible}
 .web svg{touch-action:none}
 .webglow{animation:webg 3s ease-in-out infinite}
@@ -525,19 +530,35 @@ const SURF_PROMPTS = [
   'Whatever you decide afterwards is okay. Right now you\'re only noticing.',
 ];
 
+const CH_GROUPS = [['move', '🏃 Moving more'], ['calm', '😴 Sleep and calm'], ['eat', '🍽️ Kind eating'], ['joy', '🎨 Joy and connection']];
 const CHALLENGES = [
-  { id: 'stairs', ico: '🪜', title: 'Stairs only on office days', target: 3, hint: 'Skip the lift every time. Small climbs add up.' },
-  { id: 'afterwalk', ico: '🚶', title: '10-minute walk after lunch or dinner', target: 4, hint: 'Good for digestion and a calmer evening.' },
-  { id: 'stretch', ico: '🧘', title: '5 minutes of stretching before bed', target: 4, hint: 'Doubles as wind-down for better sleep.' },
-  { id: 'hourly', ico: '⏱️', title: 'Stand up and move every hour at work', target: 3 },
-  { id: 'stop', ico: '🚏', title: 'Get off a stop early or park further away', target: 3 },
-  { id: 'daylight', ico: '☀️', title: '10 minutes of daylight before noon', target: 4, hint: 'Morning light helps you sleep at night.' },
-  { id: 'kettle', ico: '🫖', title: '10 squats while the kettle boils', target: 4 },
-  { id: 'bike', ico: '🚲', title: 'Cycle or walk instead of taking the car', target: 2 },
-  { id: 'bedtime', ico: '🛏️', title: 'In bed by your bedtime', target: 4, hint: 'More sleep means quieter cravings.' },
-  { id: 'water', ico: '💧', title: 'A glass of water with every meal', target: 5 },
-  { id: 'dance', ico: '💃', title: 'Dance to one song', target: 3 },
-  { id: 'phonefree', ico: '📵', title: 'A walk without your phone', target: 1 },
+  { id: 'stairs', g: 'move', ico: '🪜', title: 'Take the stairs wherever you can', target: 3, hint: 'At work, at the station, in shops. Small climbs add up.' },
+  { id: 'afterwalk', g: 'move', ico: '🚶', title: '10-minute walk after lunch or dinner', target: 4, hint: 'Good for digestion and a calmer evening.' },
+  { id: 'hourly', g: 'move', ico: '⏱️', title: 'Stand up and move every hour', target: 3 },
+  { id: 'stop', g: 'move', ico: '🚏', title: 'Get off a stop early or park further away', target: 3 },
+  { id: 'kettle', g: 'move', ico: '🫖', title: '10 squats while the kettle boils', target: 4 },
+  { id: 'bike', g: 'move', ico: '🚲', title: 'Cycle or walk instead of taking the car', target: 2 },
+  { id: 'dance', g: 'move', ico: '💃', title: 'Dance to one song', target: 3 },
+  { id: 'walkcall', g: 'move', ico: '📞', title: 'Walk while you\'re on a phone call', target: 2 },
+  { id: 'teeth', g: 'move', ico: '🪥', title: 'Calf raises while brushing your teeth', target: 5 },
+  { id: 'plank', g: 'move', ico: '🧱', title: 'A 20-second plank', target: 3 },
+  { id: 'shopfoot', g: 'move', ico: '🛍️', title: 'Do an errand on foot', target: 2 },
+  { id: 'daylight', g: 'calm', ico: '☀️', title: '10 minutes of daylight before noon', target: 4, hint: 'Morning light helps you sleep at night.' },
+  { id: 'stretch', g: 'calm', ico: '🧘', title: '5 minutes of stretching before bed', target: 4, hint: 'Doubles as wind-down for better sleep.' },
+  { id: 'bedtime', g: 'calm', ico: '🛏️', title: 'In bed by your bedtime', target: 4, hint: 'More sleep means quieter cravings.' },
+  { id: 'screens', g: 'calm', ico: '📵', title: 'Screens away 30 minutes before bed', target: 3 },
+  { id: 'breaths', g: 'calm', ico: '🌬️', title: 'Three slow breaths when stress hits', target: 4 },
+  { id: 'phonefree', g: 'calm', ico: '🌳', title: 'A walk without your phone', target: 1 },
+  { id: 'outside', g: 'calm', ico: '☕', title: 'Take your coffee or tea break outside', target: 3 },
+  { id: 'water', g: 'eat', ico: '💧', title: 'A glass of water with every meal', target: 5 },
+  { id: 'table', g: 'eat', ico: '🍽️', title: 'One meal at the table, no screen', target: 4, hint: 'Eating with attention makes meals more satisfying.' },
+  { id: 'savour', g: 'eat', ico: '😋', title: 'Savour the first three bites', target: 4, hint: 'Taste, not rules. Pleasure is part of feeling full.' },
+  { id: 'snackplate', g: 'eat', ico: '🥣', title: 'Put a snack on a plate and sit down', target: 3, hint: 'Enjoy it on purpose, no guilt.' },
+  { id: 'nobreakfastskip', g: 'eat', ico: '🥐', title: 'Eat breakfast within 2 hours of waking', target: 5, hint: 'Regular eating keeps evening hunger calmer.' },
+  { id: 'craft15', g: 'joy', ico: '🧶', title: '15 minutes of crafting on a weekday', target: 2 },
+  { id: 'onegood', g: 'joy', ico: '✨', title: 'Notice one good thing today', target: 5 },
+  { id: 'reachout', g: 'joy', ico: '💌', title: 'Send a kind message to someone', target: 2 },
+  { id: 'sky', g: 'joy', ico: '🌅', title: 'Look at the sky for a minute', target: 4 },
 ];
 const CH = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
 const BINGO = ['Walk in the rain', 'Try a new sport or class', 'A walk with your husband', 'Stairs only for a whole week', 'Dance to three songs',
@@ -1206,7 +1227,7 @@ function renderSettings() {
     ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>` : ''}</section>
   <section class="card"><h2>🌦️ Weather link</h2>${S.weather ? `<p>Linked to <b>${esc(S.weather.name)}</b>${S.weather.country ? ' (' + esc(S.weather.country) + ')' : ''}. Sunny and grey days show up in your pattern web.</p><button class="btn sm" data-act="wx-unlink">Unlink</button>`
     : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><div class="btn-row"><input class="input" id="wx-town" placeholder="Your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn primary sm" data-act="wx-link">Link</button></div>`}</section>
-  <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your husband gets a tiny page to send you a heart, a "walk tonight?" or a hug back. His reply comes to you as a WhatsApp link that opens straight in Rhythm. No accounts, no server.</p>
+  <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your husband gets a tiny page where he picks a picture (or his own photo), writes a few words and sends it to you as an image on WhatsApp. If he ticks the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send him the reply page now</button></section>
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
@@ -1509,8 +1530,9 @@ function moveTodayCard(k, d, isToday) {
   }
   h += `<button class="btn ${ms.length ? 'sm' : 'block'}" data-act="move-log" style="${ms.length ? 'margin-top:6px' : ''}">🏃 I moved</button>`;
   const act = S.challenges.map(id => CH[id]).filter(Boolean);
+  h += `<button class="link-btn" data-act="ch-pick" style="display:block;padding-left:0">🌱 ${act.length ? 'Change my small steps' : 'Pick a few small steps'}</button>`;
   if (act.length) {
-    h += `<div style="margin-top:12px">${act.map(c => { const done = (d.ch || []).includes(c.id), n = chWeek(c.id, mon);
+    h += `<div style="margin-top:4px">${act.map(c => { const done = (d.ch || []).includes(c.id), n = chWeek(c.id, mon);
       return `<div class="ch-row"><span class="ico" aria-hidden="true">${c.ico}</span><span class="mm"><b>${esc(c.title)}</b><small>${n >= c.target ? '<span class="pill-ok">Done this week ✓</span>' : `${n} of ${c.target} this week`}</small></span><button class="check ${done ? 'on' : ''}" data-act="ch-tick" data-id="${c.id}" aria-pressed="${done}" aria-label="${esc(c.title)} done today">✓</button></div>`; }).join('')}</div>`;
   }
   return h + '</section>';
@@ -1535,8 +1557,8 @@ function saveMove() {
 }
 function chPickSheet() {
   const S = state.settings;
-  return ['🌱 Small steps', `<p class="lead">Pick up to three small habits. Each has a gentle weekly target; missing a day never breaks anything.</p>
-    <div class="big-choice">${CHALLENGES.map(c => `<button class="${S.challenges.includes(c.id) ? 'on' : ''}" data-act="ch-toggle" data-id="${c.id}"><span class="e">${c.ico}</span><span>${esc(c.title)}<small>${c.target} times a week${c.hint ? ` · ${esc(c.hint)}` : ''}</small></span></button>`).join('')}</div>`,
+  return ['🌱 Small steps', `<p class="lead">Pick up to three small steps. Each has a gentle weekly target, and missing a day never breaks anything. Tap another one when you have three and it swaps out your oldest pick.</p>
+    ${CH_GROUPS.map(([g, gl]) => `<h3 class="pom-h">${gl}</h3><div class="big-choice">${CHALLENGES.filter(c => c.g === g).map(c => `<button class="${S.challenges.includes(c.id) ? 'on' : ''}" data-act="ch-toggle" data-id="${c.id}"><span class="e">${c.ico}</span><span>${esc(c.title)}<small>${c.target} times a week${c.hint ? ` · ${esc(c.hint)}` : ''}</small></span></button>`).join('')}</div>`).join('')}`,
     '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>'];
 }
 // The same nine squares for everyone in a given month, shuffled by the month.
@@ -1645,18 +1667,22 @@ function cbPhoto(id) {
 function craftHero() {
   if (!cb) return '';
   const tk = keyOf(today()), e = cbDay(tk), cur = currentProject();
-  const todayPs = e ? (e.projects || []).map(cbProject).filter(Boolean) : [];
-  if (!cur) {
-    return `<section class="card hero"><div class="hb"><div class="row"><div><b>🎨 Nothing on the go right now</b><small>${todayPs.length ? `Crafted today: ${esc(todayPs.map(p => p.title).join(', '))}` : 'Pick an idea and start something you\'ll enjoy.'}</small></div><a class="btn primary sm" href="craft.html?tab=projects" style="text-decoration:none;display:inline-flex;align-items:center">Projects</a></div></div></section>`;
+  const todayIds = e ? (e.projects || []).filter(id => cbProject(id)) : [];
+  const active = Array.isArray(cb.projects) ? cb.projects.filter(p => p.status === 'active') : [];
+  if (!cur && !todayIds.length) {
+    return `<section class="card hero"><div class="hb"><div class="row"><div><b>🎨 Nothing on the go right now</b><small>Pick an idea and start something you'll enjoy.</small></div><a class="btn primary sm" href="craft.html?tab=projects" style="text-decoration:none;display:inline-flex;align-items:center">Projects</a></div></div></section>`;
   }
-  const p = cur.p, di = cbDisc(p.disciplineId), pr = projProgress(p), done = todayPs.some(x => x.id === p.id);
+  // The photo shows what you worked on today, otherwise the project you're most likely to pick up.
+  const p = (todayIds.length ? cbProject(todayIds[todayIds.length - 1]) : null) || cur.p, di = cbDisc(p.disciplineId), pr = projProgress(p);
   const photo = Array.isArray(p.photos) && p.photos.length ? p.photos[p.photos.length - 1] : null;
   if (photo) cbPhoto(photo).then(u => { const el = document.getElementById('hero-ph'); if (u && el) el.style.backgroundImage = `linear-gradient(180deg,transparent 45%,rgba(0,0,0,.45)),url("${u}")`; });
-  const lastTxt = done ? 'Crafted today ✓' : cur.last ? `Last time ${cur.last === keyOf(addDays(today(), -1)) ? 'yesterday' : dfmt(parseKey(cur.last), { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Not started yet';
-  const others = todayPs.filter(x => x.id !== p.id);
-  return `<section class="card hero"><a href="craft.html" id="hero-ph" class="ph" style="text-decoration:none${di && /^#[0-9a-f]{6}$/i.test(di.color) ? `;background-color:${di.color}` : ''}">${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</a>
-    <div class="hb"><div class="row"><div><b>${done ? 'Lovely, you crafted today' : 'Crafting today?'}</b><small>${esc(lastTxt)}${pr ? ` · ${pr}% done` : ''}${others.length ? ` · also ${esc(others.map(x => x.title).join(', '))}` : ''}</small></div>
-    <button class="btn sm ${done ? 'primary done' : 'primary'}" data-act="crafted" data-id="${esc(p.id)}" aria-pressed="${done}">${done ? '✓ Crafted' : 'I crafted'}</button></div>
+  const last = id => Object.keys(cb.days || {}).filter(k => (cb.days[k].projects || []).includes(id)).sort().pop() || '';
+  const chips = [...new Set([...todayIds, ...active.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || last(b.id).localeCompare(last(a.id))).map(x => x.id)])].slice(0, 6).map(cbProject).filter(Boolean);
+  const done = todayIds.length > 0;
+  const sub = done ? `Crafted today on ${todayIds.length === 1 ? esc(cbProject(todayIds[0]).title || 'Untitled') : plural(todayIds.length, 'project')} ✓` : cur && cur.last ? `Last time ${cur.last === keyOf(addDays(today(), -1)) ? 'yesterday' : esc(dfmt(parseKey(cur.last), { weekday: 'long', day: 'numeric', month: 'short' }))}` : 'Tap what you worked on';
+  return `<section class="card hero"><a href="craft.html" id="hero-ph" class="ph" style="text-decoration:none${di && /^#[0-9a-f]{6}$/i.test(di.color) ? `;background-color:${di.color}` : ''}">${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}${pr ? ` <small style="font-weight:600;opacity:.9">· ${pr}%</small>` : ''}</a>
+    <div class="hb"><b>${done ? 'Lovely, you crafted today' : 'Crafting today?'}</b><small>${sub}</small>
+    <div class="craft-chips">${chips.map(x => { const on = todayIds.includes(x.id), dx = cbDisc(x.disciplineId); return `<button class="chip ${on ? 'on' : ''}" data-act="crafted" data-id="${esc(x.id)}" aria-pressed="${on}">${on ? '✓ ' : (dx ? esc(dx.emoji) + ' ' : '')}${esc(x.title || 'Untitled')}</button>`; }).join('')}</div>
     ${pr ? `<div class="pbar"><i style="width:${pr}%"></i></div>` : ''}
     ${done ? `<label class="link-btn file-btn" style="margin-top:6px;padding-left:0">📷 ${((state.days[tk] || {}).craftPhotos || []).length ? 'Add another photo for today' : 'Add a photo for your craft diary'}<input type="file" accept="image/*" data-file="craftphoto" data-id="${esc(p.id)}"></label>` : ''}</div></section>`;
 }
@@ -1732,7 +1758,7 @@ function renderDiary() {
   const y = ui.year, cy = today().getFullYear(), entries = [];
   for (const k of Object.keys(state.days).filter(k => k.startsWith(String(y))).sort().reverse()) for (const id of state.days[k].craftPhotos || []) entries.push([k, id]);
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>craft diary</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
-    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`;
+    ${lensBar()}`;
   if (!entries.length) return h + `<section class="card"><p>No photos yet. After you tap "I crafted" on Today, you can add a photo of what you made that day. They collect here, month by month.</p></section>`;
   let month = '';
   h += '<section class="card">';
@@ -1859,12 +1885,13 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
+function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
   if (['garden', 'spiral', 'patterns', 'palette'].includes(ui.lens) && !window.d3) ui.lens = 'overall';
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
-    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`;
+    ${lensBar()}`;
   if (ui.lens === 'garden') return h + gardenSection(y);
   if (ui.lens === 'spiral') return h + spiralSection(y);
   if (ui.lens === 'patterns') return h + patternSection(y);
@@ -2333,8 +2360,10 @@ function shareLines(k) {
   if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep${d.sleep.r ? ` · ${RESTED[d.sleep.r]}` : ''}`, null]);
   const meals = activeMeals(d);
   if (meals.length) {
-    out.push(['🍽️', `Meals: ${meals.filter(m => d.meals && d.meals[m.id]).length} of ${meals.length}`, null]);
-    for (const m of meals) {
+    const nEat = meals.filter(m => d.meals && d.meals[m.id]).length;
+    if (!S.share.food) out.push(['🍽️', `Meals: ${nEat} of ${meals.length}`, meals.filter(m => d.meals && d.meals[m.id]).map(m => `✓ ${m.name}`).join(' · ') || null]);
+    else { out.push(['🍽️', `Meals: ${nEat} of ${meals.length}`, null]); }
+    if (S.share.food) for (const m of meals) {
       const e = d.meals && d.meals[m.id];
       out.push([e ? '✓' : '○', m.name, e && S.share.food && e.items.length ? e.items.map(i => i.name).join(', ') : null, 'meal', !!e]);
     }
@@ -2382,7 +2411,7 @@ function drawShare(k, how, help, photo) {
   const phH = photo ? Math.round((W - 2 * P) * Math.min(0.75, photo.height / photo.width)) : 0;
   if (photo) H += phH + 50;
   H += 110;
-  c.width = W; c.height = H;
+  const SC = 0.6; c.width = Math.round(W * SC); c.height = Math.round(H * SC); ctx.scale(SC, SC);
   ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
   if (state.settings.look === 'pride') {
     const hg = ctx.createLinearGradient(0, 0, W, 190); hg.addColorStop(0, '#b0207a'); hg.addColorStop(1, '#5b3fc4'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 190);
@@ -2609,7 +2638,7 @@ document.addEventListener('click', e => {
       render(); if (!had && before === CH[id].target) toast(`${CH[id].ico} Done for this week. Lovely.`); break;
     }
     case 'ch-pick': openSheet({ kind: 'chpick' }); break;
-    case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { toast('Three at a time works best. Remove one first.'); break; } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
+    case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { const old = S2.challenges.shift(); S2.challenges.push(id); toast(`Swapped out ${CH[old].title.toLowerCase()}`); } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
     case 'bingo': {
       const mk = keyOf(today()).slice(0, 7), b = state.bingo[mk] = state.bingo[mk] || {}, i = t.dataset.i, before = bingoLines(b);
       if (b[i]) delete b[i]; else b[i] = keyOf(today());

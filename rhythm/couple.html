@@ -20,43 +20,73 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 40px}
 .opt{border:2px solid var(--border);background:var(--surface);border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;color:inherit;font-weight:700;cursor:pointer;transition:transform .15s}
 .opt span{font-size:36px}
 .opt.on{border-color:#b0207a;box-shadow:0 0 0 3px rgba(176,32,122,.15);transform:scale(1.03)}
-label{display:block;font-weight:700;margin:18px 0 6px}
+
 textarea{width:100%;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font:inherit;background:var(--surface);color:inherit;min-height:70px;resize:vertical}
 .send{margin-top:16px;width:100%;border:none;border-radius:16px;min-height:54px;font-weight:700;font-size:17px;font-family:inherit;color:#fff;background:linear-gradient(135deg,#b0207a,#7a3fd1);cursor:pointer}
 .send:disabled{opacity:.45}
+.step{font-size:15px;margin:22px 0 10px}
+.own{margin-top:10px;flex-direction:row;justify-content:center}
+.own span{font-size:24px}
+canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min-height:40px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:12px 0 0}
 .hint{color:var(--muted);font-size:13px;text-align:center;margin-top:14px}
 .sent{text-align:center;font-size:18px;font-weight:700;margin-top:14px;display:none}
 </style>
 </head>
 <body>
-<header><h1>Send a little love</h1><p>Pick something and it goes straight to her Rhythm app.</p></header>
+<header><h1>Send a little love</h1><p>Pick a picture, add your words, and send it to her on WhatsApp.</p></header>
 <main>
+  <h2 class="step">1 · Pick a picture</h2>
   <div class="grid" id="opts"></div>
-  <label for="note">Add a few words <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
-  <textarea id="note" maxlength="140" placeholder="e.g. You did great today"></textarea>
-  <button class="send" id="send" disabled>Send via WhatsApp 💞</button>
+  <label class="opt own" id="ownlbl"><span>📷</span>Use my own photo<input type="file" accept="image/*" id="own" hidden></label>
+  <h2 class="step">2 · Your words for her</h2>
+  <textarea id="note" maxlength="200" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
+  <h2 class="step">3 · Check and send</h2>
+  <canvas id="pv" aria-label="Preview of the picture"></canvas>
+  <label class="chk"><input type="checkbox" id="addlink"> Also add a link so it shows up in her Rhythm app</label>
+  <button class="send" id="send" disabled>Send picture via WhatsApp 💞</button>
   <p class="sent" id="sent">Sent with love ✨</p>
-  <p class="hint">Nothing is stored online. Your message travels inside the link itself.</p>
+  <p class="hint">Nothing is stored online. The picture is made on your phone.</p>
 </main>
 <script>
-const LOVE = { heart: ['❤️', 'Sends you a big heart'], walk: ['🚶', 'Walk together tonight?'], proud: ['🌟', 'So proud of you'], tea: ['🫖', "I'll make you tea"], craft: ['🧶', 'Craft date this weekend?'], hug: ['🤗', 'Hug incoming'] };
-let pick = null;
-const opts = document.getElementById('opts'), send = document.getElementById('send');
-for (const [id, [ico, txt]] of Object.entries(LOVE)) {
-  const b = document.createElement('button'); b.className = 'opt'; b.type = 'button';
+const LOVE = { heart: ['❤️', 'A big heart for you', ['#ff5c8a', '#b0207a']], walk: ['🚶', 'Walk together tonight?', ['#3fbf7f', '#2f6fd6']], proud: ['🌟', 'So proud of you', ['#ffb300', '#ff6a3d']], tea: ['🫖', "I'll make you tea", ['#c98a5b', '#7a3fd1']], craft: ['🧶', 'Craft date this weekend?', ['#ff8c00', '#b0207a']], hug: ['🤗', 'Hug incoming', ['#ff7ac8', '#7a3fd1']] };
+let pick = null, photo = null;
+const opts = document.getElementById('opts'), send = document.getElementById('send'), pv = document.getElementById('pv'), note = document.getElementById('note');
+const sel = el => { document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === el)); send.disabled = false; draw(); };
+for (const [id, [ico, txt, g]] of Object.entries(LOVE)) {
+  const b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.style.background = `linear-gradient(135deg,${g[0]}33,${g[1]}33)`;
   const s = document.createElement('span'); s.textContent = ico; b.append(s, document.createTextNode(txt));
-  b.onclick = () => { pick = id; document.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b)); send.disabled = false; };
+  b.onclick = () => { pick = id; sel(b); };
   opts.append(b);
+}
+document.getElementById('own').onchange = e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { photo = im; if (!pick) pick = 'heart'; sel(document.getElementById('ownlbl')); }; im.src = URL.createObjectURL(f); };
+note.oninput = () => draw();
+function wrap(ctx, t, w) { const out = []; let cur = ''; for (const word of t.split(/\s+/)) { const tt = cur ? cur + ' ' + word : word; if (ctx.measureText(tt).width > w && cur) { out.push(cur); cur = word; } else cur = tt; } if (cur) out.push(cur); return out; }
+function draw() {
+  if (!pick) return;
+  const [ico, txt, g] = LOVE[pick], W = 720, F = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif', ctx = pv.getContext('2d');
+  const words = note.value.trim(); ctx.font = `500 30px ${F}`; const lines = words ? wrap(ctx, '“' + words + '”', W - 120).slice(0, 6) : [];
+  const ph = 430, H = ph + 150 + lines.length * 42 + 110;
+  pv.width = W; pv.height = H;
+  const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, g[0]); bg.addColorStop(1, g[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  if (photo) { ctx.save(); rr(40, 40, W - 80, ph - 40, 32); ctx.clip(); const sc = Math.max((W - 80) / photo.width, (ph - 40) / photo.height), sw = (W - 80) / sc, sh = (ph - 40) / sc; ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, 40, 40, W - 80, ph - 40); ctx.restore(); }
+  else { ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 14; i++) { ctx.font = `${30 + (i * 37) % 40}px ${F}`; ctx.fillText('♥', (i * 173) % (W - 40) + 10, 60 + (i * 97) % (ph - 60)); } ctx.fillStyle = '#fff'; ctx.font = `200px ${F}`; ctx.textAlign = 'center'; ctx.fillText(ico, W / 2, ph / 2 + 90); ctx.textAlign = 'left'; }
+  ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 6, ph + 20, W / 6 + 1, 10); });
+  ctx.fillStyle = '#fff'; ctx.font = `800 50px ${F}`; ctx.fillText((photo ? ico + ' ' : '') + txt, 60, ph + 100, W - 120);
+  ctx.font = `500 30px ${F}`; lines.forEach((l, i) => ctx.fillText(l, 60, ph + 160 + i * 42));
+  ctx.font = `600 24px ${F}`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('💞 Sent with love', 60, H - 40);
 }
 send.onclick = () => {
   if (!pick) return;
-  const t = document.getElementById('note').value.trim().slice(0, 140);
-  const payload = encodeURIComponent(JSON.stringify(t ? { m: pick, t, at: Date.now() } : { m: pick, at: Date.now() }));
-  const link = new URL('rhythm.html', location.href).href + '#love=' + payload;
-  const text = `${LOVE[pick][0]} ${LOVE[pick][1]}${t ? ` — "${t}"` : ''}\nOpen in Rhythm: ${link}`;
-  const done = () => { document.getElementById('sent').style.display = 'block'; };
-  if (navigator.share) navigator.share({ text }).then(done).catch(() => {});
-  else { location.href = 'https://wa.me/?text=' + encodeURIComponent(text); done(); }
+  const t = note.value.trim().slice(0, 200);
+  let text = t || LOVE[pick][1];
+  if (document.getElementById('addlink').checked) text += '\nSave in Rhythm: ' + new URL('rhythm.html', location.href).href + '#love=' + encodeURIComponent(JSON.stringify(t ? { m: pick, t: t.slice(0, 140), at: Date.now() } : { m: pick, at: Date.now() }));
+  pv.toBlob(blob => {
+    const file = new File([blob], 'with-love.png', { type: 'image/png' }), done = () => { document.getElementById('sent').style.display = 'block'; };
+    if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text }).then(done).catch(() => {});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'with-love.png'; a.click(); done(); }
+  }, 'image/png');
 };
 </script>
 </body>
