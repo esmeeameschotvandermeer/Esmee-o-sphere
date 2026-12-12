@@ -241,4 +241,4 @@ if (new URLSearchParams(location.search).get('pause')) { history.replaceState(nu
 readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

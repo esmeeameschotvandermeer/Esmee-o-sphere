@@ -491,6 +491,56 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion: reduce){.scene .rbow{animation:none}}
 .pp-burst i:nth-child(7){background:#f5a9b8}.pp-burst i:nth-child(8){background:#5bcefa}
 [data-look=pride] .rh-bar a.on{color:#e87a00}
+
+/* ---------- Rhythm look, everywhere in Craft (same tokens, type, cards, tabs, chips and buttons as Rhythm) ---------- */
+:root{--bg:#fbf6ef;--surface:#ffffff;--surface2:#f3ece6;--text:#2a2224;--muted:#776a6d;--border:#ece2dc;--radius:20px;--shadow:0 2px 10px rgba(80,40,50,.07);--rasp:#b0207a;--calm:#7a3fd1;--rainbow-soft:linear-gradient(135deg,#e2f5fd,#fde8ee,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5)}
+:root[data-look=pride]{--bg:#fffaf6}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--bg:#17151f;--surface:#211e2b;--surface2:#2c2838;--text:#eee9f5;--muted:#a7a0b8;--border:#3a3448;--rasp:#ff7ac8;--calm:#b08cff;--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a)}}
+:root[data-theme=dark]{--bg:#17151f;--surface:#211e2b;--surface2:#2c2838;--text:#eee9f5;--muted:#a7a0b8;--border:#3a3448;--rasp:#ff7ac8;--calm:#b08cff;--rainbow-soft:linear-gradient(135deg,#3a2224,#3a2c1c,#36331c,#1d3324,#1e2740,#30203a)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
+/* header exactly like Rhythm's top bar */
+header.top{max-width:none;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;gap:8px}
+header.top .logo{display:none}
+header.top h1{font-size:28px;font-weight:700;display:flex;align-items:center;gap:8px;font-family:"Dancing Script","Segoe Script","Snell Roundhand","Brush Script MT",cursive;line-height:1}
+header.top h1 img{width:26px;height:26px;border-radius:7px}
+[data-look=pride] header.top h1{background-size:100px 100%;background-position:34px 0}
+.home-back{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:22px;padding:0}
+.levelpill{font-size:13px;padding:6px 11px}
+/* tabs as Rhythm's segmented control */
+nav.tabs{display:flex!important;gap:2px!important;background:var(--surface2)!important;border-radius:12px;padding:3px!important;margin:4px 16px 12px!important;max-width:608px;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:4;overflow:visible!important}
+@media (min-width:640px){nav.tabs{margin:4px auto 12px!important}}
+nav.tabs button{flex:1 1 0!important;background:none!important;border:none!important;border-radius:9px!important;min-height:40px!important;font-size:14px!important;font-weight:600!important;color:var(--muted)!important;padding:0 6px!important;gap:6px}
+nav.tabs button svg{display:none}
+[data-look=pride] nav.tabs button[aria-current="page"],nav.tabs button[aria-current="page"]{background:var(--surface)!important;color:var(--text)!important;box-shadow:var(--shadow);border:none!important}
+/* type and sections like Rhythm */
+.hello{text-align:center;margin:2px 4px 12px}.hello h2{font-size:18px;font-weight:700}.hello .muted{font-size:13px}
+.sec-h{margin:16px 4px 8px}.sec-h h2{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+.section{padding:14px;margin-bottom:12px}.section h3,.h3{font-size:15px;margin:0 0 10px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow)}
+[data-look=pride] .card{background:var(--surface) var(--rainbow) no-repeat top/100% 3px}
+.pcard{border-radius:20px!important;border-left:1px solid var(--border)!important;padding:12px!important}
+.pcard .thumb{border-radius:14px;box-shadow:none}
+.pcard .t{font-weight:700;font-size:15px}
+.bcard,.lessonday{border-left:1px solid var(--border)!important;border-radius:16px}
+/* buttons, chips, inputs, segmented controls like Rhythm */
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:12px;min-height:44px;font-weight:600;font-size:14px}
+.btn.small{border-radius:12px;font-size:13.5px;min-height:38px}
+.btn.primary,[data-look=pride] .btn.primary,.btn.primary:hover{background:linear-gradient(135deg,var(--rasp),var(--calm));border-color:transparent;color:#fff}
+[data-look=studio] .btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn.ghost{color:var(--rasp)}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;min-height:38px;font-size:13.5px;color:var(--text)}
+.chip[aria-pressed="true"],[data-look=pride] .chip[aria-pressed="true"]{background:var(--rainbow-soft);border-color:var(--calm);color:var(--text);font-weight:600}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--calm)}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;border-radius:9px;min-height:40px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.bar{height:8px;background:var(--surface2)}
+.bar>i,[data-look=pride] .bar>i{background:var(--rainbow,linear-gradient(90deg,var(--rasp),var(--calm)))}
+.wrapbtn{border-radius:20px;background:linear-gradient(135deg,var(--rasp),var(--calm))!important}
+.stat{border-radius:18px}
+.toast{border-radius:14px}
+.nudge{border-radius:20px}
 </style>
 </head>
 <body>
@@ -547,7 +597,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   <div class="sheet-body" id="wrappedBody"></div>
 </section>
 
-<div class="updatebar hidden" id="updateBar" role="status"><span class="grow">✨ A new version of Craftboard is ready</span><button type="button" id="updateBtn">Reload</button></div>
+<div class="updatebar hidden" id="updateBar" role="status"><span class="grow">✨ A new version of Craft is ready</span><button type="button" id="updateBtn">Reload</button></div>
 
 <datalist id="matList"></datalist>
 <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
@@ -1474,7 +1524,7 @@ function celebrate(p, before, after) {
       <p class="muted">"${esc(p.title || 'Untitled')}" is finished.</p>
       <div class="pts">🧶 Pom glows brighter tonight</div>
       <p class="small">It goes on your Made wall, and Pom may find something special on tonight's adventure.</p>
-      ${p.ongoing ? '' : `<p class="small muted" style="margin-bottom:4px">How big did it turn out? This helps Craftboard guess sizes better.</p>
+      ${p.ongoing ? '' : `<p class="small muted" style="margin-bottom:4px">How big did it turn out? This helps Craft guess sizes better.</p>
       <div class="chips" id="celSize">${SIZES.map((s) => `<button type="button" class="chip" data-actual="${s}" aria-pressed="${effSize(p) === s}">${s}</button>`).join('')}</div>`}`,
     actions: [{ label: 'Yay!', value: true, kind: 'primary' }],
     onOpen: (box) => {
@@ -1596,7 +1646,7 @@ view.addEventListener('pointercancel', endSwipe);
    ===================================================================== */
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (ui.tab === 'today' || ui.tab === 'settings') renderView(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; toast('🎉 Craftboard is installed'); renderView(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('🎉 Craft is installed'); renderView(); });
 async function doInstall() {
   if (!installPrompt) return;
   installPrompt.prompt();
@@ -1855,13 +1905,13 @@ function renderToday(v) {
     ${quickBox('quick')}
     ${lessonBanner()}
     ${checkinCard()}
-    ${installPrompt ? `<div class="card install"><div style="font-size:2rem">📲</div><div class="grow"><b>Install Craftboard</b><div class="small muted">Open it from your home screen and share Instagram posts to it.</div></div><button type="button" class="btn primary" id="installBtn">Install</button></div>` : ''}
+    ${installPrompt ? `<div class="card install"><div style="font-size:2rem">📲</div><div class="grow"><b>Install Rhythm</b><div class="small muted">Open it from your home screen and share Instagram posts to it.</div></div><button type="button" class="btn primary" id="installBtn">Install</button></div>` : ''}
     ${nd.length ? `<div class="sec-h"><h2>💬 Nudges</h2></div>${nd.map((n, i) => `<div class="card nudge"><div class="ico">${n.ico}</div><div class="grow"><div>${n.text}</div>
         <div class="acts">${n.acts.map(([a, l]) => `<button type="button" class="btn small ${a === 'open' || a === 'start' || a === 'backup' || a === 'finish' || a.startsWith('went:') ? 'primary' : ''}" data-nudge="${i}" data-na="${a}">${esc(l)}</button>`).join('')}</div></div></div>`).join('')}` : ''}
     ${pinned.length ? `<div class="sec-h"><h2>📌 Pinned</h2></div><div class="plist">${pinned.map((p) => projectCard(p)).join('')}</div>` : ''}
     <div class="sec-h"><h2>🔨 Working on</h2></div>
     ${working.length ? `<div class="plist">${working.map((p) => projectCard(p)).join('')}</div>`
-      : `<div class="card section muted small">Nothing in progress${ideas.length ? '. Swipe an idea to the right to plan it, or let Craftboard pick one below.' : '. Add an idea above to get going!'}</div>`}
+      : `<div class="card section muted small">Nothing in progress${ideas.length ? '. Swipe an idea to the right to plan it, or let Craft pick one below.' : '. Add an idea above to get going!'}</div>`}
     ${soon.length ? `<div class="sec-h"><h2>⏰ Coming up</h2></div><div class="plist">${soon.map((p) => projectCard(p)).join('')}</div>` : ''}
     ${ideas.length ? `<div class="sec-h"><h2>💡 ${plural(ideas.length, 'idea')} waiting</h2></div>
 ${surpriseCard(ideas)}` : ''}`;
@@ -1947,9 +1997,9 @@ function renderProjectBody() {
 }
 function renderList(box) {
   if (!state.projects.length) {
-    box.innerHTML = `<div class="empty card"><div class="big">🧶🎨🧩</div><h2>Welcome to Craftboard</h2>
+    box.innerHTML = `<div class="empty card"><div class="big">🧶🎨🧩</div><h2>Welcome to Craft</h2>
       <p class="muted">Tap <b>+</b> to add your first project or idea.</p>
-      <p class="muted small">Tip: once installed, you can share an Instagram post to Craftboard to save it as an idea.</p></div>`;
+      <p class="muted small">Tip: once installed, you can share an Instagram post to Craft to save it as an idea.</p></div>`;
     return;
   }
   let list = filtered();
@@ -2317,7 +2367,7 @@ function secLink(p) {
       </div>
       <details class="caption" style="margin-top:12px" ${captionOpen || captionDraft || cr ? 'open' : ''}>
         <summary>📋 Import from a caption</summary>
-        <p class="small muted">Paste the post's caption or instructions here. Craftboard picks out the materials, steps, hook or needle size and yarn weight for you.</p>
+        <p class="small muted">Paste the post's caption or instructions here. Craft picks out the materials, steps, hook or needle size and yarn weight for you.</p>
         <textarea id="fCaption" placeholder="Paste caption text…">${esc(captionDraft)}</textarea>
         <button type="button" class="btn" data-act="extract" style="margin-top:8px">✨ Find materials &amp; steps</button>
         ${cr ? `<div class="preview">
@@ -2714,10 +2764,10 @@ function renderTimeline(v) {
         <span><i style="border:2px dashed var(--muted)"></i>Estimated end</span>
         <span><i style="background:var(--bad)"></i>Today</span>
       </div>
-      <p class="small muted" style="margin:4px">Bars without a due date end where Craftboard estimates, based on the effort size and ${esc(planningHours())} crafting hours per week${ongoingLoad() ? ' (the time left after your courses)' : ''}. 🔁 bars are ongoing courses; each white tick is a lesson you went to. ⚠️ means the estimate runs past the due date.</p>`
+      <p class="small muted" style="margin:4px">Bars without a due date end where Craft estimates, based on the effort size and ${esc(planningHours())} crafting hours per week${ongoingLoad() ? ' (the time left after your courses)' : ''}. 🔁 bars are ongoing courses; each white tick is a lesson you went to. ⚠️ means the estimate runs past the due date.</p>`
     : `<div class="empty card"><div class="big">📅</div><p class="muted">Projects appear here once they have a start date.</p></div>`}
     ${unscheduled.length ? `<div class="card section" style="margin-top:14px"><h3>Not scheduled yet (${unscheduled.length})</h3>
-      <p class="small muted" style="margin-top:0">Swipe an idea to the right to plan it: Craftboard picks a start date in your next free spot.</p>
+      <p class="small muted" style="margin-top:0">Swipe an idea to the right to plan it: Craft picks a start date in your next free spot.</p>
       <div class="plist">${unscheduled.slice(0, 30).map((p) => projectCard(p)).join('')}</div></div>` : ''}`;
   $$('[data-zoom]', v).forEach((b) => (b.onclick = () => { ui.zoom = b.dataset.zoom; saveUI(); renderTimeline(v); }));
   $('#hideDone', v).onclick = () => { ui.hideDone = !ui.hideDone; saveUI(); renderTimeline(v); };
@@ -2979,7 +3029,7 @@ async function renderSettings(v) {
   const s = state.settings;
   const li = levelInfo(totalPoints());
   v.innerHTML = `
-    ${installPrompt ? `<div class="card install"><div style="font-size:2rem">📲</div><div class="grow"><b>Install Craftboard</b><div class="small muted">Get it on your home screen and in the share menu.</div></div><button type="button" class="btn primary" data-sact="install">Install</button></div>` : ''}
+    ${installPrompt ? `<div class="card install"><div style="font-size:2rem">📲</div><div class="grow"><b>Install Rhythm</b><div class="small muted">Get it on your home screen and in the share menu.</div></div><button type="button" class="btn primary" data-sact="install">Install</button></div>` : ''}
     <div class="card section">
       <h3>🎨 Colour theme</h3>${document.documentElement.dataset.look === 'pride' ? '<p class="small muted" style="margin-top:0">Craft follows Rhythm\'s rainbow look. Switch Rhythm to the soft studio look (Rhythm settings, Fine-tune) to pick your own colour here.</p>' : ''}
       <p class="small muted swatch-hint" style="margin-top:0">Pick any colour you like.</p>
@@ -3035,7 +3085,7 @@ async function renderSettings(v) {
 
     <div class="card section">
       <h3>🛟 Snapshots</h3>
-      <p class="small muted" style="margin-top:0">Craftboard saves every change straight away. Each time you close the app or switch away from it, it also keeps a snapshot, up to the last ${MAX_SNAPSHOTS}. Restore one if something went wrong.</p>
+      <p class="small muted" style="margin-top:0">Craft saves every change straight away. Each time you close the app or switch away from it, it also keeps a snapshot, up to the last ${MAX_SNAPSHOTS}. Restore one if something went wrong.</p>
       <div id="snaps" class="small muted">Loading…</div>
     </div>
 
@@ -3053,7 +3103,7 @@ async function renderSettings(v) {
     <div class="card section">
       <h3>ℹ️ About</h3>
       <div class="row" style="flex-wrap:wrap"><button type="button" class="btn" data-sact="tour">👋 Show the welcome tour</button><button type="button" class="btn" data-sact="update">🔄 Check for updates</button></div>
-      <p class="small muted" style="margin-bottom:0">Craftboard version ${esc(APP_VERSION)} · your data stays on this device.</p>
+      <p class="small muted" style="margin-bottom:0">Craft version ${esc(APP_VERSION)} · your data stays on this device.</p>
     </div>`;
   renderSnapshots();
   storageInfo();
@@ -3172,7 +3222,7 @@ async function exportBackup() {
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Craftboard backup' }); markBackup(); return; }
+    try { await navigator.share({ files: [file], title: 'Craft backup' }); markBackup(); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a');
@@ -3186,8 +3236,8 @@ $('#importInput').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   let data;
-  try { data = JSON.parse(await f.text()); } catch (err) { return toast('That file is not a Craftboard backup'); }
-  if (!data || data.app !== 'craftboard' || !data.state || !Array.isArray(data.state.projects)) return toast('That file is not a Craftboard backup');
+  try { data = JSON.parse(await f.text()); } catch (err) { return toast('That file is not a Craft backup'); }
+  if (!data || data.app !== 'craftboard' || !data.state || !Array.isArray(data.state.projects)) return toast('That file is not a Craft backup');
   if (!(await confirmBox('Import backup?', `This replaces your current data with the backup from ${fmtDateTime(Date.parse(data.exported) || Date.now())} (${plural(data.state.projects.length, 'project')}). Your current state is kept as a snapshot first.`, 'Import'))) return;
   await takeSnapshot('Before import', true);
   for (const [id, url] of Object.entries(data.photos || {})) {
@@ -3203,10 +3253,10 @@ $('#importInput').addEventListener('change', async (e) => {
    Welcome tour, updates, app badge
    ===================================================================== */
 const TOUR = [
-  ['🧶', 'Welcome to Craftboard', 'All your creative projects and ideas in one place, sorted by discipline, tags and status.'],
-  ['⚡', 'Quick add', 'Type one line, like <i>"crochet bag for mum by 20 dec L"</i>. Craftboard fills in the discipline, size, due date and tags for you.'],
+  ['🧶', 'Welcome to Craft', 'All your creative projects and ideas in one place, sorted by discipline, tags and status.'],
+  ['⚡', 'Quick add', 'Type one line, like <i>"crochet bag for mum by 20 dec L"</i>. Craft fills in the discipline, size, due date and tags for you.'],
   ['👉', 'Swipe and drag', 'Swipe a card right to move it on (plan, start, finish), or left for more options. On the board, press and hold a card to drag it.'],
-  ['📸', 'Save ideas from Instagram', 'Install Craftboard, then tap <b>Share</b> on any post and choose Craftboard. Paste the caption to pull out materials and steps.'],
+  ['📸', 'Save ideas from Instagram', 'Install Rhythm, then tap <b>Share</b> on any post and choose Craft. Paste the caption to pull out materials and steps.'],
   ['🧶', 'Pom cheers you on', 'Every craft day and every finished project makes Pom glow in Rhythm. Your Made wall fills up with photos as you go.'],
 ];
 function showTour() {
@@ -3296,7 +3346,7 @@ function handleLaunchParams() {
 })();
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((err) => console.error('Service worker registration failed', err)));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((err) => console.error('Service worker registration failed', err)));
 }
 </script>
 </body>
