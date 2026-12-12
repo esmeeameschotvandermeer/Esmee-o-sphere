@@ -152,7 +152,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 .tab{text-decoration:none;border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
 .tab.on{color:var(--rasp)}
@@ -480,6 +480,105 @@ textarea.input{min-height:72px;resize:vertical}
 .stk-i:nth-child(even) span{transform:rotate(5deg)}
 .stk-i small{font-size:10px;color:var(--muted);margin-top:6px}
 
+
+/* ---------- redesign: scene, plus ring, journey, pom tab, morning ---------- */
+.scene{position:relative;height:290px;margin:0 -16px 12px;border-radius:0 0 28px 28px;overflow:hidden;background:linear-gradient(180deg,#bfe3ff 0%,#ffe3f0 70%,#fff3e0 100%)}
+.scene.dawn{background:linear-gradient(180deg,#ffd9a8 0%,#ffc2d6 55%,#e8d7ff 100%)}
+.scene.dusk{background:linear-gradient(180deg,#5b4aa0 0%,#e7739a 55%,#ffb37a 100%)}
+.scene.night{background:linear-gradient(180deg,#141033 0%,#2e2466 55%,#5a3f95 100%)}
+.scene.cloud.day,.scene.rain.day,.scene.storm.day,.scene.fog.day{background:linear-gradient(180deg,#b7c3d3 0%,#dfe3ec 70%,#f1eee9 100%)}
+.scene .sun{position:absolute;right:36px;top:46px;width:52px;height:52px;border-radius:50%;background:#fff2b0;box-shadow:0 0 40px 18px rgba(255,236,150,.7);animation:sunpulse 6s ease-in-out infinite}
+.scene.dusk .sun{top:120px;background:#ffd27a}
+.scene.dawn .sun{top:110px;right:60px}
+.scene.cloud .sun,.scene.rain .sun,.scene.storm .sun,.scene.fog .sun{opacity:.35}
+@keyframes sunpulse{50%{box-shadow:0 0 50px 24px rgba(255,236,150,.8)}}
+.scene .moon{position:absolute;right:46px;top:44px;width:42px;height:42px;border-radius:50%;box-shadow:-10px 6px 0 0 #fff4c9}
+.scene .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
+.scene.dusk .stars i{opacity:.5}
+@keyframes twinkle{50%{opacity:.25}}
+.cloud{position:absolute;height:26px;border-radius:20px;background:rgba(255,255,255,.85);animation:drift 40s linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:34px;height:34px;left:12px;top:-16px}.cloud::after{width:26px;height:26px;left:38px;top:-11px}
+.cloud.c1{width:90px;top:70px;left:-100px}.cloud.c2{width:70px;top:110px;left:-80px;animation-duration:55s;animation-delay:-20s}.cloud.c3{width:110px;top:40px;left:-120px;animation-duration:70s;animation-delay:-40s}
+.cloud.thin{opacity:.6}
+.night .cloud{background:rgba(120,110,170,.5)}
+@keyframes drift{to{transform:translateX(560px)}}
+.fx i{position:absolute;top:-20px;width:2px;height:14px;background:rgba(255,255,255,.75);animation:rainf .9s linear infinite}
+.fx i:nth-child(n){left:calc(var(--x,0)*1%)}
+.fx i:nth-child(1){left:0%;animation-delay:0.00s}
+.fx i:nth-child(2){left:37%;animation-delay:0.13s}
+.fx i:nth-child(3){left:74%;animation-delay:0.26s}
+.fx i:nth-child(4){left:11%;animation-delay:0.39s}
+.fx i:nth-child(5){left:48%;animation-delay:0.52s}
+.fx i:nth-child(6){left:85%;animation-delay:0.65s}
+.fx i:nth-child(7){left:22%;animation-delay:0.78s}
+.fx i:nth-child(8){left:59%;animation-delay:0.01s}
+.fx i:nth-child(9){left:96%;animation-delay:0.14s}
+.fx i:nth-child(10){left:33%;animation-delay:0.27s}
+.fx i:nth-child(11){left:70%;animation-delay:0.40s}
+.fx i:nth-child(12){left:7%;animation-delay:0.53s}
+.fx i:nth-child(13){left:44%;animation-delay:0.66s}
+.fx i:nth-child(14){left:81%;animation-delay:0.79s}
+.fx i:nth-child(15){left:18%;animation-delay:0.02s}
+.fx i:nth-child(16){left:55%;animation-delay:0.15s}
+.fx i:nth-child(17){left:92%;animation-delay:0.28s}
+.fx i:nth-child(18){left:29%;animation-delay:0.41s}
+.fx i:nth-child(19){left:66%;animation-delay:0.54s}
+.fx i:nth-child(20){left:3%;animation-delay:0.67s}
+.fx i:nth-child(21){left:40%;animation-delay:0.80s}
+.fx i:nth-child(22){left:77%;animation-delay:0.03s}
+.fx i:nth-child(23){left:14%;animation-delay:0.16s}
+.fx i:nth-child(24){left:51%;animation-delay:0.29s}
+.fx i:nth-child(25){left:88%;animation-delay:0.42s}
+.fx i:nth-child(26){left:25%;animation-delay:0.55s}
+
+@keyframes rainf{to{transform:translateY(320px)}}
+.fx.snow i{width:6px;height:6px;border-radius:50%;background:#fff;animation:snowf 6s linear infinite}
+@keyframes snowf{to{transform:translate(20px,320px)}}
+.fog{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.55) 60%);animation:fogm 8s ease-in-out infinite}
+@keyframes fogm{50%{opacity:.6}}
+.scene .hill{position:absolute;border-radius:50%}
+.scene .h1{left:-60px;right:-60px;bottom:-90px;height:170px;background:#a8d8a0}
+.scene .h2{left:45%;right:-140px;bottom:-110px;height:170px;background:#8cc98a}
+.scene.night .h1{background:#2f4a3a}.scene.night .h2{background:#26402f}
+.scene.dusk .h1{background:#7fa889}.scene.dusk .h2{background:#6c967a}
+.sc-top{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:800;font-size:12.5px;color:#4a3346;z-index:2}
+.night .sc-top,.dusk .sc-top{color:#f6ecff}
+.sc-wx{border:none;background:rgba(255,255,255,.6);border-radius:999px;font-size:11.5px;font-weight:700;padding:2px 8px}
+.sc-bubble{position:absolute;left:16px;right:16px;top:40px;z-index:2;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.9);border-radius:18px 18px 18px 4px;padding:9px 10px 9px 12px;font-size:14px;font-weight:650;box-shadow:0 4px 14px rgba(0,0,0,.08);color:#2a2224}
+.sc-bubble span{flex:1}
+.night .sc-bubble{background:rgba(36,28,72,.85);color:#f3e9ff}
+.sc-pom{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);border:none;background:none;padding:0;z-index:2;line-height:0}
+.sc-yarn{position:absolute;left:6px;right:6px;bottom:0;z-index:1}
+.sc-yarn text{fill:#33402f!important}
+.night .sc-yarn text{fill:#e9f3ea!important}
+.below-scene .trio{margin-top:0;border-top:none;padding-top:0}
+.big-act{display:flex;align-items:center;gap:12px;width:100%;border:none;text-align:left;color:#fff;background:linear-gradient(135deg,var(--rasp),var(--calm));border-radius:20px;padding:13px 16px;margin:10px 0;box-shadow:0 6px 16px rgba(120,40,140,.25)}
+.big-act span{font-size:28px}.big-act b{display:block;font-size:15.5px}.big-act small{opacity:.88;font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tiles button{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:8px 10px;text-align:left;font-size:18px;box-shadow:var(--shadow)}
+.tiles b{display:block;font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles small{color:var(--muted);font-size:11.5px}
+.plus-tab b{display:grid;place-items:center;width:52px;height:52px;margin:-26px auto 0;border-radius:50%;font-size:28px;color:#7a3fd1;background:var(--surface);box-shadow:0 0 0 4px var(--surface),0 6px 16px rgba(0,0,0,.18);border:4px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),conic-gradient(#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#e40303);background-origin:border-box;background-clip:padding-box,border-box}
+.plus-root{position:fixed;inset:0;z-index:40;background:rgba(40,25,60,.5);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s}
+.plus-root.open{opacity:1}
+.plus-ring{position:absolute;left:0;right:0;bottom:calc(90px + env(safe-area-inset-bottom));height:300px}
+.plus-ring .ri{position:absolute;width:78px;height:78px;border-radius:50%;border:none;background:var(--surface);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:ripop .35s cubic-bezier(.3,1.6,.5,1) both}
+.plus-ring .ri span{font-size:26px}
+.plus-ring .ri.calm{background:linear-gradient(135deg,#7a3fd1,#2f6fd6);color:#fff}
+@keyframes ripop{from{transform:scale(0) translateY(60px);opacity:0}}
+.plus-q{position:absolute;left:0;right:0;bottom:calc(110px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:700;margin:0}
+.jr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.jr-t{margin:0;font:700 30px/1 "Dancing Script","Segoe Script","Snell Roundhand","Brush Script MT",cursive;background:linear-gradient(90deg,#d01c1c,#e87a00,#c99a00,#0a8a35,#2d55c8,#7b2d93);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jr-seg{min-width:200px}
+.pom-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pom-head h2{margin:0 0 4px;font-size:19px}
+.m-dots{display:flex;justify-content:center;gap:6px;margin-top:16px}.m-dots i{width:7px;height:7px;border-radius:4px;background:var(--border)}.m-dots i.on{width:22px;background:var(--calm)}
+.m-hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.m-hours button{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 0;font-weight:800}
+.m-hours button.on{background:linear-gradient(135deg,var(--rasp),var(--calm));color:#fff;border-color:transparent}
+.trio-row.big .trio-i{min-height:84px}.trio-row.big .trio-i span{font-size:26px}
+@media (prefers-reduced-motion: reduce){.scene *{animation:none!important}.plus-ring .ri{animation:none}}
+
 /* more visuals */
 .ylens2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
 .ylens2 .lg{width:100%;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
@@ -535,11 +634,12 @@ textarea.input{min-height:72px;resize:vertical}
 <button class="pause-fab" data-act="pause" aria-label="Craving? Take a pause"><span aria-hidden="true">🌊</span>Craving?</button>
 <nav class="tabbar" aria-label="Views">
   <div class="tabbar-inner">
-    <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">☀️</span>Today</button>
+    <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">🏡</span>Today</button>
     <a class="tab" href="craft.html"><span aria-hidden="true">🎨</span>Craft</a>
-    <button class="tab" data-act="nav" data-view="week"><span aria-hidden="true">🌿</span>Week</button>
-    <button class="tab" data-act="nav" data-view="year"><span aria-hidden="true">🗓️</span>Year</button>
     <button class="tab" data-act="nav" data-view="move"><span aria-hidden="true">🏃</span>Move</button>
+    <button class="tab plus-tab" data-act="plus" aria-label="Log something"><b>＋</b></button>
+    <button class="tab" data-act="nav" data-view="week" data-group="journey"><span aria-hidden="true">🗺️</span>Journey</button>
+    <button class="tab" data-act="nav" data-view="pom"><span aria-hidden="true">🏝️</span>Pom</button>
   </div>
 </nav>
 <div id="sheet-root"></div>
@@ -856,7 +956,7 @@ function normalize(raw) {
   S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
-  S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10 } : null;
+  S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
   S.share.reply = !(s.share && s.share.reply === false);
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
   S.introSeen = s.introSeen === true;
@@ -909,6 +1009,7 @@ function normalize(raw) {
       stories: (Array.isArray(c.stories) ? c.stories : []).filter(x => x && isKey(x.k) && typeof x.text === 'string').map(x => ({ k: x.k, theme: str(x.theme, 10), item: POM_ITEM[x.item] ? x.item : null, text: str(x.text, 300), seen: !!x.seen })).slice(-60) }; }
   out.wx = {}; if (raw.wx && typeof raw.wx === 'object') for (const [k, w] of Object.entries(raw.wx)) if (isKey(k) && w && Number.isFinite(+w.c)) out.wx[k] = { c: +w.c | 0, t: Math.round(+w.t || 0), s: Math.max(0, +w.s || 0), p: Math.max(0, +w.p || 0) };
   out.wxAt = Number(raw.wxAt) || 0;
+  if (isKey(raw.ritual)) out.ritual = raw.ritual;
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
@@ -948,13 +1049,14 @@ function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra
 /* ---------- Rendering: Today ---------- */
 function render() {
   applyTheme();
-  document.querySelectorAll('.tab[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
+  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ['week', 'month', 'year'].includes(ui.view) : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
-  { const fab = $('.pause-fab'); if (fab) fab.hidden = ui.view === 'day' && keyOf(ui.date) === keyOf(today()); }
+    (ui.view === 'day' ? renderDay() : ui.view === 'week' ? jrSeg() + renderWeek() : ui.view === 'month' ? jrSeg() + renderMonth() : ui.view === 'year' ? jrSeg() + renderYear() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
+  { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
+  if (ui.view === 'pom') drawPomMap();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
   if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
@@ -970,7 +1072,6 @@ function renderDay() {
   if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
-  if (isToday) h += wrappedCard() + finishedCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
   if (isToday) return h + todayBody(k, d);
   if (isToday) h += craftHero();
@@ -1312,7 +1413,7 @@ function renderSettings() {
   <section class="card"><h2>🧶 Companion</h2><label class="toggle"><input type="checkbox" data-setting="companion" ${S.companion ? 'checked' : ''}><span>Show my yarn sprite<small>A little friend who gathers glow from what you log and goes on adventures. Never sad, no streaks.</small></span></label>
     ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>` : ''}</section>
   <section class="card"><h2>🌦️ Weather link</h2>${S.weather ? `<p>Linked to <b>${esc(S.weather.name)}</b>${S.weather.country ? ' (' + esc(S.weather.country) + ')' : ''}. Sunny and grey days show up in your pattern web.</p><button class="btn sm" data-act="wx-unlink">Unlink</button>`
-    : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><div class="btn-row"><input class="input" id="wx-town" placeholder="Your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn primary sm" data-act="wx-link">Link</button></div>`}</section>
+    : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><button class="btn primary sm" data-act="wx-geo" style="margin-bottom:8px">📍 Use my location</button><div class="btn-row"><input class="input" id="wx-town" placeholder="…or type your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn sm" data-act="wx-link">Link</button></div>`}</section>
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your husband gets a tiny page where he picks a picture (or his own photo), writes a few words and sends it to you as an image on WhatsApp. If he ticks the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send him the reply page now</button></section>
@@ -1341,6 +1442,7 @@ function renderSheet() {
   else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
+  else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
   else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
   else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
@@ -2054,7 +2156,7 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
-  let h = loveCard() + nowCard(k, d) + quickRow(k, d) + yarnCard(k, d);
+  let h = loveCard() + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
   { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
     h += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), !dd.craftDone); }
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
@@ -2163,6 +2265,97 @@ function pomPop(add, g, say, head) {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {}
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ---------- Redesign step 1: Pom's living scene, the ＋ ring, Journey, Pom tab, morning ritual ---------- */
+function skyPhase() { const h = new Date().getHours(); return h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; }
+function wxKind(c) { return c == null ? null : c <= 1 ? 'clear' : c <= 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || (c >= 85 && c <= 86) ? 'snow' : 'storm'; }
+function sceneCard(k, d) {
+  const n = nextThing(d), { g } = dayGlow(k), ph = skyPhase(), w = state.wx && state.wx[k], wk = w ? wxKind(w.c) : null;
+  const hr = new Date().getHours(), mood = g >= GLOW_FULL ? 'joy' : ph === 'night' && (hr >= 23 || hr < 6) ? 'sleep' : g >= GLOW_ADV ? 'joy' : '';
+  const ev = yarnEvents(k, d), hasYarn = ev.cis.length + ev.marks.length >= 1;
+  if (hasYarn && window.d3) viz.yarn = { k, noPom: true };
+  const L = pomOn() ? pomLevel() : null;
+  const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
+  const fx = wk === 'rain' || wk === 'storm' ? `<div class="fx rain">${'<i></i>'.repeat(26)}</div>` : wk === 'snow' ? `<div class="fx snow">${'<i></i>'.repeat(22)}</div>` : '';
+  const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
+  const stars = ph === 'night' || ph === 'dusk' ? `<div class="stars">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 53) % 98}%;top:${(i * 37) % 55 + 3}%;animation-delay:${(i % 5) * .6}s"></i>`).join('')}</div>` : '';
+  return `<section class="scene ${ph} ${wk || ''}">
+    ${stars}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
+    <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><span>${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></div>
+    <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
+    <div class="hill h1"></div><div class="hill h2"></div>
+    ${pomOn() ? `<button class="sc-pom" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}
+    ${hasYarn && window.d3 ? '<div class="yarn sc-yarn" id="yarn"></div>' : ''}
+  </section>`;
+}
+function bigAction(k, d) {
+  const e = cbDay(k), crafted = !!(e && (e.projects || []).length), cur = currentProject();
+  if (cb && cur && !crafted) return `<button class="big-act" data-act="fold-open" data-fold="craft"><span>🎨</span><div><b>Craft a little on ${esc(cur.p.title || 'your project')}?</b><small>Even 15 minutes counts double for Pom</small></div></button>`;
+  const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean).find(i => !i.done && i.act);
+  if (it) return `<button class="big-act" data-act="${it.act}"${it.id ? ` data-id="${it.id}"` : ''}${it.fold ? ` data-fold="${it.fold}"` : ''}><span>${it.ico}</span><div><b>${esc(it.l)}</b><small>One more bead towards a golden thread</small></div></button>`;
+  return '';
+}
+function miniTiles(k, d) {
+  const meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length, mv = d.moves || [];
+  return `<div class="tiles"><button data-act="fold-open" data-fold="meals">🍽️<b>${eaten} of ${meals.length}</b><small>meals</small></button><button data-act="fold-open" data-fold="move">🏃<b>${mv.length ? esc(mv[0].label) : '–'}</b><small>${mv.length && mv[0].mins ? mv[0].mins + ' min' : 'movement'}</small></button><button data-act="fold-open" data-fold="sleep">😴<b>${d.sleep ? fmtH(d.sleep.h) : '–'}</b><small>${d.sleep && d.sleep.r ? RESTED[d.sleep.r].toLowerCase() : 'sleep'}</small></button></div>`;
+}
+function plusRing() {
+  const cur = cb ? currentProject() : null;
+  const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"']];
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(128 * Math.cos(ang))}px - 39px);top:${Math.round(150 + 128 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p></div>`;
+}
+function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
+function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
+function jrSeg() {
+  const v = ui.view;
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="seg jr-seg" role="group">${[['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(([id, l]) => `<button class="${v === id ? 'on' : ''}" data-act="nav" data-view="${id}">${l}</button>`).join('')}</div></div>`;
+}
+function renderMonth() {
+  ui.mk = ui.mk || keyOf(today()).slice(0, 7);
+  const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
+  const prevSheet = sheet; sheet = { kind: 'wrapped', mk: ui.mk }; let body = '';
+  try { body = wrappedSheet()[1]; } catch (_) { body = '<p class="muted">Nothing to show for this month yet.</p>'; } sheet = prevSheet;
+  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div><section class="card">${body}</section>${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
+}
+function renderPomTab() {
+  if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
+  const C = state.companion, unseen = C.stories.some(s => !s.seen);
+  const body = pomNookSheet()[1];
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}</div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}`;
+}
+// Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
+function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
+function openMorning() {
+  const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
+  if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
+  if (!d.sleep) steps.push('sleep');
+  steps.push('trio');
+  state.ritual = tk; save();
+  openSheet({ kind: 'morning', steps, i: 0 });
+}
+function morningSheet() {
+  const st = sheet.steps[sheet.i], last = sheet.i === sheet.steps.length - 1, dots = `<div class="m-dots">${sheet.steps.map((_, j) => `<i class="${j === sheet.i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const next = `<span class="spacer"></span><button class="btn primary" data-act="m-next">${last ? 'Let\'s go ✨' : 'Next'}</button>`;
+  if (st === 'story') {
+    const C = state.companion, ss = C.stories.filter(s => !s.seen), s = ss[ss.length - 1], it = s.item && POM_ITEM[s.item];
+    const text = s.text.replace(/\{n\}/g, pomName()).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
+    return [`🌅 Good morning`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div><p class="pom-tale">${esc(text)}</p>${ss.length > 1 ? `<p class="hint">…and ${plural(ss.length - 1, 'more adventure')} in ${esc(pomName())}'s world.</p>` : ''}</div>${dots}`, next];
+  }
+  if (st === 'sleep') {
+    const hs = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+    return ['😴 How did you sleep?', `<div class="m-hours">${hs.map(h => `<button class="${ui.sleepH === h ? 'on' : ''}" data-act="m-h" data-h="${h}">${fmtH(h)}</button>`).join('')}</div>
+      <p class="lead" style="margin-top:12px">How rested do you feel?</p><div class="rested">${[1, 2, 3, 4, 5].map(r => `<button class="face" data-act="m-sleep" data-r="${r}"><span aria-hidden="true">${FACES[r]}</span><small>${RESTED[r]}</small></button>`).join('')}</div>${dots}`, `<button class="btn" data-act="m-next">Skip</button>`];
+  }
+  const k = keyOf(today()), it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean);
+  return ['🧵 Today\'s trio', `<p class="lead">Three small things for today. Do all three and you spin a golden thread, which means a rare find tonight. Missing them costs nothing.</p><div class="trio-row big">${it.map(i => `<div class="trio-i ${i.done ? 'on' : ''}"><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></div>`).join('')}</div>${dots}`, next];
+}
+function linkWeatherHere() {
+  if (!navigator.geolocation) { toast('Location isn\'t available on this device'); return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    state.settings.weather = { name: 'My location', country: '', lat: Math.round(pos.coords.latitude * 10) / 10, lon: Math.round(pos.coords.longitude * 10) / 10, here: true };
+    state.wxAt = 0; save(); await fetchWeather(true); render(); toast('Weather follows your location');
+  }, () => toast('No location permission. You can type your town in Settings instead.'), { maximumAge: 6 * 36e5, timeout: 15000 });
 }
 
 /* ---------- d3 visuals: living mood map and year garden ---------- */
@@ -2275,7 +2468,7 @@ function yarnCard(k, d) {
   viz.yarn = { k };
   return `<section class="card"><h2>🧶 ${pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn'}</h2><div class="yarn" id="yarn"></div></section>`;
 }
-function drawYarn({ k }) {
+function drawYarn({ k, noPom }) {
   const el = document.getElementById('yarn'); if (!el) return;
   const d = state.days[k] || {}, ev = yarnEvents(k, d);
   const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
@@ -2302,7 +2495,7 @@ function drawYarn({ k }) {
   const kg = svg.selectAll('g.yk').data(ev.marks).join('g').attr('transform', m => `translate(${x(m.m)},${yAt(x(m.m))})`);
   kg.append('path').attr('d', 'M-4 0c0-7 8-7 8 0s-8 7-8 0').attr('fill', 'none').attr('style', 'stroke:var(--text);opacity:.55').attr('stroke-width', 2);
   kg.append('text').attr('y', 24).attr('text-anchor', 'middle').attr('font-size', 13).text(m => m.ico).append('title').text(m => m.l);
-  if (pomOn()) svg.append('g').attr('transform', `translate(${x(hi) - 6},${yAt(x(hi)) - 26})`).html(pomSvg(36, 'joy').replace('class="pom-svg ', 'class="'));
+  if (pomOn() && !viz.yarn.noPom) svg.append('g').attr('transform', `translate(${x(hi) - 6},${yAt(x(hi)) - 26})`).html(pomSvg(36, 'joy').replace('class="pom-svg ', 'class="'));
   else if (ev.crafted) { const g = svg.append('g').attr('transform', `translate(${x(hi) + 8},${yAt(x(hi))})`); g.append('circle').attr('r', 9).attr('fill', '#b0207a'); ['#ffed00', '#00a83a', '#3a6bff'].forEach((c, i) => g.append('path').attr('d', `M-8 ${-4 + i * 4}q8 -4 16 0`).attr('stroke', c).attr('stroke-width', 1.6).attr('fill', 'none')); g.append('title').text('You crafted today'); }
   svg.selectAll('text.yt').data(d3.range(Math.ceil(lo / 180) * 180, hi + 1, 180)).join('text').attr('x', m => x(m)).attr('y', H - 2).attr('text-anchor', 'middle').text(m => `${Math.floor(m / 60) % 24}:00`).attr('style', 'font-size:9px;fill:var(--muted)');
   if (animate) { mg.attr('opacity', 0).transition().delay(c => 300 + (x(c.m) / W) * 1300).attr('opacity', 1); kg.attr('opacity', 0).transition().delay(m => 300 + (x(m.m) / W) * 1300).attr('opacity', 1); }
@@ -2501,6 +2694,7 @@ async function linkWeather(name) {
 }
 async function fetchWeather(force) {
   const W = state.settings.weather; if (!W || !navigator.onLine) return;
+  if (W.here && navigator.geolocation && (force || !state.wxAt || Date.now() - state.wxAt >= 6 * 36e5)) navigator.geolocation.getCurrentPosition(pos => { W.lat = Math.round(pos.coords.latitude * 10) / 10; W.lon = Math.round(pos.coords.longitude * 10) / 10; save(); }, () => {}, { maximumAge: 6 * 36e5, timeout: 10000 });
   if (!force && state.wxAt && Date.now() - state.wxAt < 6 * 36e5) return;
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${W.lat}&longitude=${W.lon}&daily=weather_code,temperature_2m_max,sunshine_duration,precipitation_sum&past_days=92&forecast_days=1&timezone=auto`);
@@ -2845,9 +3039,11 @@ function toast(msg, action) {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, S = state.settings;
+  if (act !== 'plus' && e.target.closest('#plus-root')) { closePlus(); if (act !== 'plus-close' && ui.view !== 'day' && ['fold-open'].includes(act)) { ui.view = 'day'; ui.date = today(); } }
+  if (act === 'fold-open' && ui.view !== 'day') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
   switch (act) {
-    case 'nav': ui.view = t.dataset.view; ui.delArmed = false; render(); window.scrollTo(0, 0); break;
+    case 'nav': ui.view = t.dataset.group === 'journey' ? (ui.jr || 'week') : t.dataset.view; if (['week', 'month', 'year'].includes(ui.view)) ui.jr = ui.view; ui.delArmed = false; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); ui.editSleep = null; render(); break;
     case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); ui.editSleep = null; render(); break;
     case 'day-today': ui.date = today(); render(); break;
@@ -2929,6 +3125,14 @@ document.addEventListener('click', e => {
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
     case 'pom-story': openSheet({ kind: 'pom-story' }); break;
+    case 'plus': openPlus(); break;
+    case 'plus-close': closePlus(); break;
+    case 'go-craft': location.href = 'craft.html'; break;
+    case 'wx-geo': linkWeatherHere(); break;
+    case 'mo': { const [yy, mm] = (ui.mk || keyOf(today()).slice(0, 7)).split('-').map(Number), dt = new Date(yy, mm - 1 + Number(t.dataset.d), 1); ui.mk = keyOf(dt).slice(0, 7); render(); break; }
+    case 'm-next': if (sheet.i < sheet.steps.length - 1) { if (sheet.steps[sheet.i] === 'story') { state.companion.stories.forEach(x => { x.seen = true; }); save(); } sheet.i++; renderSheet(); } else { if (sheet.steps.includes('story')) { state.companion.stories.forEach(x => { x.seen = true; }); save(); } closeSheet(); render(); } break;
+    case 'm-h': ui.sleepH = Number(t.dataset.h); renderSheet(); break;
+    case 'm-sleep': { dayOf(keyOf(today()), true).sleep = { h: ui.sleepH, r: Number(t.dataset.r) }; save(); render(); if (sheet.i < sheet.steps.length - 1) { sheet.i++; renderSheet(); } else { closeSheet(); render(); } break; }
     case 'craft-done': dayOf(keyOf(today()), true).craftDone = true; save(); render(); break;
     case 'craft-edit': { const d0 = state.days[keyOf(today())]; if (d0) { delete d0.craftDone; cleanDay(keyOf(today())); } save(); render(); break; }
     case 'fold-open': ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
@@ -2938,7 +3142,7 @@ document.addEventListener('click', e => {
     case 'couple-send': { const text = `Here's a little page to send me a heart or a walk invite back 💞 ${coupleUrl()}`; if (navigator.share) navigator.share({ text }).catch(() => {}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(text); break; }
     case 'pom-nook': openSheet({ kind: 'pom-nook' }); break;
     case 'pom-seen': { const st = state.companion.stories.find(x => !x.seen && x.k === t.dataset.k); if (st) st.seen = true; save(); if (state.companion.stories.some(x => !x.seen)) renderSheet(); else { closeSheet(); render(); } break; }
-    case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); sheet.keepScroll = true; renderSheet(); break; }
+    case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
     case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); break; }
@@ -3045,7 +3249,8 @@ readLoveHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; }, true);
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
-{ const hv = location.hash.slice(1); if (['day', 'week', 'year', 'move', 'settings'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
+setTimeout(() => { if (!sheet && morningDue() && ui.view === 'day') openMorning(); }, 900);
+{ const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (hv === 'journey') { ui.view = 'week'; history.replaceState(null, '', location.pathname); } else if (['day', 'week', 'month', 'year', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });

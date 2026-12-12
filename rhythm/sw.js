@@ -4,7 +4,7 @@
 // cache version; the cache is only a fallback when offline. All user data
 // lives in localStorage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v18';
+const CACHE_NAME = 'rhythm-shell-v19';
 const SHELL_ASSETS = ['./rhythm.html', './craft.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './d3.min.js', './couple.html'];
 
 self.addEventListener('install', (event) => {
