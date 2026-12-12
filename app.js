@@ -24,13 +24,13 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const SOURCES = {
   craftboard: {
     name: "Craftboard",
-    url: "craftboard/craftboard.html",
+    url: "rhythm/craft.html",
     rules: [["cb.checkin", "Checked in today"], ["cb.worked", "Worked on a project"]],
     shortcuts: [["Check in", "?checkin=1"], ["Quick add", "?quick=1"], ["New idea", "?new=idea"]],
   },
   calorie: {
     name: "Calorie tracker",
-    url: "calorie-tracker/calorie-tracker.html",
+    url: "rhythm/rhythm.html",
     rules: [["cal.logged", "Logged any food"], ["cal.meals", "Breakfast, lunch and dinner logged"], ["cal.goal", "Meals logged and within calorie goal"]],
     shortcuts: [["Log food", ""]],
   },
@@ -152,6 +152,9 @@ function normalize(s) {
       app.source = /craft/i.test(app.name) ? "craftboard" : /calor/i.test(app.name) ? "calorie" : "";
     }
     if (!SOURCES[app.source]) app.source = "";
+    // The old Craftboard and Calorie tracker apps now live inside Rhythm.
+    if (app.url === "craftboard/craftboard.html") app.url = "rhythm/craft.html";
+    if (app.url === "calorie-tracker/calorie-tracker.html") app.url = "rhythm/rhythm.html";
     if (!app.url && app.source) app.url = SOURCES[app.source].url;
     app.actions = (Array.isArray(a.actions) ? a.actions : []).map(x => ({
       id: x.id || uid(), text: String(x.text || ""),

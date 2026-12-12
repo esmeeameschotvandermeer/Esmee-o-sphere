@@ -562,8 +562,8 @@ textarea.input{min-height:72px;resize:vertical}
 .plus-root{position:fixed;inset:0;z-index:40;background:rgba(40,25,60,.5);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s}
 .plus-root.open{opacity:1}
 .plus-ring{position:absolute;left:0;right:0;bottom:calc(90px + env(safe-area-inset-bottom));height:300px}
-.plus-ring .ri{position:absolute;width:78px;height:78px;border-radius:50%;border:none;background:var(--surface);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:ripop .35s cubic-bezier(.3,1.6,.5,1) both}
-.plus-ring .ri span{font-size:26px}
+.plus-ring .ri{position:absolute;width:70px;height:70px;border-radius:50%;border:none;background:var(--surface);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:ripop .35s cubic-bezier(.3,1.6,.5,1) both}
+.plus-ring .ri span{font-size:24px}
 .plus-ring .ri.calm{background:linear-gradient(135deg,#7a3fd1,#2f6fd6);color:#fff}
 @keyframes ripop{from{transform:scale(0) translateY(60px);opacity:0}}
 .plus-q{position:absolute;left:0;right:0;bottom:calc(110px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-weight:700;margin:0}
@@ -2341,8 +2341,8 @@ function miniTiles(k, d) {
 }
 function plusRing() {
   const cur = cb ? currentProject() : null;
-  const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"']];
-  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(128 * Math.cos(ang))}px - 39px);top:${Math.round(150 + 128 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p></div>`;
+  const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"'], ['share', '💬', 'Share']];
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p></div>`;
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }

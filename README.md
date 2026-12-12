@@ -21,8 +21,7 @@ Weekly summary, streaks, an 18-week heatmap, completion per week, best weekdays,
 
 Each app lives in its own folder and can be installed on its own:
 
-- `craftboard/`: Craftboard (from `bameschot/esmee-agent-workspace`)
-- `calorie-tracker/`: Calorie tracker (from `bameschot/momo-agent-workspaces`)
+- `rhythm/`: Rhythm, the eating, craft and movement companion. It replaced the old Craftboard and Calorie tracker apps and reads their data.
 - `klimaat-de-bilt/`: Klimaat De Bilt (from `bameschot/esmee-agent-workspace`)
 - `paint-98/`: Paint 98 (from `bameschot/esmee-agent-workspace`)
 
