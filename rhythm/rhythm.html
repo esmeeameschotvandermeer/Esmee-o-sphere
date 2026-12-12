@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Rhythm</title>
 <meta name="description" content="A calm eating companion: eat regularly, notice hunger and feelings, ride out urges, and reset kindly. All data stays on your device.">
-<meta name="theme-color" content="#4f7a68">
+<meta name="theme-color" content="#fbf6ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16201b" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,24 +16,27 @@
 <link rel="manifest" href="manifest.json">
 <style>
 :root{
-  --bg:#f6f4ef; --surface:#ffffff; --surface-2:#eeebe3; --text:#22261f; --muted:#6a6f66; --border:#e0dcd2;
-  --accent:#4f7a68; --accent-strong:#3d6555; --accent-soft:#e1ece6; --accent-ink:#ffffff;
-  --calm:#6f63b8; --calm-soft:#ebe8f7; --warm:#b5762f; --warm-soft:#f8ecdc;
-  --shadow:0 1px 2px rgba(20,24,18,.05),0 4px 14px rgba(20,24,18,.05); --radius:16px;
+  --bg:#fbf6ef; --surface:#ffffff; --surface-2:#f3ece6; --text:#2a2224; --muted:#776a6d; --border:#ece2dc;
+  --accent:#6f8f7a; --accent-strong:#557562; --accent-soft:#e6efe8; --accent-ink:#ffffff;
+  --rasp:#b8466e; --rasp-strong:#9c3a5d; --rasp-soft:#fbe7ee;
+  --calm:#8a6fc2; --calm-soft:#efe9f8; --warm:#c47a3c; --warm-soft:#fcefe2;
+  --shadow:0 2px 10px rgba(80,40,50,.07); --radius:20px;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#121412; --surface:#1b1e1b; --surface-2:#252924; --text:#e8ebe6; --muted:#9ba298; --border:#2e332d;
-    --accent:#7fb39c; --accent-strong:#9fd0b8; --accent-soft:#1f3229; --accent-ink:#0c1a13;
-    --calm:#a99ef0; --calm-soft:#26233a; --warm:#e0a560; --warm-soft:#33271a; --shadow:0 1px 2px rgba(0,0,0,.3);
+    --bg:#16201b; --surface:#1f2c25; --surface-2:#2a3a31; --text:#ece6d6; --muted:#9ba89f; --border:#2f4037;
+    --accent:#8fbf9a; --accent-strong:#a9d3b2; --accent-soft:#243a2d; --accent-ink:#10201a;
+    --rasp:#e6c98a; --rasp-strong:#f0d9a6; --rasp-soft:#3a3322;
+    --calm:#a99ef0; --calm-soft:#29283f; --warm:#e0a560; --warm-soft:#3a2d1c; --shadow:none;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#121412; --surface:#1b1e1b; --surface-2:#252924; --text:#e8ebe6; --muted:#9ba298; --border:#2e332d;
-  --accent:#7fb39c; --accent-strong:#9fd0b8; --accent-soft:#1f3229; --accent-ink:#0c1a13;
-  --calm:#a99ef0; --calm-soft:#26233a; --warm:#e0a560; --warm-soft:#33271a; --shadow:0 1px 2px rgba(0,0,0,.3);
+  --bg:#16201b; --surface:#1f2c25; --surface-2:#2a3a31; --text:#ece6d6; --muted:#9ba89f; --border:#2f4037;
+  --accent:#8fbf9a; --accent-strong:#a9d3b2; --accent-soft:#243a2d; --accent-ink:#10201a;
+  --rasp:#e6c98a; --rasp-strong:#f0d9a6; --rasp-soft:#3a3322;
+  --calm:#a99ef0; --calm-soft:#29283f; --warm:#e0a560; --warm-soft:#3a2d1c; --shadow:none;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -44,7 +48,7 @@ button{cursor:pointer}
 .muted{color:var(--muted)}
 .topbar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
 .topbar-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:40px}
-.topbar h1{font-size:17px;margin:0;font-weight:700;flex:1;display:flex;align-items:center;gap:8px}
+.topbar h1{font-size:28px;margin:0;font-weight:700;flex:1;display:flex;align-items:center;gap:8px;font-family:"Dancing Script","Segoe Script","Snell Roundhand","Brush Script MT",cursive;color:var(--rasp);line-height:1}
 .topbar h1 img{width:26px;height:26px;border-radius:7px}
 .home{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:22px}
 .home:hover{background:var(--surface-2)}
@@ -58,8 +62,10 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
 .btn{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;font-size:14px}
 .btn:hover{background:var(--surface-2)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.primary:hover{background:var(--accent-strong)}
+.btn.primary{background:var(--rasp);border-color:var(--rasp);color:#fff}
+.btn.primary:hover{background:var(--rasp-strong)}
+:root[data-theme=dark] .btn.primary{color:#16201b}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .btn.primary{color:#16201b}}
 .btn.calm{background:var(--calm);border-color:var(--calm);color:#fff}
 .btn.soft{background:var(--warm-soft);border-color:transparent}
 .btn.sm{min-height:38px;padding:6px 12px;font-size:13.5px}
@@ -147,7 +153,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 .tabbar-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tab{text-decoration:none;border:none;background:none;padding:8px 0;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .tab span{font-size:19px;line-height:1.1;filter:grayscale(1);opacity:.7}
-.tab.on{color:var(--accent-strong)}
+.tab.on{color:var(--rasp)}
 .tab.on span{filter:none;opacity:1}
 
 /* sheet */
@@ -286,6 +292,21 @@ textarea.input{min-height:72px;resize:vertical}
 .ylegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .craft-row{display:flex;flex-wrap:wrap;gap:6px}
 .craft-row span{background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:13.5px}
+.hero{padding:0;overflow:hidden;background:linear-gradient(135deg,var(--rasp-soft),var(--warm-soft));border:none}
+.hero .ph{height:150px;background:linear-gradient(135deg,#d9577f,#e7a36b);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:12px 14px;color:#fff;font-weight:800;font-size:17px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.hero .hb{padding:12px 14px 14px}
+.hero .row{display:flex;align-items:center;gap:10px}
+.hero .row>div{flex:1;min-width:0}
+.hero small{display:block;color:var(--muted);font-size:12.5px}
+.hero .pbar{height:8px;border-radius:5px;background:rgba(184,70,110,.15);overflow:hidden;margin-top:10px}
+.hero .pbar i{display:block;height:100%;background:var(--rasp)}
+.hero .done{background:var(--accent);border-color:var(--accent)}
+.idea-card a{color:var(--rasp);font-weight:700;text-decoration:none}
+.diary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dph{position:relative;aspect-ratio:1;border:none;padding:0;border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.dph img{width:100%;height:100%;object-fit:cover;display:block}
+.dph span{position:absolute;left:6px;bottom:5px;background:rgba(0,0,0,.5);color:#fff;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px}
+.dph.missing{display:none}
 .danger-btn{color:#a3462f;border-color:#e3c3b8}
 
 .toast{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -310,10 +331,10 @@ textarea.input{min-height:72px;resize:vertical}
 <nav class="tabbar" aria-label="Views">
   <div class="tabbar-inner">
     <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">☀️</span>Today</button>
+    <a class="tab" href="craft.html"><span aria-hidden="true">🎨</span>Craft</a>
     <button class="tab" data-act="nav" data-view="week"><span aria-hidden="true">🌿</span>Week</button>
     <button class="tab" data-act="nav" data-view="year"><span aria-hidden="true">🗓️</span>Year</button>
     <button class="tab" data-act="nav" data-view="move"><span aria-hidden="true">🏃</span>Move</button>
-    <a class="tab" href="craft.html"><span aria-hidden="true">🎨</span>Craft</a>
   </div>
 </nav>
 <div id="sheet-root"></div>
@@ -402,7 +423,8 @@ const CH = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
 const BINGO = ['Walk in the rain', 'Try a new sport or class', 'A walk with your husband', 'Stairs only for a whole week', 'Dance to three songs',
   'Walk a route you\'ve never taken', 'Sport 3 times in one week', 'A walk without your phone', 'Morning walk before work', 'Walk in the woods, dunes or a park',
   'Watch the sunset on a walk', 'Shopping on foot or by bike', '10-minute yoga or stretch video', 'Go for a swim', '10,000 steps in one day',
-  'Craft something outside', 'Two walks in one weekend', 'Invite a friend for a walk', 'Stretch after every workout for a week', 'A walk on your lunch break'];
+  'Two walks in one weekend', 'Invite a friend for a walk', 'Stretch after every workout for a week', 'A walk on your lunch break'];
+const BINGO_CRAFT = ['Finish a small project', 'Try a new craft technique', 'Craft for 30 minutes on a weekday', 'Make something for someone else', 'Start an idea from your list', 'Craft with a friend or your husband nearby'];
 const SPORTS = ['Gym', 'Running', 'Swimming', 'Yoga', 'Cycling', 'Class', 'Tennis', 'Dance', 'Other sport'];
 
 /* ---------- Helpers ---------- */
@@ -442,7 +464,7 @@ function defaultState() {
 }
 const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && /^[a-z_]{2,30}$/.test(x)))].slice(0, 8);
 const normTags = a => [...new Set((Array.isArray(a) ? a : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 12);
-const normIds = (a, ids) => [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))];
+const normIds = (a, ids) => (ids ? [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))] : []);
 function normItems(a) {
   return (Array.isArray(a) ? a : []).slice(0, 40).map(x => ({ name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null })).filter(x => x.name);
 }
@@ -457,7 +479,7 @@ function normPause(p) {
   if (!p || typeof p !== 'object') return null;
   return { id: str(p.id, 40) || uid(), at: isHM(p.at) ? p.at : null, moods: normMoods(p.moods), before: str(p.before, 500),
     hungry: ['yes', 'no', 'unsure'].includes(p.hungry) ? p.hungry : null, u1: clampInt(p.u1, 1, 10), u2: clampInt(p.u2, 1, 10),
-    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80) };
+    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat', 'craft'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80) };
 }
 function normCheckin(c) {
   if (!c || typeof c !== 'object') return null;
@@ -518,6 +540,7 @@ function normalize(raw) {
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
     const wind = normIds(dd.wind, WIND.map((_, i) => i)); if (wind.length) o.wind = wind;
     if (isHM(dd.shared)) o.shared = dd.shared;
+    const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
@@ -536,6 +559,7 @@ function normalize(raw) {
     if (Object.keys(done).length) out.bingo[m] = done;
   }
   out.weights = (Array.isArray(raw.weights) ? raw.weights : []).filter(w => w && isKey(w.d) && Number.isFinite(Number(w.kg)) && w.kg > 20 && w.kg < 400).map(w => ({ d: w.d, kg: Math.round(Number(w.kg) * 10) / 10 })).slice(-2000);
+  out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
   return out;
@@ -568,12 +592,13 @@ const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + (i.kcal || 0), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'checkins', 'moves', 'ch']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'checkins', 'moves', 'ch', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 
 /* ---------- Rendering: Today ---------- */
 function render() {
   applyTheme();
   document.querySelectorAll('.tab[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
+  setTimeout(hydrateCbPhotos, 0);
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
     (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
 }
@@ -583,17 +608,21 @@ function renderDay() {
   const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
   const d = state.days[k] || {};
   let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
-    <div class="period-label"><strong>${isToday ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}</small></div>
+    <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}</small></div>
     <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
   if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
+  if (isToday) h += wrappedCard() + finishedCard();
+  if (isToday) h += craftHero();
+  if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
   h += sleepCard(k, d, isToday);
   if (isToday) h += nudgeCard(d);
   h += rhythmCard(d, isToday);
   h += moodCard(d);
   h += moveTodayCard(k, d, isToday);
-  h += craftCard(k);
+  if (!isToday) h += craftCard(k);
+  if (isToday) h += ideaCard();
   h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
   h += momentsCard(d);
   h += shareCard(d, isToday);
@@ -676,6 +705,7 @@ function momentsCard(d) {
     if (p.choice === 'enjoy') bits.push('chose to enjoy it slowly');
     else if (p.choice === 'other') bits.push(p.alt ? `chose: ${p.alt}` : 'chose something else');
     else if (p.choice === 'eat') bits.push('was really hungry, so ate');
+    else if (p.choice === 'craft') bits.push('chose crafting');
     if (p.moods.length) bits.push(p.moods.map(emoLabel).join(', '));
     rows.push([p.at || '', `<div class="mbody">🌊 <b>${esc(p.at || '')}</b> Paused<small>${esc(bits.join(' · ') || 'Took a moment')}</small></div>`, 'pauses', p.id]);
   }
@@ -847,6 +877,16 @@ function insights(endKey) {
   if (ps.length >= 2) { const a = avg(ps.map(p => p.u1)), b = avg(ps.map(p => p.u2)); if (a - b >= 1) out.push(['🌊', `Pausing works for you: urges went from about ${a.toFixed(0)} to ${b.toFixed(0)} on average.`]); }
   const mv = keys.filter(k => withData.includes(k) && (D(k).moves || []).length), nm = keys.filter(k => withData.includes(k) && !(D(k).moves || []).length);
   if (mv.length >= 3 && nm.length >= 3) { const a = avg(mv.map(hard)), b = avg(nm.map(hard)); if (b - a >= 0.25) out.push(['🏃', `On days you moved, urges and overeating moments were less common (${a.toFixed(1)} vs ${b.toFixed(1)} a day).`]); }
+  if (cb) {
+    const cr = keys.filter(k => withData.includes(k) && ((cbDay(k) || {}).projects || []).length), nc = keys.filter(k => withData.includes(k) && !((cbDay(k) || {}).projects || []).length);
+    if (cr.length >= 3 && nc.length >= 3) {
+      const a = avg(cr.map(hard)), b = avg(nc.map(hard));
+      const pleasant = ks => { let pl = 0, all = 0; ks.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w]) { all++; if (EMO[w] === 'green' || EMO[w] === 'yellow') pl++; } }))); return all >= 3 ? pl / all : null; };
+      const pa = pleasant(cr), pb = pleasant(nc);
+      if (b - a >= 0.25) out.push(['🎨', `On days you crafted, urges and overeating moments were less common (${a.toFixed(1)} vs ${b.toFixed(1)} a day). Crafting is good for you.`]);
+      else if (pa != null && pb != null && pa - pb >= 0.15) out.push(['🎨', `On days you crafted, ${Math.round(pa * 100)}% of your mood words were pleasant, against ${Math.round(pb * 100)}% on other days.`]);
+    }
+  }
   const moodQ = {}; keys.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w]) moodQ[EMO[w]] = (moodQ[EMO[w]] || 0) + 1; })));
   const tq = Object.values(moodQ).reduce((a, b) => a + b, 0);
   if (tq >= 8 && (moodQ.blue || 0) / tq >= 0.4) out.push(['💙', 'A lot of your check-ins sit in low energy and unpleasant (tired, drained, low). Rest, sleep and gentle movement are worth more than extra effort right now.']);
@@ -935,6 +975,8 @@ function renderSheet() {
   else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
   else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
   else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
+  else if (sheet.kind === 'wrapped') [title, body, foot] = wrappedSheet();
+  else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
@@ -1061,6 +1103,7 @@ function pauseSheet() {
   if (st === 'choose') return ['🌊 What do you choose?', `<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
     <div class="big-choice">
       <button class="${p.choice === 'enjoy' ? 'on' : ''}" data-act="p-choice" data-v="enjoy"><span class="e">🍫</span><span>I'll have it, slowly and on purpose<small>Sit down, no screens, really taste it.</small></span></button>
+      ${(() => { const c = currentProject(); return c ? `<button class="${p.choice === 'craft' ? 'on' : ''}" data-act="p-choice" data-v="craft"><span class="e">🧶</span><span>15 minutes on ${esc(c.p.title || 'my project')}<small>Busy hands, something you enjoy.</small></span></button>` : ''; })()}
       <button class="${p.choice === 'other' ? 'on' : ''}" data-act="p-choice" data-v="other"><span class="e">🚶</span><span>I'll do something else<small>Pick one below, or your own.</small></span></button></div>
     ${p.choice === 'other' ? `<div class="chips">${state.settings.alts.map(a => `<button class="chip calm ${p.alt === a ? 'on' : ''}" data-act="p-alt" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
     <p class="hint">Both are fine. What matters is that you chose.</p>`,
@@ -1068,7 +1111,7 @@ function pauseSheet() {
   // done
   const drop = p.u1 && p.u2 && p.u2 < p.u1;
   return ['🌊 Well done', `<div class="kind-box">${drop ? `<p><b>The urge went from ${p.u1} to ${p.u2}.</b></p>` : ''}
-    <p>${p.choice === 'enjoy' ? 'Enjoy it: sit down, take your time, and taste it. When it\'s done, it\'s done. No guilt needed.' : `Good choice${p.alt ? `: ${esc(p.alt.toLowerCase())}` : ''}. If the urge comes back, that's normal. You can pause again.`}</p>
+    <p>${p.choice === 'craft' ? 'Enjoy your crafting. Put on some music, settle in, and let your hands take over. It\'s noted as crafting for today.' : p.choice === 'enjoy' ? 'Enjoy it: sit down, take your time, and taste it. When it\'s done, it\'s done. No guilt needed.' : `Good choice${p.alt ? `: ${esc(p.alt.toLowerCase())}` : ''}. If the urge comes back, that's normal. You can pause again.`}</p>
     <p>Stopping to notice is the skill. Whatever you chose is okay.</p></div>`,
     '<span class="spacer"></span><button class="btn calm" data-act="close">Close</button>'];
 }
@@ -1222,7 +1265,10 @@ function bingoSquares(mk) {
   let seed = [...mk].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const a = BINGO.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, 9);
+  const c = BINGO_CRAFT.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+  const out = [...a.slice(0, 6), 'Craft something outside', ...c.slice(0, 2)];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
 }
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const bingoLines = b => { const n = LINES.filter(l => l.every(i => b[i])).length; return Object.keys(b).length === 9 ? 8 : n; };
@@ -1292,8 +1338,223 @@ function craftCard(k) {
   }
   return `<section class="card"><h2>🎨 Crafting <a href="craft.html${isToday ? '?checkin=1' : ''}" style="font-size:13px;color:var(--accent-strong);font-weight:600">${isToday ? 'Edit' : 'Open'}</a></h2>${ps.length ? `<div class="craft-row">${ps.map(p => { const di = cbDisc(p.disciplineId); return `<span>${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</span>`; }).join('')}</div>` : '<p class="muted">Rest day</p>'}</section>`;
 }
+function greeting() { const h = new Date().getHours(); return h < 6 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+// The project you're most likely working on: pinned first, then the one you crafted on most recently.
+function currentProject() {
+  if (!cb || !Array.isArray(cb.projects)) return null;
+  const active = cb.projects.filter(p => p.status === 'active');
+  if (!active.length) return null;
+  const last = id => Object.keys(cb.days || {}).filter(k => (cb.days[k].projects || []).includes(id)).sort().pop() || '';
+  return active.map(p => ({ p, last: last(p.id) })).sort((a, b) => (b.p.pinned ? 1 : 0) - (a.p.pinned ? 1 : 0) || b.last.localeCompare(a.last) || (b.p.updated || 0) - (a.p.updated || 0))[0];
+}
+function projProgress(p) {
+  if (p.status === 'done') return 100;
+  if (Array.isArray(p.steps) && p.steps.length && !p.ongoing) return Math.round(p.steps.filter(x => x.done).length / p.steps.length * 100);
+  return Math.max(0, Math.min(100, Number(p.progress) || 0));
+}
+const photoCache = new Map();
+function cbPhoto(id) {
+  if (photoCache.has(id)) return Promise.resolve(photoCache.get(id));
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(null); }
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} };
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => { const db = req.result; try { const g = db.transaction('photos', 'readonly').objectStore('photos').get(id); g.onsuccess = () => { db.close(); const u = g.result instanceof Blob ? URL.createObjectURL(g.result) : null; photoCache.set(id, u); resolve(u); }; g.onerror = () => { db.close(); resolve(null); }; } catch (_) { db.close(); resolve(null); } };
+  });
+}
+function craftHero() {
+  if (!cb) return '';
+  const tk = keyOf(today()), e = cbDay(tk), cur = currentProject();
+  const todayPs = e ? (e.projects || []).map(cbProject).filter(Boolean) : [];
+  if (!cur) {
+    return `<section class="card hero"><div class="hb"><div class="row"><div><b>🎨 Nothing on the go right now</b><small>${todayPs.length ? `Crafted today: ${esc(todayPs.map(p => p.title).join(', '))}` : 'Pick an idea and start something you\'ll enjoy.'}</small></div><a class="btn primary sm" href="craft.html?tab=projects" style="text-decoration:none;display:inline-flex;align-items:center">Projects</a></div></div></section>`;
+  }
+  const p = cur.p, di = cbDisc(p.disciplineId), pr = projProgress(p), done = todayPs.some(x => x.id === p.id);
+  const photo = Array.isArray(p.photos) && p.photos.length ? p.photos[p.photos.length - 1] : null;
+  if (photo) cbPhoto(photo).then(u => { const el = document.getElementById('hero-ph'); if (u && el) el.style.backgroundImage = `linear-gradient(180deg,transparent 45%,rgba(0,0,0,.45)),url("${u}")`; });
+  const lastTxt = done ? 'Crafted today ✓' : cur.last ? `Last time ${cur.last === keyOf(addDays(today(), -1)) ? 'yesterday' : dfmt(parseKey(cur.last), { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Not started yet';
+  const others = todayPs.filter(x => x.id !== p.id);
+  return `<section class="card hero"><a href="craft.html" id="hero-ph" class="ph" style="text-decoration:none${di && /^#[0-9a-f]{6}$/i.test(di.color) ? `;background-color:${di.color}` : ''}">${di ? esc(di.emoji) + ' ' : ''}${esc(p.title || 'Untitled')}</a>
+    <div class="hb"><div class="row"><div><b>${done ? 'Lovely, you crafted today' : 'Crafting today?'}</b><small>${esc(lastTxt)}${pr ? ` · ${pr}% done` : ''}${others.length ? ` · also ${esc(others.map(x => x.title).join(', '))}` : ''}</small></div>
+    <button class="btn sm ${done ? 'primary done' : 'primary'}" data-act="crafted" data-id="${esc(p.id)}" aria-pressed="${done}">${done ? '✓ Crafted' : 'I crafted'}</button></div>
+    ${pr ? `<div class="pbar"><i style="width:${pr}%"></i></div>` : ''}
+    ${done ? `<label class="link-btn file-btn" style="margin-top:6px;padding-left:0">📷 ${((state.days[tk] || {}).craftPhotos || []).length ? 'Add another photo for today' : 'Add a photo for your craft diary'}<input type="file" accept="image/*" data-file="craftphoto" data-id="${esc(p.id)}"></label>` : ''}</div></section>`;
+}
+function ideaCard() {
+  if (!cb || !Array.isArray(cb.projects)) return '';
+  const ideas = cb.projects.filter(p => p.status === 'idea' || p.status === 'planned');
+  if (!ideas.length) return '';
+  const hrs = sz => (cb.settings && cb.settings.sizeHours && cb.settings.sizeHours[sz]) || { XS: 1, S: 3, M: 8, L: 20, XL: 40 }[sz] || 8;
+  const dow = today().getDay(), weekend = dow === 0 || dow === 5 || dow === 6;
+  const pick = ideas.slice().sort((a, b) => (b.status === 'planned' ? 1 : 0) - (a.status === 'planned' ? 1 : 0) || hrs(a.size) - hrs(b.size))[0];
+  return `<section class="card idea-card"><h2>✨ ${weekend ? 'Craft idea for this weekend' : 'Waiting for you'} <small>${plural(ideas.length, 'idea')}</small></h2>
+    <p style="font-size:14px"><b>${esc(pick.title || 'Untitled')}</b> <span class="muted">· about ${hrs(pick.size)} ${hrs(pick.size) === 1 ? 'hour' : 'hours'}</span></p>
+    <a href="craft.html?tab=projects">See all ideas ›</a></section>`;
+}
+// Records crafting today in Craftboard's own data, the same way its check-in does.
+function cbToggleCrafted(id) {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} };
+    req.onerror = () => resolve(false);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'), g = st.get('state');
+        g.onsuccess = () => {
+          const s = g.result; if (!s || typeof s !== 'object') { tx.abort(); return; }
+          const t = keyOf(today()); s.days = s.days || {}; s.activity = Array.isArray(s.activity) ? s.activity : [];
+          const e = s.days[t] || (s.days[t] = { projects: [], mood: '' }); e.projects = Array.isArray(e.projects) ? e.projects : [];
+          if (e.projects.includes(id)) { e.projects = e.projects.filter(x => x !== id); if (!e.projects.length && !e.mood && !e.rest) delete s.days[t]; }
+          else { e.projects.push(id); delete e.rest; if (!s.activity.includes(t)) { s.activity.push(t); s.activity.sort(); } }
+          const pr = (s.projects || []).find(x => x.id === id); if (pr) pr.updated = Date.now();
+          st.put(s, 'state'); cb = s;
+        };
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = tx.onabort = () => { db.close(); resolve(false); };
+      } catch (_) { db.close(); resolve(false); }
+    };
+  });
+}
+
+async function compressImage(file, max = 1600, q = 0.82) {
+  const bmp = await createImageBitmap(file);
+  const sc = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+  return new Promise(r => c.toBlob(r, 'image/jpeg', q));
+}
+// Saves the photo with the project in Craft (so it shows in its gallery too) and on today's page.
+async function addCraftPhoto(file, pid) {
+  let blob; try { blob = await compressImage(file); } catch (e) { return toast('That photo could not be read.'); }
+  const id = uid();
+  const ok = await new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} };
+    req.onerror = () => resolve(false);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const tx = db.transaction(['kv', 'photos'], 'readwrite');
+        tx.objectStore('photos').put(blob, id);
+        const g = tx.objectStore('kv').get('state');
+        g.onsuccess = () => { const s = g.result; const pr = s && (s.projects || []).find(x => x.id === pid); if (!pr) { tx.abort(); return; } pr.photos = [...(pr.photos || []), id]; pr.updated = Date.now(); tx.objectStore('kv').put(s, 'state'); cb = s; };
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = tx.onabort = () => { db.close(); resolve(false); };
+      } catch (_) { db.close(); resolve(false); }
+    };
+  });
+  if (!ok) return toast('Could not save the photo.');
+  const k = keyOf(today()), d = dayOf(k, true); d.craftPhotos = [...(d.craftPhotos || []), id];
+  photoCache.delete(id); save(); render(); toast('📷 Added to your craft diary');
+}
+function renderDiary() {
+  const y = ui.year, cy = today().getFullYear(), entries = [];
+  for (const k of Object.keys(state.days).filter(k => k.startsWith(String(y))).sort().reverse()) for (const id of state.days[k].craftPhotos || []) entries.push([k, id]);
+  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>craft diary</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
+    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`;
+  if (!entries.length) return h + `<section class="card"><p>No photos yet. After you tap "I crafted" on Today, you can add a photo of what you made that day. They collect here, month by month.</p></section>`;
+  let month = '';
+  h += '<section class="card">';
+  for (const [k, id] of entries) {
+    const m = k.slice(0, 7);
+    if (m !== month) { if (month) h += '</div>'; month = m; h += `<h2 style="margin-top:${h.endsWith('<section class="card">') ? 0 : 14}px">${esc(dfmt(parseKey(k), { month: 'long' }))}</h2><div class="diary">`; }
+    h += `<button class="dph" data-act="goto-day" data-k="${k}"><img data-cbphoto="${esc(id)}" alt="Craft photo from ${esc(dfmt(parseKey(k), { day: 'numeric', month: 'long' }))}"><span>${parseKey(k).getDate()}</span></button>`;
+  }
+  return h + '</div></section>';
+}
+function hydrateCbPhotos() { document.querySelectorAll('img[data-cbphoto]').forEach(img => cbPhoto(img.dataset.cbphoto).then(u => { if (u) img.src = u; else img.closest('.dph') && img.closest('.dph').classList.add('missing'); })); }
+
+function monthStats(mk) {
+  const [y, m] = mk.split('-').map(Number), last = new Date(y, m, 0).getDate(), tk = keyOf(today()), S = state.settings;
+  const keys = Array.from({ length: last }, (_, i) => keyOf(new Date(y, m - 1, i + 1))).filter(k => k <= tk);
+  const r = { mk, days: keys.length, eaten: 0, planned: 0, sleeps: [], words: {}, quads: {}, sport: 0, walks: 0, moveMins: 0, steps: 0, pauses: 0, drops: [], resets: 0, crafted: 0, photos: [], checkins: 0, bingo: bingoLines(state.bingo[mk] || {}), bingoN: Object.keys(state.bingo[mk] || {}).length };
+  for (const k of keys) {
+    const d = state.days[k] || {}, ms = S.meals.filter(x => x.on);
+    if (hasData(d)) { r.planned += ms.length; r.eaten += ms.filter(x => d.meals && d.meals[x.id]).length; }
+    if (d.sleep) r.sleeps.push(d.sleep.h);
+    for (const c of d.checkins || []) { r.checkins++; c.emotions.forEach(w => { r.words[w] = (r.words[w] || 0) + 1; if (EMO[w]) r.quads[EMO[w]] = (r.quads[EMO[w]] || 0) + 1; }); }
+    for (const mv of d.moves || []) { r.moveMins += mv.mins || 0; if (mv.type === 'walk') r.walks++; else if (mv.type === 'sport' || mv.mins >= 20) r.sport++; }
+    r.steps += (d.ch || []).length;
+    for (const pz of d.pauses || []) { r.pauses++; if (pz.u1 && pz.u2) r.drops.push(pz.u1 - pz.u2); }
+    r.resets += (d.resets || []).length;
+    if (((cbDay(k) || {}).projects || []).length) r.crafted++;
+    r.photos.push(...(d.craftPhotos || []));
+  }
+  r.finished = cb && Array.isArray(cb.projects) ? cb.projects.filter(x => x.status === 'done' && String(x.endDate || '').startsWith(mk)) : [];
+  return r;
+}
+function openWrapped(mk) { openSheet({ kind: 'wrapped', mk }); }
+function wrappedSheet() {
+  const r = monthStats(sheet.mk), name = dfmt(parseKey(sheet.mk + '-01'), { month: 'long', year: 'numeric' });
+  const topWords = Object.entries(r.words).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const qTot = Object.values(r.quads).reduce((a, b) => a + b, 0);
+  const tile = (big, small) => `<div class="tile"><b class="num">${big}</b><small>${small}</small></div>`;
+  let b = `<p class="lead">Here's what ${esc(dfmt(parseKey(sheet.mk + '-01'), { month: 'long' }))} looked like. Every bit of it counts.</p>
+    <div class="tiles">${tile(r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : '–', 'regular meals and snacks')}${tile(r.sleeps.length ? fmtH(Math.round(avg(r.sleeps) * 2) / 2) : '–', 'average sleep')}
+    ${tile(r.crafted, r.crafted === 1 ? 'day crafting' : 'days crafting')}${tile(r.finished.length, r.finished.length === 1 ? 'project finished' : 'projects finished')}
+    ${tile(r.sport, 'sport sessions')}${tile(r.walks, r.walks === 1 ? 'walk' : 'walks')}
+    ${tile(r.steps, 'small steps ticked')}${tile(r.bingoN ? `${r.bingoN}/9` : '–', `bingo${r.bingo ? ` · ${r.bingo === 8 ? 'full card' : plural(r.bingo, 'line')}` : ''}`)}
+    ${tile(r.pauses, `${r.pauses === 1 ? 'pause' : 'pauses'}${r.drops.length ? `, urge −${avg(r.drops).toFixed(0)}` : ''}`)}${tile(r.resets, r.resets === 1 ? 'kind reset' : 'kind resets')}</div>`;
+  if (qTot) b += `<section class="card"><h2>Your moods <small>${plural(r.checkins, 'check-in')}</small></h2><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:8px">${QUADS.map(q => r.quads[q[0]] ? `<i style="width:${r.quads[q[0]] / qTot * 100}%;background:${q[2]}"></i>` : '').join('')}</div>
+    ${topWords.length ? `<p style="font-size:14px">Most often: ${topWords.map(([w, n]) => `<b>${esc(emoLabel(w))}</b> (${n})`).join(', ')}</p>` : ''}</section>`;
+  if (r.finished.length) b += `<section class="card"><h2>🏆 Finished</h2><div class="craft-row">${r.finished.map(x => `<span>${esc(x.title || 'Untitled')}</span>`).join('')}</div></section>`;
+  if (r.photos.length) b += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${r.photos.slice(0, 9).map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt=""></div>`).join('')}</div></section>`;
+  setTimeout(hydrateCbPhotos, 0);
+  return [`🎁 ${esc(name)}, wrapped`, b, '<span class="spacer"></span><button class="btn primary" data-act="close">Close</button>'];
+}
+function wrappedCard() {
+  const t = today(); if (t.getDate() > 7) return '';
+  const prev = new Date(t.getFullYear(), t.getMonth() - 1, 1), mk = `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}`;
+  const any = Object.keys(state.days).some(k => k.startsWith(mk)); if (!any) return '';
+  return `<section class="card" style="background:var(--rasp-soft);border-color:transparent"><h2>🎁 Your ${esc(dfmt(prev, { month: 'long' }))}, wrapped</h2><button class="btn primary sm" data-act="wrapped" data-mk="${mk}">Open</button></section>`;
+}
+// ---- Finished projects: share a picture ----
+function recentFinished() {
+  if (!cb || !Array.isArray(cb.projects)) return [];
+  const from = keyOf(addDays(today(), -14));
+  return cb.projects.filter(x => x.status === 'done' && x.endDate && x.endDate >= from && !(state.sharedProjects || []).includes(x.id));
+}
+function finishedCard() {
+  const f = recentFinished()[0]; if (!f) return '';
+  return `<section class="card" style="background:var(--accent-soft);border-color:transparent"><h2>🏆 You finished ${esc(f.title || 'a project')}!</h2><p style="font-size:14px">That's worth celebrating. Want to show your husband?</p>
+    <div class="btn-row"><button class="btn primary sm" data-act="finished" data-id="${esc(f.id)}">Share a picture</button><button class="btn sm" data-act="finished-skip" data-id="${esc(f.id)}">Not now</button></div></section>`;
+}
+function openFinished(id) { const pr = cbProject(id); if (!pr) return; openSheet({ kind: 'finished', id, note: '', file: null, url: null }); makeFinishedImage(); }
+function finishedSheet() {
+  return ['🏆 Share your finished project', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview">` : '<p class="muted">Making the picture…</p>'}
+    <div class="field"><label for="fin-note">A few words <span style="font-weight:400">(optional)</span></label><textarea class="input" id="fin-note" maxlength="200" data-finnote placeholder="e.g. Finally done, and so soft!">${esc(sheet.note)}</textarea></div>`,
+    `<span class="spacer"></span><button class="btn primary" data-act="finished-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
+}
+async function makeFinishedImage() {
+  const s0 = sheet; if (!s0 || s0.kind !== 'finished') return;
+  const pr = cbProject(s0.id), di = pr && cbDisc(pr.disciplineId);
+  const W = 1080, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  let img = null; const ph = pr && pr.photos && pr.photos.length ? pr.photos[pr.photos.length - 1] : null;
+  if (ph) { const u = await cbPhoto(ph); if (u) img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; }); }
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  ctx.font = `500 40px ${font}`;
+  const noteLines = s0.note.trim() ? wrapText(ctx, s0.note.trim(), W - 144) : [];
+  const imgH = img ? 900 : 420, H = imgH + 260 + noteLines.length * 54 + (noteLines.length ? 30 : 0);
+  c.width = W; c.height = H;
+  ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
+  if (img) { const sc = Math.max(W / img.width, imgH / img.height), w = img.width * sc, h = img.height * sc; ctx.drawImage(img, (W - w) / 2, (imgH - h) / 2, w, h); }
+  else { const g = ctx.createLinearGradient(0, 0, W, imgH); g.addColorStop(0, '#d9577f'); g.addColorStop(1, '#e7a36b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, imgH); ctx.font = `200px ${font}`; ctx.textAlign = 'center'; ctx.fillText(di ? di.emoji : '🏆', W / 2, imgH / 2 + 70); ctx.textAlign = 'left'; }
+  let y = imgH + 90;
+  ctx.fillStyle = '#b8466e'; ctx.font = `700 30px ${font}`; ctx.fillText('🏆 FINISHED' + (pr.endDate ? ' · ' + dfmt(parseKey(pr.endDate), { day: 'numeric', month: 'long' }).toUpperCase() : ''), 72, y);
+  y += 72; ctx.fillStyle = '#2a2224'; ctx.font = `800 60px ${font}`; ctx.fillText(wrapText(ctx, (di ? di.emoji + ' ' : '') + (pr.title || 'My project'), W - 144)[0], 72, y);
+  ctx.font = `500 40px ${font}`; ctx.fillStyle = '#4a3f42'; noteLines.forEach((l, i) => ctx.fillText(l, 72, y + 74 + i * 54));
+  c.toBlob(blob => {
+    if (sheet !== s0 || !blob) return;
+    if (s0.url) URL.revokeObjectURL(s0.url);
+    s0.file = new File([blob], `finished-${(pr.title || 'project').replace(/[^\w]+/g, '-').toLowerCase()}.png`, { type: 'image/png' }); s0.url = URL.createObjectURL(blob);
+    const el = $('.share-preview'); if (el) { el.src = s0.url; const bt = $('[data-act=finished-send]'); if (bt) bt.disabled = false; } else { s0.keepScroll = true; renderSheet(); }
+  }, 'image/png');
+}
+function markProjectShared(id) { state.sharedProjects = [...new Set([...(state.sharedProjects || []), id])].slice(-200); save(); }
+
 /* ---------- Year: one block per day ---------- */
-const LENSES = [['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting']];
+const LENSES = [['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
 function dayMood(d, k) {
   const c = {};
   for (const ci of d.checkins || []) ci.emotions.forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 2; });
@@ -1319,6 +1580,7 @@ function cellColor(k, lens) {
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
 function renderYear() {
+  if (ui.lens === 'diary') return renderDiary();
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>one block per day</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
     <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>
@@ -1339,10 +1601,12 @@ function renderYear() {
     sleep: [['color-mix(in srgb,var(--calm) 25%,var(--surface-2))', 'short night'], ['var(--calm)', '8h or more']],
     mood: QUADS.map(q => [q[2], q[1].toLowerCase()]),
     move: [['#2f8f9d', 'sport'], ['color-mix(in srgb,#2f8f9d 45%,var(--surface-2))', 'walk or other'], ['color-mix(in srgb,#2f8f9d 20%,var(--surface-2))', 'small steps']],
-    craft: [['#b8466e', 'crafted (project colour)'], ['color-mix(in srgb,#b8466e 20%,var(--surface-2))', 'rest day']],
+    diary: [], craft: [['#b8466e', 'crafted (project colour)'], ['color-mix(in srgb,#b8466e 20%,var(--surface-2))', 'rest day']],
   }[ui.lens];
   h += `<div class="ylegend">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}<span><i style="background:var(--surface-2)"></i>nothing logged</span></div>`;
-  if (ui.lens === 'craft' && !cb) h += '<p class="hint">No Craftboard data found in this browser.</p>';
+  if (ui.lens === 'craft' && !cb) h += '<p class="hint">No Craft data found in this browser.</p>';
+  const wms = Array.from({ length: 12 }, (_, m) => `${y}-${pad(m + 1)}`).filter(mk => Object.keys(state.days).some(k => k.startsWith(mk)) || (cb && Object.keys(cb.days || {}).some(k => k.startsWith(mk))));
+  if (wms.length) h += `<div style="margin-top:12px"><span class="lab" style="font-size:13px;color:var(--muted);font-weight:700">Month wrapped</span><div class="chips" style="margin-top:6px">${wms.map(mk => `<button class="chip" data-act="wrapped" data-mk="${mk}">🎁 ${esc(dfmt(parseKey(mk + '-01'), { month: 'short' }))}</button>`).join('')}</div></div>`;
   return h + '<p class="hint">Tap a day to open it.</p></section>';
 }
 
@@ -1579,6 +1843,7 @@ async function readFile(input, kind) {
   const file = input.files && input.files[0]; input.value = '';
   if (!file) return;
   if (kind === 'hwf') return importHwf(await file.text());
+  if (kind === 'craftphoto') return addCraftPhoto(file, input.dataset.id);
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
   try {
@@ -1673,6 +1938,12 @@ document.addEventListener('click', e => {
       state.weights.push({ d, kg: Math.round(kg * 10) / 10 }); state.weights.sort((a, b) => a.d.localeCompare(b.d)); save(); render(); toast('Added to your monthly trend'); break;
     }
     case 'lens': ui.lens = t.dataset.v; render(); break;
+    case 'wrapped': openWrapped(t.dataset.mk); break;
+    case 'finished': openFinished(t.dataset.id); break;
+    case 'finished-skip': markProjectShared(t.dataset.id); render(); break;
+    case 'finished-send': { const s0 = sheet; if (!s0 || !s0.file) break; const done = () => { markProjectShared(s0.id); closeSheet(); render(); };
+      if (navigator.canShare && navigator.canShare({ files: [s0.file] })) navigator.share({ files: [s0.file] }).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); }); else downloadShare(s0, done); break; }
+    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
     case 'share-send': sendShare(); break;
@@ -1702,7 +1973,7 @@ document.addEventListener('click', e => {
     case 'p-start': startTimer(); break;
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
     case 'p-alt': sheet.p.alt = sheet.p.alt === t.dataset.v ? '' : t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
-    case 'p-done': savePause(); sheet.step = 'done'; renderSheet(); break;
+    case 'p-done': { savePause(); sheet.step = 'done'; renderSheet(); const c = currentProject(); if (sheet.p.choice === 'craft' && c && !((cbDay(keyOf(today())) || {}).projects || []).includes(c.p.id)) cbToggleCrafted(c.p.id).then(() => render()); break; }
     case 'r-trig': case 'r-need': { const f = act === 'r-trig' ? 'triggers' : 'needs', v = t.dataset.v, r = sheet.r; r[f] = r[f].includes(v) ? r[f].filter(x => x !== v) : [...r[f], v]; sheet.keepScroll = true; renderSheet(); break; }
     case 'r-kind': sheet.r.kind = t.dataset.v; renderSheet(); break;
     case 'r-next': sheet.step = t.dataset.to; renderSheet(); break;
@@ -1729,6 +2000,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
   if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; return; }
+  if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
   if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
   if (t.dataset.week) {
     const k = keyOf(ui.weekOf); state.weeks[k] = state.weeks[k] || { helped: '', tryNext: '' };
@@ -1769,7 +2041,8 @@ document.addEventListener('keydown', e => {
 });
 // Pick up changes from another tab, and refresh time-based nudges.
 window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
+window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 render();

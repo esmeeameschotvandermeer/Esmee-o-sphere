@@ -6,8 +6,8 @@
   "start_url": "./rhythm.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f4ef",
-  "theme_color": "#4f7a68",
+  "background_color": "#fbf6ef",
+  "theme_color": "#fbf6ef",
   "icons": [
     {
       "src": "icon-192.png",
