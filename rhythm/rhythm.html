@@ -148,6 +148,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 /* pause fab */
 .pause-fab{position:fixed;z-index:15;right:max(16px,calc(50vw - 304px));bottom:calc(76px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;border:none;background:var(--calm);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:0 20px;min-height:54px;box-shadow:0 6px 18px rgba(80,70,160,.35)}
 .pause-fab span{font-size:19px}
+.pause-fab[hidden]{display:none}
 
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
@@ -295,6 +296,7 @@ textarea.input{min-height:72px;resize:vertical}
 .craft-row span{background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:13.5px}
 .hero{padding:0;overflow:hidden;background:linear-gradient(135deg,var(--rasp-soft),var(--warm-soft));border:none}
 .hero .ph{height:150px;background:linear-gradient(135deg,#d9577f,#e7a36b);background-size:cover;background-position:center;display:flex;align-items:flex-end;padding:12px 14px;color:#fff;font-weight:800;font-size:17px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.now-card~.hero .ph{height:110px}
 .hero .hb{padding:12px 14px 14px}
 .hero .row{display:flex;align-items:center;gap:10px}
 .hero .row>div{flex:1;min-width:0}
@@ -398,6 +400,46 @@ textarea.input{min-height:72px;resize:vertical}
 .pom-item.locked span{font-size:18px;font-weight:700;color:var(--muted);height:30px;display:grid;place-items:center}
 @media (prefers-reduced-motion: reduce){.pom-svg,.pom-glow i.on,.pom-find{animation:none!important}}
 
+
+
+/* today at a glance */
+.now-card .pom-txt small{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.now-card .now-t{display:block;font-size:16px;line-height:1.3;margin:2px 0 6px}
+.now-act{flex:none;align-self:center}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}
+.qb{border:1px solid var(--border);background:var(--surface);border-radius:18px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--text);text-decoration:none;padding:6px 2px;box-shadow:var(--shadow)}
+.qb span{font-size:22px;line-height:1.1}
+.qb.on{background:var(--rasp-soft);border-color:var(--rasp)}
+.qb:active{transform:scale(.96)}
+.fold{padding:0}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px;min-height:52px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .ft{font-weight:700;font-size:15px}
+.fold>summary small{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.fold>summary::after{content:'›';font-size:20px;color:var(--muted);transition:transform .2s;margin-left:4px}
+.fold[open]>summary::after{transform:rotate(90deg)}
+.fold-body{padding:0 14px 14px}
+[data-look] .fold-body>.card,.fold-body>.card,.fold-body>section.card{border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none}
+.fold-body>.card>h2:first-child{font-size:13px;color:var(--muted)}
+
+
+/* Pom pop */
+#pom-pop{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,140%);opacity:0;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .3s;pointer-events:none;width:min(360px,calc(100vw - 24px))}
+#pom-pop.show{transform:translate(-50%,0);opacity:1}
+.pp-in{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:22px;padding:10px 14px;box-shadow:0 10px 30px rgba(60,30,90,.25);border:2px solid transparent;background-image:linear-gradient(var(--surface),var(--surface)),linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);background-origin:border-box;background-clip:padding-box,border-box}
+.pp-sprite{position:relative;flex:none;animation:pomhop .6s cubic-bezier(.3,1.6,.5,1) 2}
+.pp-burst i{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;opacity:0}
+#pom-pop.show .pp-burst i{animation:burst .9s ease-out forwards}
+.pp-burst i:nth-child(1){--a:0deg;background:#e40303}.pp-burst i:nth-child(2){--a:45deg;background:#ff8c00}.pp-burst i:nth-child(3){--a:90deg;background:#ffd400}.pp-burst i:nth-child(4){--a:135deg;background:#00a83a}.pp-burst i:nth-child(5){--a:180deg;background:#3a6bff}.pp-burst i:nth-child(6){--a:225deg;background:#a24bd1}.pp-burst i:nth-child(7){--a:270deg;background:#ff5c9a}.pp-burst i:nth-child(8){--a:315deg;background:#2fbfa8}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--a)) translateX(0)}100%{opacity:0;transform:rotate(var(--a)) translateX(42px)}}
+.pp-txt{flex:1;min-width:0}
+.pp-txt b{font-size:16px;display:flex;justify-content:space-between}
+.pp-txt b span{color:var(--muted);font-size:13px}
+.pp-txt small{display:block;font-size:13px}
+.pp-bar{height:7px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:5px 0 3px}
+.pp-bar i{display:block;height:100%;background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982);transition:width .8s ease .3s}
+.glow-n{white-space:nowrap;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--muted);font-weight:700;margin-left:4px}
+@media (prefers-reduced-motion: reduce){#pom-pop,.pp-sprite,#pom-pop.show .pp-burst i{animation:none;transition:none}}
 
 /* more visuals */
 .ylens2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
@@ -849,7 +891,7 @@ function save() {
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = load();
-const ui = { lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+const ui = { fold: {}, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
@@ -868,6 +910,8 @@ function render() {
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
     (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
+  { const fab = $('.pause-fab'); if (fab) fab.hidden = ui.view === 'day' && keyOf(ui.date) === keyOf(today()); }
+  pomGlowCheck();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
   if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
@@ -885,8 +929,7 @@ function renderDay() {
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday) h += wrappedCard() + finishedCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) h += loveCard();
-  if (isToday) h += companionCard();
+  if (isToday) return h + todayBody(k, d);
   if (isToday) h += craftHero();
   if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
   h += sleepCard(k, d, isToday);
@@ -1923,6 +1966,87 @@ function renderYear() {
 }
 
 
+/* ---------- Today at a glance: a Now card, quick buttons, and folded details ---------- */
+function nextThing(d) {
+  const S = state.settings, now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380, C = state.companion;
+  const meals = activeMeals(d).filter(m => m.on), last = lastAteMin(d);
+  const next = meals.find(m => !(d.meals && d.meals[m.id]) && toMin(m.time) >= now - 60 && (last == null || toMin(m.time) > last));
+  if (pomOn() && C.stories.some(s => !s.seen)) return { t: `${pomName()} has a story from last night`, b: ['pom-story', '🌙 Hear it'] };
+  if (!d.sleep && now < 12 * 60) return { t: 'How did you sleep?', b: ['fold-open', '😴 Log sleep', 'sleep'] };
+  if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your husband a picture of today', b: ['share', '💬 Share'] };
+  const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
+  if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['fold-open', '🌙 Wind down', 'evening'] };
+  if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };
+  if (next) return { t: `Next: ${next.name} around ${next.time}`, b: ['log', `${next.ico} Log`, null, next.id] };
+  return { t: 'All set for now. Enjoy your day.', b: null };
+}
+function nowCard(k, d) {
+  const n = nextThing(d), { g } = dayGlow(k), tk = keyOf(today());
+  const grew = pomLastGlow !== null && g > pomLastGlow; pomLastGlow = g;
+  const hr = new Date().getHours(), mood = grew || g >= GLOW_FULL ? 'joy' : hr >= 23 || hr < 6 ? 'sleep' : '';
+  const sparks = Array.from({ length: GLOW_FULL }, (_, i) => `<i class="${i < g ? 'on' : ''}" style="--i:${i}"></i>`).join('');
+  const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
+  return `<section class="card now-card"><div class="pom-row">${pomOn() ? `<button class="pom-sprite ${grew ? 'hop' : ''}" data-act="pom-nook" aria-label="Open ${esc(pomName())}'s nook">${pomSvg(64, mood)}</button>` : ''}
+    <div class="pom-txt"><small class="muted">${pomOn() ? esc(pomName()) + ' · ' : ''}now</small><b class="now-t">${esc(n.t)}</b>${pomOn() ? `<div class="pom-glow" title="Today's glow">${sparks}<small class="glow-n">${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</small>${state.companion.placed.length ? `<span class="pom-mini">${state.companion.placed.map(id => POM_ITEM[id] ? POM_ITEM[id][1] : '').join('')}</span>` : ''}</div>` : ''}</div>${btn ? `<div class="now-act">${btn}</div>` : ''}</div></section>`;
+}
+function quickRow(k, d) {
+  const cur = currentProject(), e = cbDay(k), crafted = !!(e && (e.projects || []).length);
+  const b = (act, ico, l, extra = '', on = false) => `<button class="qb ${on ? 'on' : ''}" data-act="${act}" ${extra}><span>${ico}</span>${l}</button>`;
+  return `<nav class="quick" aria-label="Quick log">${b('p-log', '🍽️', 'Meal')}${b('checkin', '💭', 'Mood')}${b('pause', '🌊', 'Craving')}${b('move-log', '🏃', 'Moved')}${cb && cur ? b('crafted', crafted ? '✓' : '🎨', 'Crafted', `data-id="${esc(crafted ? e.projects[0] : cur.p.id)}"`, crafted) : `<a class="qb" href="craft.html"><span>🎨</span>Craft</a>`}</nav>`;
+}
+function fold(id, title, status, body, defOpen) {
+  if (!body || !body.trim()) return '';
+  const open = ui.fold[id] ?? !!defOpen;
+  return `<details class="card fold" data-fold="${id}" ${open ? 'open' : ''}><summary><span class="ft">${title}</span><small>${status}</small></summary><div class="fold-body">${body}</div></details>`;
+}
+function todayBody(k, d) {
+  const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
+  const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
+  let h = loveCard() + nowCard(k, d) + quickRow(k, d) + craftHero();
+  const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
+  h += fold('meals', '🍽️ Meals', mealStatus, nudgeCard(d) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
+  h += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d) + yarnCard(k, d));
+  h += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
+  h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
+  const ps = (d.pauses || []).length + (d.resets || []).length;
+  h += fold('moments', '🌊 Pauses', ps ? plural(ps, 'moment') : 'none today', momentsCard(d));
+  const evening = shareCard(d, true) + windCard(d) + ideaCard() + ((d.craftPhotos || []).length ? `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>` : '');
+  h += fold('evening', '🌙 Evening & sharing', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : '', evening);
+  return h;
+}
+
+/* ---------- Pom reacts the moment you log something ---------- */
+let pomPopPrev = null;
+const POP_SAY = {
+  meals: ['Yum, a meal in rhythm!', 'Regular meals keep me glowing.', 'Thank you for feeding you.'],
+  checkins: ['Thanks for telling me how you feel.', 'Noticing is a superpower.', 'Feelings logged, heart lighter.'],
+  pauses: ['That was brave. Double glow!', 'You rode the wave. Double glow!', 'Pausing counts double!'],
+  resets: ['So kind to yourself. Double glow!', 'Being gentle counts double.', 'Reset with love. Double glow!'],
+  moves: ['Wheee, you moved!', 'Your body says thank you.', 'Movement glow!'],
+  sleep: ['Sleep logged. Rest matters most.', 'Good morning, sleepyhead.'],
+  crafted: ['Crafting! My favourite. Double glow!', 'Yarn magic! Double glow!', 'You made something lovely.'],
+};
+function pomGlowCheck() {
+  if (!pomOn()) return;
+  const k = keyOf(today()), cur = dayGlow(k);
+  const prev = pomPopPrev; pomPopPrev = cur;
+  if (!prev || cur.g <= prev.g) return;
+  const what = Object.keys(cur.t).find(x => cur.t[x] > prev.t[x]) || 'meals';
+  const says = POP_SAY[what] || POP_SAY.meals, say = says[Math.floor(Math.random() * says.length)];
+  pomPop(cur.g - prev.g, cur.g, say);
+}
+function pomPop(add, g, say) {
+  let el = document.getElementById('pom-pop');
+  if (!el) { el = document.createElement('div'); el.id = 'pom-pop'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const full = g >= GLOW_FULL, left = Math.max(0, GLOW_ADV - g);
+  const tail = full ? 'Fully glowing: rare finds tonight! 🌟' : left ? `${left} more for an adventure tonight` : 'Adventure tonight ✨';
+  el.innerHTML = `<div class="pp-in"><div class="pp-sprite">${pomSvg(58, 'joy')}<div class="pp-burst">${'<i></i>'.repeat(8)}</div></div>
+    <div class="pp-txt"><b>+${add} glow ✨ <span>${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></b><small>${esc(say)}</small><div class="pp-bar"><i style="width:${Math.min(100, g / GLOW_FULL * 100)}%"></i></div><small class="muted">${esc(tail)}</small></div></div>`;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {}
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
 /* ---------- d3 visuals: living mood map and year garden ---------- */
 const viz = { mood: null, garden: null, sig: {} };
 const hash01 = (str, salt) => { let h = 2166136261 ^ salt; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
@@ -2657,12 +2781,13 @@ document.addEventListener('click', e => {
     case 'finished-skip': markProjectShared(t.dataset.id); render(); break;
     case 'finished-send': { const s0 = sheet; if (!s0 || !s0.file) break; const done = () => { markProjectShared(s0.id); closeSheet(); render(); };
       if (navigator.canShare && navigator.canShare({ files: [s0.file] })) navigator.share({ files: [s0.file] }).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); }); else downloadShare(s0, done); break; }
-    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
+    case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
     case 'pom-story': openSheet({ kind: 'pom-story' }); break;
+    case 'fold-open': ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
     case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
@@ -2768,17 +2893,18 @@ document.addEventListener('keydown', e => {
 });
 // Pick up changes from another tab, and refresh time-based nudges.
 window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); if (!sheet) render(); }); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
 window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 readLoveHash();
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; }, true);
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 { const hv = location.hash.slice(1); if (['day', 'week', 'year', 'move', 'settings'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
-readCraftboard().then(c => { cb = c; pomCatchUp(); if (!sheet) render(); });
+readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
