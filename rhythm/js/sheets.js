@@ -133,7 +133,17 @@ function saveMeal() {
 }
 
 // Pause: notice, check hunger, surf the urge, choose.
-function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '', helped: [] }, dur: 5 }); }
+function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '', helped: [], way: '' }, dur: 3 }); }
+// Ways to ride an urge: one tap starts it. Each has its own short prompts; breathing also shows the breath circle.
+const WAYS = {
+  breath: ['🫁', 'Breathe', 'Slow breaths, out longer than in', null],
+  cold: ['🧊', 'Something cold', 'Cold water on your wrists or face', ['Run cold water over your wrists, or hold something cold.', 'Notice the cold. Where exactly do you feel it?', 'Let the cold pull your attention out of your head.', 'Splash a little on your face if you like.']],
+  senses: ['👀', '5 things you see', 'Look around and name them', ['Name 5 things you can see. Say them quietly.', 'Now 4 things you can touch. Feel their texture.', 'Now 3 things you can hear.', '2 things you can smell.', '1 thing you can taste, or a sip of water.']],
+  move: ['🚶', 'Step away', 'Leave the kitchen, walk a little', ['Leave the room where the food is.', 'Walk around, go outside, or climb the stairs.', 'Shake out your hands and shoulders.', 'Notice your feet on the ground with each step.']],
+  water: ['🫖', 'Tea or water', 'Make something warm, sip slowly', ['Put the kettle on, or pour a big glass of water.', 'Hold the cup with both hands.', 'Sip slowly. Notice the warmth or the cool.', 'The urge can sit next to you while you drink.']],
+  song: ['🎵', 'One song', 'Put on a song you love', ['Put on a song you love, loud enough to feel it.', 'Sing along or move a little if you want.', 'Just this song. Nothing else to do.']],
+  hands: ['✋', 'Busy hands', 'Fidget, doodle, a few stitches', ['Give your hands something: yarn, a pen, a fidget.', 'A few stitches, a doodle, anything with your fingers.', 'Notice how the urge changes while your hands are busy.']],
+};
 // ---- What helped (after a craving) ----
 const HELPS = [['breath', '🫁', 'Breathing'], ['wait', '⏳', 'Waiting it out'], ['name', '💭', 'Naming the feeling'], ['walk', '🚶', 'A walk or moving'], ['drink', '🍵', 'Tea or water'], ['craft', '🧶', 'Crafting'], ['talk', '💬', 'Talking to someone'], ['rest', '🛋️', 'Resting'], ['slow', '🍫', 'Eating it slowly'], ['other', '✨', 'Something else']];
 const HELP = Object.fromEntries(HELPS.map(h => [h[0], h]));
@@ -219,38 +229,32 @@ function patternsSection() {
 }
 function pauseSheet() {
   const p = sheet.p, st = sheet.step;
-  if (st === 'feel') return ['🌊 Pause', `<p class="lead">Use this when you feel a pull to eat while you're not really hungry, or you're about to eat more than you want. It takes 2 to 10 minutes. You're still allowed to eat afterwards: the point is that you choose, instead of the urge.</p>
-    <div class="field"><span class="lab">How strong is the urge right now?</span>${scale('u1', p.u1, URGE, ['barely there', 'overwhelming'])}</div>
-    <div class="field"><span class="lab">What are you feeling?</span>${moodPicker(p.moods)}</div>
-    <div class="field"><label for="p-before">What happened just before? <span style="font-weight:400">(optional)</span></label><textarea class="input" id="p-before" maxlength="500" data-bind="before" placeholder="A message, a long day, walking past the kitchen…">${esc(p.before)}</textarea></div>`,
-    '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="hungry">Next</button>'];
-  if (st === 'hungry') {
-    const d = state.days[keyOf(today())] || {}, last = lastAteMin(d), gap = last != null ? nowMin() - last : null;
-    return ['🌊 Is your body hungry?', `<div class="soft-box"><b>Body hunger</b> builds slowly, you feel it in your stomach, and almost any food would do.<br><b>An urge</b> often comes suddenly, wants one specific thing, and sits more in your head or chest.</div>
-      ${gap != null && gap >= 180 ? `<p class="lead">You last ate about ${fmtGap(gap)} ago, so real hunger is quite likely.</p>` : ''}
-      <div class="big-choice">
-        <button data-act="p-hungry" data-v="yes"><span class="e">🍽️</span><span>Yes, my stomach is hungry</span></button>
-        <button data-act="p-hungry" data-v="no"><span class="e">💭</span><span>Not really, it's more in my head</span></button>
-        <button data-act="p-hungry" data-v="unsure"><span class="e">🤷</span><span>Not sure</span></button></div>`, ''];
+  // One screen, one tap: pick how to ride the wave and it starts. Details are optional, afterwards.
+  if (st === 'feel') {
+    const top = helpCounts(60).map(([h]) => h), order = Object.keys(WAYS).sort((a, b) => (top.indexOf(a === 'breath' ? 'breath' : a === 'move' ? 'walk' : a === 'water' ? 'drink' : a === 'hands' ? 'craft' : a) + 1 || 99) - (top.indexOf(b === 'breath' ? 'breath' : b === 'move' ? 'walk' : b === 'water' ? 'drink' : b === 'hands' ? 'craft' : b) + 1 || 99));
+    return ['🌊 Pause', `<p class="lead">Let the urge pass first. You can still eat afterwards if you want to: you choose, not the urge.</p>
+    <div class="dur">${[1, 3, 5].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
+    <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way" data-act="p-way" data-v="${k}"><span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
+    <button class="linkish" data-act="p-hungry" data-v="yes">🍽️ Actually, my stomach is really hungry</button>`, ''];
+  }
+  if (st === 'surf') {
+    const w = WAYS[p.way] || WAYS.breath, breath = !w[3];
+    return [`${w[0]} ${esc(w[1])}`, `<div class="surf"><div class="timer num" id="pz-left" aria-live="off"></div>${breath ? '<div class="breath" aria-hidden="true"><b id="pz-breath">Breathe in</b></div>' : `<div class="way-big" aria-hidden="true">${w[0]}</div>`}
+      <p class="prompt" id="pz-prompt">${esc(breath ? SURF_PROMPTS[0] : w[3][0])}</p>${pomOn() ? `<div class="surf-pom">${pomSvg(56, '')}</div>` : ''}</div>`,
+      '<button class="btn" data-act="p-next" data-to="feel">Try another</button><span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="choose">I\'m done</button>'];
   }
   if (st === 'eat') return ['🍽️ Then eat', `<div class="kind-box"><p>Real hunger isn't something to ride out. Eating now is exactly right.</p><p>Have a proper meal or snack, sit down if you can, and enjoy it. Regular eating is what makes urges quieter later on.</p></div>`,
     '<button class="btn" data-act="close">Close</button><span class="spacer"></span><button class="btn primary" data-act="p-log">Log what I eat</button>'];
-  if (st === 'surf') {
-    if (!sheet.endAt) return ['🌊 Ride the wave', `<p class="lead">${p.hungry === 'unsure' ? 'Not sure is fine. ' : ''}Let's watch the urge for a few minutes without acting on it or fighting it. Urges rise, peak and fall, usually within minutes.</p>
-      <p class="lab" style="font-size:13px;color:var(--muted);font-weight:700;margin:0">How long?</p>
-      <div class="dur">${[3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} minutes</button>`).join('')}</div>`,
-      '<button class="btn" data-act="p-next" data-to="choose">Skip</button><span class="spacer"></span><button class="btn calm" data-act="p-start">Start</button>'];
-    return ['🌊 Ride the wave', `<div class="surf"><div class="timer num" id="pz-left" aria-live="off"></div><div class="breath" aria-hidden="true"><b id="pz-breath">Breathe in</b></div>
-      <p class="prompt" id="pz-prompt">${esc(SURF_PROMPTS[0])}</p>${pomOn() ? `<div class="surf-pom">${pomSvg(56, '')}</div>` : ''}</div>`,
-      '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="choose">I\'m done</button>'];
-  }
-  if (st === 'choose') return ['🌊 What do you choose?', `${helpedBox()}<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
+  if (st === 'choose') return ['🌊 What do you choose?', `${helpedBox()}<div class="field"><span class="lab">How strong is the urge now? <span style="font-weight:400">(optional)</span></span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
     <div class="big-choice">
       <button class="${p.choice === 'enjoy' ? 'on' : ''}" data-act="p-choice" data-v="enjoy"><span class="e">🍫</span><span>I'll have it, slowly and on purpose<small>Sit down, no screens, really taste it.</small></span></button>
       ${(() => { const c = currentProject(); return c ? `<button class="${p.choice === 'craft' ? 'on' : ''}" data-act="p-choice" data-v="craft"><span class="e">🧶</span><span>15 minutes on ${esc(c.p.title || 'my project')}<small>Busy hands, something you enjoy.</small></span></button>` : ''; })()}
       <button class="${p.choice === 'other' ? 'on' : ''}" data-act="p-choice" data-v="other"><span class="e">🚶</span><span>I'll do something else<small>Pick one below, or your own.</small></span></button></div>
     ${p.choice === 'other' ? `<div class="chips">${state.settings.alts.map(a => `<button class="chip calm ${p.alt === a ? 'on' : ''}" data-act="p-alt" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
-    <p class="hint">Both are fine. What matters is that you chose.</p>`,
+    <p class="hint">Both are fine. What matters is that you chose.</p>
+    <details class="p-more" ${p.moods.length || p.before ? 'open' : ''}><summary>Add a note for later <span style="font-weight:400">(optional)</span></summary>
+      <div class="field"><span class="lab">What were you feeling?</span>${moodPicker(p.moods)}</div>
+      <div class="field"><label for="p-before">What happened just before?</label><textarea class="input" id="p-before" maxlength="500" data-bind="before" placeholder="A message, a long day, walking past the kitchen…">${esc(p.before)}</textarea></div></details>`,
     `<span class="spacer"></span><button class="btn calm" data-act="p-done" ${p.choice ? '' : 'disabled'}>Done</button>`];
   // done
   const drop = p.u1 && p.u2 && p.u2 < p.u1;
@@ -279,7 +283,7 @@ function tick() {
   const l = $('#pz-left'), b = $('#pz-breath'), pr = $('#pz-prompt');
   if (l) l.textContent = `${Math.floor(left / 60000)}:${pad(Math.floor(left / 1000) % 60)}`;
   if (b) b.textContent = el % 10000 < 4000 ? 'Breathe in' : 'Breathe out';
-  if (pr) { const t = SURF_PROMPTS[Math.floor(el / 20000) % SURF_PROMPTS.length]; if (pr.textContent !== t) pr.textContent = t; }
+  if (pr) { const w = WAYS[sheet.p.way], L = w && w[3] ? w[3] : SURF_PROMPTS, t = L[Math.floor(el / 20000) % L.length]; if (pr.textContent !== t) pr.textContent = t; }
   if (!left) { stopTimer(); sheet.p.mins = sheet.dur; sheet.step = 'choose'; renderSheet(); }
 }
 

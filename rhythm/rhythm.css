@@ -729,3 +729,19 @@ textarea.input{min-height:72px;resize:vertical}
 /* Highlighted routine button in dark mode */
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .rt-btn.hot{background:linear-gradient(135deg,#3a2234,#252a44)!important;box-shadow:0 0 0 2px #b0207a!important}}
 :root[data-theme=dark] .rt-btn.hot{background:linear-gradient(135deg,#3a2234,#252a44)!important;box-shadow:0 0 0 2px #b0207a!important}
+
+/* Pause: rating numbers readable on the ocean in light and dark; one-tap ways to ride the wave */
+.sheet.ocean .sc{background:rgba(255,255,255,.92)!important;color:#2a2224!important;border-color:transparent!important}
+.sheet.ocean .sc.on{background:#2a2266!important;color:#fff!important;box-shadow:0 0 0 2px #fff!important}
+.sheet.ocean .sc-ends,.sheet.ocean .sc-lbl{color:rgba(255,255,255,.88)!important}
+.sheet.ocean .ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.sheet.ocean .way{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:none;border-radius:18px;padding:12px;background:rgba(255,255,255,.92);color:#2a2224;min-height:92px}
+.sheet.ocean .way .e{font-size:26px;line-height:1}
+.sheet.ocean .way b{font-size:15px}
+.sheet.ocean .way small{font-size:12px;color:#5a4f52;line-height:1.25}
+.sheet.ocean .way:active{transform:scale(.97)}
+.sheet.ocean .linkish{border:none;background:none;color:#fff!important;text-decoration:underline;font-size:14px;padding:8px 0}
+.sheet.ocean .way-big{font-size:96px;line-height:1;margin:10px auto;animation:waybob 4s ease-in-out infinite}
+@keyframes waybob{50%{transform:translateY(-8px) scale(1.04)}}
+.sheet.ocean .p-more summary{color:#fff;font-weight:700;cursor:pointer;margin:10px 0}
+.sheet.ocean .dur{display:flex;gap:6px}

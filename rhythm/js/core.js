@@ -160,7 +160,7 @@ function normPause(p) {
   if (!p || typeof p !== 'object') return null;
   return { id: str(p.id, 40) || uid(), at: isHM(p.at) ? p.at : null, moods: normMoods(p.moods), before: str(p.before, 500),
     hungry: ['yes', 'no', 'unsure'].includes(p.hungry) ? p.hungry : null, u1: clampInt(p.u1, 1, 10), u2: clampInt(p.u2, 1, 10),
-    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat', 'craft'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80), helped: (Array.isArray(p.helped) ? p.helped : []).filter(h => typeof h === 'string' && /^[a-z]{2,10}$/.test(h)).slice(0, 10) };
+    mins: clampInt(p.mins, 0, 60) || 0, choice: ['enjoy', 'other', 'eat', 'craft'].includes(p.choice) ? p.choice : null, alt: str(p.alt, 80), way: /^[a-z]{2,10}$/.test(p.way || '') ? p.way : '', helped: (Array.isArray(p.helped) ? p.helped : []).filter(h => typeof h === 'string' && /^[a-z]{2,10}$/.test(h)).slice(0, 10) };
 }
 function normCheckin(c) {
   if (!c || typeof c !== 'object') return null;
