@@ -335,6 +335,17 @@ textarea.input{min-height:72px;resize:vertical}
 @keyframes up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.breath::before{transform:scale(.8)}}
+
+/* d3 visuals */
+.moodmap { margin: 2px 0 10px; }
+.moodmap svg, .garden svg { display: block; width: 100%; height: auto; overflow: visible; }
+.moodmap .md { cursor: pointer; }
+.moodmap .md.last .halo { animation: mpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes mpulse { 0%,100% { opacity: .35; transform: scale(1); } 50% { opacity: .1; transform: scale(1.6); } }
+.garden .fl { cursor: pointer; }
+.garden .fl.crafted .petals { animation: sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .moodmap .md.last .halo, .garden .fl.crafted .petals { animation: none; } }
 </style>
 </head>
 <body>
@@ -359,6 +370,7 @@ textarea.input{min-height:72px;resize:vertical}
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 
+<script src="d3.min.js"></script>
 <script>
 'use strict';
 
@@ -602,7 +614,7 @@ function save() {
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = load();
-const ui = { lens: 'overall', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
+const ui = { lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
@@ -618,8 +630,11 @@ function render() {
   applyTheme();
   document.querySelectorAll('.tab[data-view]').forEach(b => { b.classList.toggle('on', b.dataset.view === ui.view); b.setAttribute('aria-current', b.dataset.view === ui.view ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
+  viz.mood = null; viz.garden = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
     (ui.view === 'day' ? renderDay() : ui.view === 'week' ? renderWeek() : ui.view === 'year' ? renderYear() : ui.view === 'move' ? renderMove() : renderSettings());
+  if (viz.mood) drawMoodMap(viz.mood);
+  if (viz.garden) drawGarden(viz.garden);
 }
 function applyTheme() { const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
@@ -1205,6 +1220,7 @@ function resetSheet() {
 function moodCard(d) {
   const cs = (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   let h = `<section class="card"><h2>Mood <small>${cs.length ? plural(cs.length, 'check-in') : ''}</small></h2>`;
+  if (cs.some(c => c.emotions.some(w => EMO[w])) && window.d3) { h += '<div class="moodmap" id="moodmap"></div>'; viz.mood = cs; }
   for (const c of cs) {
     const tags = [...c.people, ...c.places, ...c.events];
     h += `<div class="ci-row"><span class="ci-dots">${c.emotions.slice(0, 3).map(w => `<i class="qdot" style="background:${emoColor(w)};margin:0"></i>`).join('')}</span>
@@ -1589,7 +1605,7 @@ async function makeFinishedImage() {
 function markProjectShared(id) { state.sharedProjects = [...new Set([...(state.sharedProjects || []), id])].slice(-200); save(); }
 
 /* ---------- Year: one block per day ---------- */
-const LENSES = [['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
+const LENSES = [['garden', '🌸 Garden'], ['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
 function dayMood(d, k) {
   const c = {};
   for (const ci of d.checkins || []) ci.emotions.forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 2; });
@@ -1616,10 +1632,12 @@ function cellColor(k, lens) {
 }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
+  if (ui.lens === 'garden' && !window.d3) ui.lens = 'overall';
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
-  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>one block per day</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
-    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>
-    <section class="card"><div class="ygrid"><div></div>${Array.from({ length: 12 }, (_, m) => `<div class="yh">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</div>`).join('')}`;
+  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
+    <div class="ylens" role="group">${LENSES.map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`;
+  if (ui.lens === 'garden') return h + gardenSection(y);
+  h += `<section class="card"><div class="ygrid"><div></div>${Array.from({ length: 12 }, (_, m) => `<div class="yh">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</div>`).join('')}`;
   for (let day = 1; day <= 31; day++) {
     h += `<div class="yd">${day % 5 === 0 || day === 1 ? day : ''}</div>`;
     for (let m = 0; m < 12; m++) {
@@ -1643,6 +1661,96 @@ function renderYear() {
   const wms = Array.from({ length: 12 }, (_, m) => `${y}-${pad(m + 1)}`).filter(mk => Object.keys(state.days).some(k => k.startsWith(mk)) || (cb && Object.keys(cb.days || {}).some(k => k.startsWith(mk))));
   if (wms.length) h += `<div style="margin-top:12px"><span class="lab" style="font-size:13px;color:var(--muted);font-weight:700">Month wrapped</span><div class="chips" style="margin-top:6px">${wms.map(mk => `<button class="chip" data-act="wrapped" data-mk="${mk}">🎁 ${esc(dfmt(parseKey(mk + '-01'), { month: 'short' }))}</button>`).join('')}</div></div>`;
   return h + '<p class="hint">Tap a day to open it.</p></section>';
+}
+
+
+/* ---------- d3 visuals: living mood map and year garden ---------- */
+const viz = { mood: null, garden: null, sig: {} };
+const hash01 = (str, salt) => { let h = 2166136261 ^ salt; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+const QSIGN = { red: [-1, 1], yellow: [1, 1], blue: [-1, -1], green: [1, -1] };
+// Each feeling gets a fixed spot inside its quadrant: x = pleasantness, y = energy, both -1..1.
+function emoPoint(w) {
+  const q = EMO[w]; if (!q) return null; const [sx, sy] = QSIGN[q];
+  return [sx * (0.18 + 0.72 * hash01(w, 1)), sy * (0.18 + 0.72 * hash01(w, 2))];
+}
+function ciPoint(c) {
+  const ps = c.emotions.map(emoPoint).filter(Boolean); if (!ps.length) return null;
+  return [d3.mean(ps, p => p[0]), d3.mean(ps, p => p[1])];
+}
+function drawMoodMap(cs) {
+  const el = document.getElementById('moodmap'); if (!el || !window.d3) return;
+  const pts = cs.map(c => ({ c, p: ciPoint(c) })).filter(o => o.p);
+  const sig = pts.map(o => o.c.id + o.c.emotions.join()).join('|'), animate = viz.sig.mood !== sig; viz.sig.mood = sig;
+  const W = 340, H = 250, pad = 14;
+  const x = d3.scaleLinear([-1, 1], [pad, W - pad]), y = d3.scaleLinear([-1, 1], [H - pad, pad]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Your check-ins today on the mood meter');
+  const defs = svg.append('defs');
+  const glow = defs.append('filter').attr('id', 'mglow').attr('x', '-100%').attr('y', '-100%').attr('width', '300%').attr('height', '300%');
+  glow.append('feGaussianBlur').attr('stdDeviation', 5);
+  QUADS.forEach(([q, , col]) => {
+    const g = defs.append('radialGradient').attr('id', 'mq-' + q).attr('cx', QSIGN[q][0] > 0 ? '100%' : '0%').attr('cy', QSIGN[q][1] > 0 ? '0%' : '100%').attr('r', '120%');
+    g.append('stop').attr('offset', '0%').attr('stop-color', col).attr('stop-opacity', .34);
+    g.append('stop').attr('offset', '100%').attr('stop-color', col).attr('stop-opacity', .06);
+    const [sx, sy] = QSIGN[q];
+    svg.append('rect').attr('x', sx < 0 ? x(-1) : x(0) + 2).attr('y', sy > 0 ? y(1) : y(0) + 2).attr('width', x(0) - x(-1) - 2).attr('height', y(-1) - y(0) - 2).attr('rx', 16).attr('fill', `url(#mq-${q})`);
+  });
+  svg.append('text').attr('x', x(0) + 6).attr('y', y(1) + 14).text('energy ↑').attr('style', 'font-size:10px;fill:var(--muted);font-weight:600');
+  svg.append('text').attr('x', x(1) - 6).attr('y', y(0) - 6).attr('text-anchor', 'end').text('pleasant →').attr('style', 'font-size:10px;fill:var(--muted);font-weight:600');
+  // Trail through the day.
+  if (pts.length > 1) {
+    const path = svg.append('path').attr('d', d3.line().curve(d3.curveCatmullRom.alpha(.5))(pts.map(o => [x(o.p[0]), y(o.p[1])])))
+      .attr('fill', 'none').attr('stroke-width', 2.5).attr('stroke-linecap', 'round').attr('style', 'stroke:var(--muted);opacity:.45').attr('stroke-dasharray', '1 6');
+    if (animate) { const L = path.node().getTotalLength(); path.attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(400 + 350 * pts.length).ease(d3.easeCubicInOut).attr('stroke-dashoffset', 0).on('end', () => path.attr('stroke-dasharray', '1 6')); }
+  }
+  const g = svg.selectAll('g.md').data(pts).join('g').attr('class', (o, i) => 'md' + (i === pts.length - 1 ? ' last' : ''))
+    .attr('data-act', 'checkin').attr('data-id', o => o.c.id).attr('transform', o => `translate(${x(o.p[0])},${y(o.p[1])})`);
+  const colOf = o => emoColor(o.c.emotions.find(w => EMO[w]));
+  g.append('circle').attr('class', 'halo').attr('r', 14).attr('fill', colOf).attr('opacity', .35).attr('filter', 'url(#mglow)');
+  const dot = g.append('circle').attr('r', animate ? 0 : 8).attr('fill', colOf).attr('style', 'stroke:var(--surface);stroke-width:2.5');
+  g.append('text').attr('y', -14).attr('text-anchor', 'middle').text(o => o.c.at || '').attr('style', 'font-size:10px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px');
+  if (animate) { dot.transition().delay((o, i) => 300 + i * 350).duration(600).ease(d3.easeBackOut.overshoot(2.2)).attr('r', 8); g.attr('opacity', 0).transition().delay((o, i) => 250 + i * 350).duration(300).attr('opacity', 1); }
+}
+
+function gardenSection(y) {
+  viz.garden = { y };
+  return `<section class="card garden-card"><h2>Your year as a garden <small>${y}</small></h2><div class="garden" id="garden"></div>
+    <div class="ylegend" style="margin-top:8px"><span><i style="background:${QUAD.yellow[2]}"></i>heart = mood that day</span><span><i style="background:#b8466e;border-radius:50% 0"></i>petals = you crafted</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #6f8f7a"></i>leaf ring = you moved</span><span>bigger = more meals in rhythm</span></div>
+    <p class="hint">Tap a flower to open that day.</p></section>`;
+}
+function drawGarden({ y }) {
+  const el = document.getElementById('garden'); if (!el || !window.d3) return;
+  const tk = keyOf(today()), S = state.settings, days = [];
+  for (let m = 0; m < 12; m++) for (let dd = 1; dd <= 31; dd++) {
+    const dt = new Date(y, m, dd); if (dt.getMonth() !== m) continue;
+    const k = keyOf(dt), d = state.days[k] || {}, e = cbDay(k);
+    const crafted = e ? (e.projects || []).map(cbProject).filter(Boolean) : [];
+    const ms = S.meals.filter(mm => mm.on), eaten = ms.filter(mm => d.meals && d.meals[mm.id]).length;
+    const moved = (d.moves || []).length > 0 || (d.ch || []).length > 0;
+    const mood = dayMood(d, k), logged = Object.keys(d).length > 0 || crafted.length > 0;
+    const disc = crafted.length ? cbDisc(crafted[0].disciplineId) : null;
+    days.push({ k, m, dd, future: k > tk, crafted: crafted.length, petal: disc && /^#[0-9a-f]{6}$/i.test(disc.color) ? disc.color : '#b8466e', moved, mood, logged, size: ms.length ? eaten / ms.length : 0, today: k === tk, label: dfmt(dt, { day: 'numeric', month: 'long' }) });
+  }
+  const sig = y + JSON.stringify(days.map(d => [d.crafted, d.moved, d.mood, d.logged, d.size])), animate = viz.sig.garden !== sig; viz.sig.garden = sig;
+  const W = 360, lab = 18, cw = (W - lab) / 12, ch = 17, H = 14 + 31 * ch;
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Year ${y} as a garden`);
+  svg.selectAll('text.mh').data(d3.range(12)).join('text').attr('x', m => lab + m * cw + cw / 2).attr('y', 9).attr('text-anchor', 'middle').text(m => dfmt(new Date(y, m, 1), { month: 'narrow' })).attr('style', 'font-size:9px;font-weight:700;fill:var(--muted)');
+  svg.selectAll('text.dl').data([1, 5, 10, 15, 20, 25, 30]).join('text').attr('x', 0).attr('y', dd => 14 + (dd - 1) * ch + ch / 2 + 3).text(dd => dd).attr('style', 'font-size:8px;fill:var(--muted)');
+  const petal = d3.range(5).map(i => i * 72);
+  const fl = svg.selectAll('g.fl').data(days).join('g').attr('class', d => 'fl' + (d.crafted ? ' crafted' : ''))
+    .attr('transform', d => `translate(${lab + d.m * cw + cw / 2},${14 + (d.dd - 1) * ch + ch / 2})`);
+  fl.filter(d => !d.future).attr('data-act', 'goto-day').attr('data-k', d => d.k).append('title').text(d => d.label);
+  const inner = fl.append('g').attr('class', 'in');
+  inner.filter(d => !d.logged || d.future).append('circle').attr('r', 1.6).attr('style', d => `fill:var(--muted);opacity:${d.future ? .15 : .3}`);
+  const live = inner.filter(d => d.logged && !d.future);
+  live.filter(d => d.moved).append('circle').attr('r', 7.6).attr('fill', 'none').attr('stroke', '#6f8f7a').attr('stroke-width', 1.6).attr('opacity', .85);
+  const ps = live.filter(d => d.crafted).append('g').attr('class', 'petals');
+  ps.selectAll('ellipse').data(d => petal.map(a => ({ a, c: d.petal, n: d.crafted }))).join('ellipse')
+    .attr('rx', 2.6).attr('ry', p => p.n > 1 ? 4.6 : 4).attr('cy', -4).attr('transform', p => `rotate(${p.a})`).attr('fill', p => p.c).attr('opacity', .85);
+  live.append('circle').attr('r', d => 2.2 + 1.8 * d.size).attr('style', d => `fill:${d.mood ? QUAD[d.mood][2] : 'var(--muted)'};${d.mood ? '' : 'opacity:.55'}`);
+  fl.filter(d => d.today).append('circle').attr('r', 8.4).attr('fill', 'none').attr('stroke-dasharray', '2 2').attr('style', 'stroke:var(--text);stroke-width:1');
+  if (animate) {
+    inner.attr('transform', 'scale(0)').transition().delay(d => d.m * 70 + d.dd * 12).duration(700).ease(d3.easeBackOut.overshoot(1.8)).attr('transform', 'scale(1)');
+  }
 }
 
 /* ---------- How We Feel import ---------- */
