@@ -385,7 +385,7 @@ function renderSettings() {
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send the reply page to your partner</button></section>
-  <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
+  <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match phone']])}</section>
   </details>
   <section class="card"><h2>Backup</h2>
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>

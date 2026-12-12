@@ -322,7 +322,8 @@ function normalize(raw) {
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);
   const rl = (v, def) => Array.isArray(v) ? [...new Set(v.map(a => str(a, 80)).filter(Boolean))].slice(0, 15) : [...def];
   S.routine = { morn: rl(s.routine && s.routine.morn, MORN), wind: rl(s.routine && s.routine.wind, WIND) };
-  S.theme = ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system';
+  S.themeChosen = s.themeChosen === true;
+  S.theme = S.themeChosen && ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'light';
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;

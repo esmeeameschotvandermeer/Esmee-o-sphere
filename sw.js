@@ -3,7 +3,7 @@
 // fallback. It never touches the other apps' files or caches: each app in
 // its own folder has its own service worker.
 const PREFIX = "esmee-o-sphere-";
-const CACHE = PREFIX + "v4";
+const CACHE = PREFIX + "v5";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const OWN = new Set(FILES.map(f => new URL(f, self.registration.scope).href));
 

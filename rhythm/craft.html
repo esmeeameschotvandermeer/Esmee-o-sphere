@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{var L=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}).look;document.documentElement.dataset.look=L==="studio"?"studio":"pride";}catch(e){document.documentElement.dataset.look="pride";}</script>
+<script>try{var RS=(JSON.parse(localStorage.getItem("rhythm.v1")||"{}").settings||{}),L=RS.look,T=RS.themeChosen===true?RS.theme:"light";document.documentElement.dataset.look=L==="studio"?"studio":"pride";if(T==="light"||T==="dark")document.documentElement.dataset.theme=T;}catch(e){document.documentElement.dataset.look="pride";document.documentElement.dataset.theme="light";}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Craft · Rhythm</title>
@@ -1295,14 +1295,18 @@ ui.q = ''; ui.calMonth = ''; ui.calDay = '';
 function saveUI() { try { localStorage.setItem('craftboard.ui', JSON.stringify(ui)); } catch (e) { /* fine */ } }
 
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => state.settings.theme === 'dark' || (state.settings.theme === 'auto' && darkMQ.matches);
+function rhythmSettings() { try { return JSON.parse(localStorage.getItem('rhythm.v1') || '{}').settings || {}; } catch (_) { return {}; } }
+// Light or dark is shared with the rest of Rhythm: Rhythm's setting wins, so every tab looks the same.
+function sharedTheme() { const r = rhythmSettings(); const t = r.themeChosen === true ? r.theme : 'light'; return t === 'dark' ? 'dark' : t === 'system' ? 'auto' : 'light'; }
+function setSharedTheme(t) { try { const o = JSON.parse(localStorage.getItem('rhythm.v1') || '{}'); o.settings = o.settings || {}; o.settings.theme = t === 'auto' ? 'system' : t; o.settings.themeChosen = true; localStorage.setItem('rhythm.v1', JSON.stringify(o)); } catch (_) {} }
+const isDark = () => { const t = sharedTheme(); return t === 'dark' || (t === 'auto' && darkMQ.matches); };
 function currentTheme() {
   const th = THEMES.find((x) => x.id === state.settings.accent) || THEMES[0];
   return th;
 }
 function applyTheme() {
   const root = document.documentElement;
-  const t = state.settings.theme;
+  const t = sharedTheme(); state.settings.theme = t;
   if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
   let th = currentTheme(), v = isDark() ? th.dark : th.light;
   // The Craft tab follows Rhythm's look: its own colour themes only apply in the soft studio look.
@@ -3145,7 +3149,7 @@ view.addEventListener('change', (e) => {
   else if (t.id === 'hpw') s.hoursPerWeek = Math.max(0.5, +t.value || 5);
   else if (t.id === 'setStreak') s.streak = t.checked;
   else if (t.id === 'setCelebrate') s.celebrate = t.checked;
-  else if (t.id === 'setTheme') { s.theme = t.value; applyTheme(); }
+  else if (t.id === 'setTheme') { s.theme = t.value; setSharedTheme(t.value); applyTheme(); }
   else if (t.dataset.gname) { const g = state.tagGroups.find((x) => x.id === t.dataset.gname); if (g) g.name = t.value.trim() || g.name; }
   else if (t.dataset.dfield) {
     const d = discById(t.closest('[data-disc]').dataset.disc);

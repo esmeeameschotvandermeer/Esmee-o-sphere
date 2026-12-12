@@ -10,7 +10,7 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --bg: #1b1a19;
     --card: #262422;
     --ink: #f1ece6;

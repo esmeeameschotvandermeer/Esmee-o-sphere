@@ -158,7 +158,7 @@ document.addEventListener('click', e => {
     }
     // settings
     case 'set': {
-      const n = t.dataset.name; S[n] = t.dataset.v; save(); render(); break;
+      const n = t.dataset.name; S[n] = t.dataset.v; if (n === 'theme') S.themeChosen = true; save(); render(); break;
     }
     case 'routine-edit': closeSheet(); ui.view = 'settings'; render(); setTimeout(() => { const el = document.getElementById('routines'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); break;
     case 'rt-del': { const L = S.routine[t.dataset.k]; if (L) { L.splice(Number(t.dataset.i), 1); save(); render(); } break; }
