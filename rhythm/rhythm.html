@@ -2273,14 +2273,14 @@ function yarnCard(k, d) {
   if (!window.d3) return '';
   const ev = yarnEvents(k, d); if (ev.cis.length + ev.marks.length < 1) return '';
   viz.yarn = { k };
-  return `<section class="card"><h2>🧵 Your day as a yarn</h2><div class="yarn" id="yarn"></div></section>`;
+  return `<section class="card"><h2>🧶 ${pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn'}</h2><div class="yarn" id="yarn"></div></section>`;
 }
 function drawYarn({ k }) {
   const el = document.getElementById('yarn'); if (!el) return;
   const d = state.days[k] || {}, ev = yarnEvents(k, d);
   const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
   const lo = Math.min(360, d3.min(all) - 20), hi = Math.max(1320, d3.max(all) + 20);
-  const W = 340, H = 104, cy = 58, x = d3.scaleLinear([lo, hi], [14, W - 26]);
+  const W = 340, H = 104, cy = 58, x = d3.scaleLinear([lo, hi], [14, W - 40]);
   const sig = k + JSON.stringify(ev), animate = viz.sig.yarn !== sig; viz.sig.yarn = sig;
   const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Your day as a yarn thread');
   const gid = 'yg' + k.replace(/-/g, ''), grad = svg.append('defs').append('linearGradient').attr('id', gid).attr('gradientUnits', 'userSpaceOnUse').attr('x1', x(lo)).attr('x2', x(hi)).attr('y1', 0).attr('y2', 0);
@@ -2302,7 +2302,8 @@ function drawYarn({ k }) {
   const kg = svg.selectAll('g.yk').data(ev.marks).join('g').attr('transform', m => `translate(${x(m.m)},${yAt(x(m.m))})`);
   kg.append('path').attr('d', 'M-4 0c0-7 8-7 8 0s-8 7-8 0').attr('fill', 'none').attr('style', 'stroke:var(--text);opacity:.55').attr('stroke-width', 2);
   kg.append('text').attr('y', 24).attr('text-anchor', 'middle').attr('font-size', 13).text(m => m.ico).append('title').text(m => m.l);
-  if (ev.crafted) { const g = svg.append('g').attr('transform', `translate(${x(hi) + 8},${yAt(x(hi))})`); g.append('circle').attr('r', 9).attr('fill', '#b0207a'); ['#ffed00', '#00a83a', '#3a6bff'].forEach((c, i) => g.append('path').attr('d', `M-8 ${-4 + i * 4}q8 -4 16 0`).attr('stroke', c).attr('stroke-width', 1.6).attr('fill', 'none')); g.append('title').text('You crafted today'); }
+  if (pomOn()) svg.append('g').attr('transform', `translate(${x(hi) - 6},${yAt(x(hi)) - 26})`).html(pomSvg(36, 'joy').replace('class="pom-svg ', 'class="'));
+  else if (ev.crafted) { const g = svg.append('g').attr('transform', `translate(${x(hi) + 8},${yAt(x(hi))})`); g.append('circle').attr('r', 9).attr('fill', '#b0207a'); ['#ffed00', '#00a83a', '#3a6bff'].forEach((c, i) => g.append('path').attr('d', `M-8 ${-4 + i * 4}q8 -4 16 0`).attr('stroke', c).attr('stroke-width', 1.6).attr('fill', 'none')); g.append('title').text('You crafted today'); }
   svg.selectAll('text.yt').data(d3.range(Math.ceil(lo / 180) * 180, hi + 1, 180)).join('text').attr('x', m => x(m)).attr('y', H - 2).attr('text-anchor', 'middle').text(m => `${Math.floor(m / 60) % 24}:00`).attr('style', 'font-size:9px;fill:var(--muted)');
   if (animate) { mg.attr('opacity', 0).transition().delay(c => 300 + (x(c.m) / W) * 1300).attr('opacity', 1); kg.attr('opacity', 0).transition().delay(m => 300 + (x(m.m) / W) * 1300).attr('opacity', 1); }
 }
@@ -2631,11 +2632,16 @@ function wrapText(ctx, text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
+let pomImgCache = null;
+function pomImage() {
+  if (!pomImgCache) { const im = new Image(); im.onload = () => { if (sheet && sheet.kind === 'share') makeShareImage(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pomSvg(120, 'joy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); pomImgCache = im; }
+  return pomImgCache.complete && pomImgCache.naturalWidth ? pomImgCache : null;
+}
 // The yarn timeline drawn for the shared picture.
 function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
   ctx.save();
   ctx.fillStyle = '#f3ece6'; roundRect(ctx, x0 - 8, y0 - 20, w + 16, h + 20, 28); ctx.fill();
-  ctx.fillStyle = '#776a6d'; ctx.font = `700 26px ${font}`; ctx.fillText('MY DAY AS A YARN', x0 + 20, y0 + 20);
+  ctx.fillStyle = '#776a6d'; ctx.font = `700 26px ${font}`; ctx.fillText(pomOn() ? `${pomName().toUpperCase()}'S YARN OF MY DAY` : 'MY DAY AS A YARN', x0 + 20, y0 + 20);
   const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
   const lo = Math.min(360, Math.min(...all) - 20), hi = Math.max(1320, Math.max(...all) + 20);
   const X = m => x0 + 30 + (m - lo) / (hi - lo) * (w - 90), cy = y0 + h / 2 + 14, Y = px => cy + 10 * Math.sin(px / 16) + 4 * Math.sin(px / 46);
@@ -2647,7 +2653,9 @@ function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
   ctx.textAlign = 'center';
   for (const c of ev.cis) { const px = X(c.m); ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(px, Y(px), 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = `700 24px ${font}`; ctx.fillText(emoLabel(c.w), px, Y(px) - 24); }
   ctx.font = `30px ${font}`; for (const m of ev.marks) { const px = X(m.m); ctx.fillStyle = '#2a2224'; ctx.fillText(m.ico, px, Y(px) + 52); }
-  if (ev.crafted) { ctx.font = `34px ${font}`; ctx.fillText('🧶', X(hi) + 30, Y(X(hi)) + 12); }
+  const pim = pomOn() ? pomImage() : null;
+  if (pim) ctx.drawImage(pim, X(hi) + 2, Y(X(hi)) - 62, 84, 84);
+  else if (ev.crafted) { ctx.font = `34px ${font}`; ctx.fillText('🧶', X(hi) + 30, Y(X(hi)) + 12); }
   ctx.fillStyle = '#9a8f92'; ctx.font = `500 20px ${font}`; for (let m = Math.ceil(lo / 180) * 180; m <= hi; m += 180) ctx.fillText(`${Math.floor(m / 60) % 24}:00`, X(m), y0 + h - 6);
   ctx.restore();
 }
