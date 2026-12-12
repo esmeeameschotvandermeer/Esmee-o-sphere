@@ -3,7 +3,10 @@
 function openSheet(s) { sheet = s; renderSheet(); }
 function closeSheet() {
   if (sheet && sheet.kind === 'pause' && ['surf', 'choose'].includes(sheet.step) && !sheet.saved) savePause();
+  const back = ui.evBack && sheet && sheet.kind !== 'evening';
+  if (sheet && sheet.kind === 'evening') ui.evBack = false;
   stopTimer(); sheet = null; $('#sheet-root').innerHTML = ''; document.body.style.overflow = '';
+  if (back) { ui.evBack = false; setTimeout(() => { if (!sheet) openSheet({ kind: 'evening', step: 'catch' }); }, 80); }
 }
 function renderSheet() {
   if (!sheet) return;

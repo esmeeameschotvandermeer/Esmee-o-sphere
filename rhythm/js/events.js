@@ -99,6 +99,14 @@ document.addEventListener('click', e => {
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
+    case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'ev-go': {
+      const w = t.dataset.what;
+      if (w === 'craft') { cbToggleCrafted(t.dataset.v).then(() => { render(); if (sheet && sheet.kind === 'evening') renderSheet(); toast('🎨 Crafting noted'); }); break; }
+      ui.evBack = true;
+      if (w === 'meal') openMeal(t.dataset.v); else if (w === 'mood') openCheckin(); else if (w === 'move') openMove();
+      break;
+    }
     case 'ev-share': closeSheet(); openShare(); break;
     case 'plus-close': closePlus(); break;
     case 'go-craft': location.href = 'craft.html'; break;
@@ -173,7 +181,7 @@ document.addEventListener('click', e => {
     case 'backup-later': state.backupSnooze = keyOf(today()); save(); render(); break;
     case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
-    case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); render(); toast(`${P.label} set`); } break; }
+    case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); const inPlus = !!t.closest('#plus-root'); if (inPlus) closePlus(); render(); toast(`${P.label} mode: ${P.hint}`); } break; }
     case 'wipe':
       if (!ui.delArmed) { ui.delArmed = true; render(); setTimeout(() => { ui.delArmed = false; if (ui.view === 'settings') render(); }, 5000); break; }
       { const prev = JSON.stringify(state); state = defaultState(); state.settings.introSeen = true; ui.delArmed = false; save(); render();

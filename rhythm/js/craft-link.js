@@ -351,7 +351,7 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
-  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
+  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
   { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
     h += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), !dd.craftDone); }
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;

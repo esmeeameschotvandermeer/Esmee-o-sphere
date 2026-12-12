@@ -36,7 +36,7 @@ function miniTiles(k, d) {
 function plusRing() {
   const cur = cb ? currentProject() : null;
   const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"'], ['share', '💬', 'Share']];
-  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p></div>`;
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
@@ -103,6 +103,11 @@ function backupCard() {
   if (!backupDue()) return '';
   return `<section class="card backup-card"><span class="bk-ico" aria-hidden="true">💾</span><div><b>Weekly backup</b><small>Everything, photos included. Pick Google Drive in the share menu.</small></div><div class="bk-btns"><button class="btn primary sm" data-act="backup-share">Save</button><button class="btn sm" data-act="backup-later">Later</button></div></section>`;
 }
+// ---- Mode switch: Gentle / Balanced / Everything, one tap from Today and the + wheel ----
+function modeSwitch(cls) {
+  const cur = presetOf(state.settings);
+  return `<div class="mode-sw ${cls || ''}" role="group" aria-label="How much to log">${Object.entries(PRESETS).map(([id, P]) => `<button class="${cur === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${cur === id}">${P.label}</button>`).join('')}</div>`;
+}
 // ---- Settings presets ----
 const PRESETS = {
   gentle: { label: '🌱 Gentle', hint: 'Just tick meals, a quiet evening, no share reminder. For busy or heavy weeks.', set: S => { S.detail = 'tick'; S.windDown.on = true; S.share.on = false; S.companion = true; S.showCalories = false; } },
@@ -144,9 +149,25 @@ function eveningDue() {
   const S = state.settings, tk = keyOf(today()), now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
   return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - S.windDown.win && now < bed + 120;
 }
-function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: 'wind' }); }
+function eveMissing() {
+  const k = keyOf(today()), d = state.days[k] || {}, now = nowMin(), out = [];
+  for (const m of activeMeals(d)) if (m.on && !(d.meals && d.meals[m.id]) && toMin(m.time) <= now) out.push({ id: 'meal:' + m.id, e: '🍽️', l: m.name || 'Meal', s: `planned around ${m.time}`, act: 'ev-go', what: 'meal', v: m.id });
+  if (!(d.checkins || []).length) out.push({ id: 'mood', e: '💭', l: 'How was your day?', s: 'one quick mood check-in', act: 'ev-go', what: 'mood' });
+  if (!(d.moves || []).length) out.push({ id: 'move', e: '🏃', l: 'Did you move today?', s: 'a walk counts, so do stairs', act: 'ev-go', what: 'move' });
+  const cur = cb ? currentProject() : null, e = cbDay(k);
+  if (cur && !(e && (e.projects || []).length)) out.push({ id: 'craft', e: '🎨', l: `Crafted on ${cur.p.title || 'your project'}?`, s: 'tap if you did, even 10 minutes', act: 'ev-go', what: 'craft', v: cur.p.id });
+  return out;
+}
+function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: eveMissing().length ? 'catch' : 'wind' }); }
 function eveningSheet() {
   const S = state.settings, k = keyOf(today()), d = state.days[k] || {};
+  if (sheet.step === 'catch') {
+    const miss = eveMissing();
+    return ['🌙 Before you wind down', miss.length ? `<p class="lead">A few things aren't logged yet today. Tap any you want to fill in; skip the rest, no problem at all.</p>
+      ${miss.map(m => `<button class="chk ev-miss" data-act="${m.act}" data-what="${m.what}" ${m.v ? `data-v="${esc(m.v)}"` : ''}><i>${m.e}</i><span><b>${esc(m.l)}</b><small>${esc(m.s)}</small></span><em>›</em></button>`).join('')}`
+      : '<p class="lead">Everything is logged for today. Lovely. 💛</p>',
+      '<span class="spacer"></span><button class="btn primary" data-act="ev-wind">On to winding down</button>'];
+  }
   if (sheet.step === 'wind') {
     const done = d.wind || [];
     return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>

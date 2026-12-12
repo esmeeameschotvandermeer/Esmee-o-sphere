@@ -745,3 +745,20 @@ textarea.input{min-height:72px;resize:vertical}
 @keyframes waybob{50%{transform:translateY(-8px) scale(1.04)}}
 .sheet.ocean .p-more summary{color:#fff;font-weight:700;cursor:pointer;margin:10px 0}
 .sheet.ocean .dur{display:flex;gap:6px}
+
+/* Mode switch (Gentle / Balanced / Everything) */
+.mode-sw{display:flex;gap:4px;background:var(--surface-2);border-radius:999px;padding:3px;margin:0 0 12px}
+.mode-sw button{flex:1;border:none;background:none;border-radius:999px;min-height:34px;font-size:12.5px;font-weight:700;color:var(--muted);padding:0 6px}
+.mode-sw button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+[data-look=pride] .mode-sw button.on{background:var(--surface) var(--rainbow) no-repeat bottom/100% 3px}
+.plus-modes{position:absolute;left:16px;right:16px;top:calc(18px + env(safe-area-inset-top));max-width:420px;margin:0 auto;background:rgba(255,255,255,.18)}
+.plus-modes button{color:#fff}
+.plus-modes button.on{background:#fff;color:#2a2224}
+/* Evening catch-up rows */
+.ev-miss{align-items:center}
+.ev-miss span{flex:1;text-align:left}.ev-miss span b{display:block;font-size:14.5px}.ev-miss span small{color:var(--muted);font-size:12px}
+.ev-miss i{font-style:normal}
+.ev-miss em{font-style:normal;color:var(--muted);font-size:20px}
+.ev-miss i{border:none!important;background:none!important;width:28px;font-size:20px;box-shadow:none!important}
+.plus-modes{background:rgba(20,12,40,.55)!important}
+.plus-modes button:not(.on){color:#fff!important;opacity:1}
