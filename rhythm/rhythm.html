@@ -307,6 +307,25 @@ textarea.input{min-height:72px;resize:vertical}
 .dph img{width:100%;height:100%;object-fit:cover;display:block}
 .dph span{position:absolute;left:6px;bottom:5px;background:rgba(0,0,0,.5);color:#fff;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px}
 .dph.missing{display:none}
+.meter{position:relative;padding:0 0 18px 18px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mq{position:relative;aspect-ratio:1.15;border:none;border-radius:18px;background:color-mix(in srgb,var(--qc) 30%,var(--surface));color:var(--text);display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:12px;transition:transform .12s}
+.mq:active{transform:scale(.97)}
+.mq b{font-size:13.5px;line-height:1.25}
+.mq small{font-size:12px;color:var(--muted);line-height:1.3}
+.mq em{position:absolute;top:8px;right:8px;font-style:normal;background:var(--qc);color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:800}
+.ax{position:absolute;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.ay{left:-14px;top:50%;transform:rotate(-90deg) translateX(50%);transform-origin:left top}
+.ax2{bottom:0;right:4px}
+.mzoom{border-radius:20px;background:color-mix(in srgb,var(--qc) 22%,var(--surface));padding:10px 10px 12px}
+.mzoom.anim{animation:zoomq .22s ease-out}
+@keyframes zoomq{from{transform:scale(.5);opacity:.3}to{transform:none;opacity:1}}
+.mzh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.mzh b{font-size:14px}
+.mback{border:none;background:var(--surface);border-radius:999px;padding:0 12px;min-height:36px;font-weight:700;font-size:13px}
+.mwords{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mw{min-height:42px;border:1.5px solid transparent;border-radius:12px;background:var(--surface);font-size:13.5px;font-weight:600;padding:4px}
+.mw.on{background:var(--qc);color:#fff;border-color:var(--qc)}
 .danger-btn{color:#a3462f;border-color:#e3c3b8}
 
 .toast{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;background:var(--text);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -978,9 +997,20 @@ function renderSheet() {
   else if (sheet.kind === 'wrapped') [title, body, foot] = wrappedSheet();
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
-  $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-    <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
-    <div class="sheet-body">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}</div></div>`;
+  const el = $('#sheet-root .sheet');
+  // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.
+  if (el && el._sheet === sheet) {
+    $('#sheet-title').innerHTML = title;
+    $('.sheet-body').innerHTML = body;
+    let f = el.querySelector('.sheet-foot');
+    if (foot) { if (!f) { f = document.createElement('div'); f.className = 'sheet-foot'; el.appendChild(f); } f.innerHTML = foot; } else if (f) f.remove();
+  } else {
+    $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
+      <div class="sheet-body">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}</div></div>`;
+    $('#sheet-root .sheet')._sheet = sheet;
+  }
+  sheet.zoom = false;
   document.body.style.overflow = 'hidden';
   if (sheet.keepScroll) $('.sheet-body').scrollTop = scrollTop;
   sheet.keepScroll = false;
@@ -991,17 +1021,20 @@ function scale(name, val, labels, ends) {
     <div class="sc-ends"><span>${ends[0]}</span><span>${ends[1]}</span></div><p class="sc-lbl">${val ? esc(labels[val]) : ''}</p>`;
 }
 function moodPicker(sel) {
-  const q = sheet.quad || (sel[0] && EMO[sel[0]]) || null;
-  const used = moodUsage();
-  let h = `${sel.length ? `<div class="item-list">${sel.map(w => `<span class="item"><i class="qdot" style="background:${emoColor(w)}"></i>${esc(emoLabel(w))}<button type="button" data-act="mood" data-v="${esc(w)}" aria-label="Remove ${esc(emoLabel(w))}">×</button></span>`).join('')}</div>` : ''}
-    <div class="quads">${QUADS.map(([id, l, c]) => `<button type="button" class="quad ${q === id ? 'on' : ''}" style="--qc:${c}" data-act="quad" data-v="${id}" aria-pressed="${q === id}">${l.replace(', ', '<br>')}</button>`).join('')}</div>`;
-  if (q) {
-    const words = EMO_WORDS[q].split(' ').sort((a, b) => (used[b] || 0) - (used[a] || 0) || a.localeCompare(b));
-    const shown = sheet.moreWords ? words : words.slice(0, 14);
-    h += `<div class="chips" style="margin-top:8px">${shown.map(w => `<button type="button" class="chip ${sel.includes(w) ? 'on' : ''}" style="--qc:${QUAD[q][2]}" data-act="mood" data-v="${w}" aria-pressed="${sel.includes(w)}">${esc(emoLabel(w))}</button>`).join('')}
-      ${words.length > shown.length ? `<button type="button" class="chip" data-act="more-words">More…</button>` : ''}</div>`;
-  } else h += '<p class="hint">Pick the area that fits, then a word.</p>';
-  return h;
+  const q = sheet.quad || null, used = moodUsage();
+  const picked = sel.length ? `<div class="item-list">${sel.map(w => `<span class="item" style="background:color-mix(in srgb,${emoColor(w)} 22%,var(--surface))"><i class="qdot" style="background:${emoColor(w)}"></i>${esc(emoLabel(w))}<button type="button" data-act="mood" data-v="${esc(w)}" aria-label="Remove ${esc(emoLabel(w))}">×</button></span>`).join('')}</div>` : '';
+  if (!q) {
+    const top = id => EMO_WORDS[id].split(' ').sort((a, b) => (used[b] || 0) - (used[a] || 0)).slice(0, 3).map(emoLabel).join(' · ');
+    return picked + `<div class="meter"><span class="ax ay">energy ↑</span>
+      <div class="mgrid">${QUADS.map(([id, l, c]) => { const n = sel.filter(w => EMO[w] === id).length;
+        return `<button type="button" class="mq" style="--qc:${c}" data-act="quad" data-v="${id}"><b>${l.replace(', ', '<br>')}</b><small>${esc(top(id))}</small>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
+      <span class="ax ax2">pleasant →</span></div><p class="hint">Tap the area that fits best to see its feelings.</p>`;
+  }
+  const [id, l, c] = QUAD[q], words = EMO_WORDS[q].split(' ').sort((a, b) => (used[b] || 0) - (used[a] || 0) || a.localeCompare(b));
+  const origin = { red: 'top left', yellow: 'top right', blue: 'bottom left', green: 'bottom right' }[q];
+  return picked + `<div class="mzoom ${sheet.zoom ? 'anim' : ''}" style="--qc:${c};transform-origin:${origin}">
+    <div class="mzh"><button type="button" class="mback" data-act="quad" data-v="">‹ All feelings</button><b>${esc(l)}</b></div>
+    <div class="mwords">${words.map(w => `<button type="button" class="mw ${sel.includes(w) ? 'on' : ''}" data-act="mood" data-v="${w}" aria-pressed="${sel.includes(w)}">${esc(emoLabel(w))}</button>`).join('')}</div></div>`;
 }
 let _usage = null, _usageAt = 0;
 function moodUsage() {
@@ -1182,7 +1215,7 @@ function moodCard(d) {
 function openCheckin(id) {
   const k = keyOf(ui.date), d = state.days[k] || {}, isToday = k === keyOf(today());
   const c = id ? (d.checkins || []).find(x => x.id === id) : null;
-  openSheet({ kind: 'checkin', k, existing: !!c, quad: c && c.emotions[0] ? EMO[c.emotions[0]] : null,
+  openSheet({ kind: 'checkin', k, existing: !!c, quad: null,
     c: c ? JSON.parse(JSON.stringify(c)) : { id: uid(), at: isToday ? nowHM() : '12:00', emotions: [], people: [], places: [], events: [], note: '' } });
 }
 function checkinSheet() {
@@ -1899,7 +1932,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'reset': openReset(); break;
-    case 'quad': sheet.quad = sheet.quad === t.dataset.v ? null : t.dataset.v; sheet.moreWords = false; sheet.keepScroll = true; renderSheet(); break;
+    case 'quad': sheet.quad = t.dataset.v || null; sheet.zoom = !!sheet.quad; sheet.keepScroll = true; renderSheet(); break;
     case 'more-words': sheet.moreWords = true; sheet.keepScroll = true; renderSheet(); break;
     case 'checkin': openCheckin(t.dataset.id); break;
     case 'ci-tag': { const f = t.dataset.f, v = t.dataset.v, c = sheet.c; c[f] = c[f].includes(v) ? c[f].filter(x => x !== v) : [...c[f], v]; sheet.keepScroll = true; renderSheet(); break; }
@@ -2045,6 +2078,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
+{ const hv = location.hash.slice(1); if (['day', 'week', 'year', 'move', 'settings'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 readCraftboard().then(c => { cb = c; if (!sheet) render(); });
