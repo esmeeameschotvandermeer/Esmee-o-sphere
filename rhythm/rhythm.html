@@ -328,8 +328,11 @@ textarea.input{min-height:72px;resize:vertical}
 .mzh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .mzh b{font-size:14px}
 .mback{border:none;background:var(--surface);border-radius:999px;padding:0 12px;min-height:36px;font-weight:700;font-size:13px}
-.mwords{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.mw{min-height:42px;border:1.5px solid transparent;border-radius:12px;background:var(--surface);font-size:13.5px;font-weight:600;padding:4px}
+.mwords{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.mw{min-height:50px;border:1.5px solid transparent;border-radius:12px;background:var(--surface);color:var(--text);font-size:13.5px;padding:6px 9px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.mw b{font-weight:700;text-transform:capitalize}
+.mw small{font-size:11.5px;line-height:1.25;color:var(--muted);font-weight:500}
+.mw.on small{color:rgba(255,255,255,.9)}
 .mw.on{background:var(--qc);color:#fff;border-color:var(--qc)}
 .danger-btn{color:#a3462f;border-color:#e3c3b8}
 
@@ -588,8 +591,16 @@ textarea.input{min-height:72px;resize:vertical}
 .sheet.ocean .sheet-body{position:relative;z-index:2}
 .sheet.ocean h3,.sheet.ocean .lead,.sheet.ocean .lab,.sheet.ocean .hint,.sheet.ocean label{color:#fff!important}
 .sheet.ocean .close{color:#fff}
-.sheet.ocean .soft-box,.sheet.ocean .kind-box,.sheet.ocean .big-choice button,.sheet.ocean .chip,.sheet.ocean .mood-meter,.sheet.ocean .meter{background:rgba(255,255,255,.92);color:#2a2224;border-color:transparent}
+.sheet.ocean .soft-box,.sheet.ocean .kind-box,.sheet.ocean .big-choice button,.sheet.ocean .chip,.sheet.ocean .mood-meter{background:rgba(255,255,255,.92);color:#2a2224;border-color:transparent}
 .sheet.ocean .input{background:rgba(255,255,255,.95);color:#2a2224}
+.sheet.ocean .meter .ax{color:rgba(255,255,255,.85)}
+.sheet.ocean .mq{background:color-mix(in srgb,var(--qc) 40%,#fff);color:#2a2224;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.sheet.ocean .mq small{color:#5a4f52}
+.sheet.ocean .mzoom{background:color-mix(in srgb,var(--qc) 35%,#fff);color:#2a2224}
+.sheet.ocean .mw{background:#fff;color:#2a2224}.sheet.ocean .mw small{color:#6a6062}
+.sheet.ocean .mw.on{background:var(--qc);color:#fff}.sheet.ocean .mw.on small{color:rgba(255,255,255,.9)}
+.sheet.ocean .mback{background:#fff}
+.sheet.ocean .item{background:rgba(255,255,255,.92)!important;color:#2a2224}
 .sheet.ocean .ocean-waves{display:block;position:absolute;left:0;right:0;bottom:0;height:180px;z-index:1;pointer-events:none}
 .ocean-waves i{position:absolute;left:-50%;width:200%;height:120px;bottom:-30px;border-radius:45%;background:rgba(255,255,255,.12);animation:owave 9s ease-in-out infinite}
 .ocean-waves i:nth-child(2){bottom:-50px;background:rgba(255,255,255,.18);animation-duration:12s;animation-delay:-3s}
@@ -713,6 +724,12 @@ const EMO_WORDS = {
 const EMO = {};
 for (const q of Object.keys(EMO_WORDS)) for (const w of EMO_WORDS[q].split(' ')) EMO[w] = q;
 const emoLabel = w => String(w).replace(/_/g, ' ');
+const EMO_DESC = {
+  stressed: 'Too much on your plate', anxious: 'Uneasy about what might happen', worried: 'Thoughts keep circling a problem', frustrated: 'Blocked from what you want', irritated: 'Small things get under your skin', annoyed: 'Mildly bothered by something', tense: 'Body tight, braced for something', nervous: 'Jittery before something matters', restless: 'Can\'t settle or sit still', overwhelmed: 'More than you can handle now', frazzled: 'Scattered and worn thin', jittery: 'Shaky, buzzing energy', angry: 'Strong heat at something unfair', livid: 'Furious, boiling over', scared: 'Sensing danger or threat', frightened: 'Suddenly afraid', apprehensive: 'Dreading what comes next', concerned: 'Caring, with some worry', uneasy: 'Something feels a bit off', troubled: 'Something weighs on your mind', conflicted: 'Pulled two ways at once', confused: 'Can\'t make sense of it', distracted: 'Attention keeps slipping away', panicked: 'Sudden, urgent fear', pressured: 'Pushed to do or be more', embarrassed: 'Self-conscious after a slip', jealous: 'Wanting what someone else has',
+  happy: 'Light and glad', excited: 'Looking forward with energy', energized: 'Full of get-up-and-go', motivated: 'Ready to get things done', focused: 'Locked in on one thing', productive: 'Getting things done', enthusiastic: 'Keen and all in', eager: 'Can\'t wait to start', confident: 'Trusting yourself', optimistic: 'Expecting good things', hopeful: 'Believing it can get better', upbeat: 'Cheerful and positive', curious: 'Wanting to know more', inspired: 'Sparked with new ideas', proud: 'Pleased with what you did', accomplished: 'You achieved something', amazed: 'Wow, filled with wonder', alive: 'Awake and fully here', buoyant: 'Light, bouncing back', challenged: 'Stretched in a good way', chatty: 'Wanting to talk and share', pleased: 'Quietly satisfied', pleasant: 'Nice, easy feeling', good: 'Simply doing well', celebrating: 'Marking a happy moment', playful: 'Silly and light-hearted', surprised: 'Caught off guard, nicely', absorbed: 'Lost in what you\'re doing', attentive: 'Alert and tuned in',
+  tired: 'Low on energy', exhausted: 'Completely drained', sad: 'Heavy and low', lonely: 'Missing connection', bored: 'Nothing holds your interest', meh: 'Neither here nor there', bleh: 'Flat and a bit off', down: 'Low mood', drained: 'Emptied out by something', fatigued: 'Body and mind worn out', weary: 'Tired of it all', spent: 'Nothing left to give', burned_out: 'Worn down over a long time', apathetic: 'Hard to care about anything', disconnected: 'Far from others or yourself', disengaged: 'Checked out', disheartened: 'Lost some hope', hurting: 'In emotional pain', miserable: 'Deeply unhappy', numb: 'Feeling very little', pessimistic: 'Expecting the worst', despair: 'All hope seems gone', ashamed: 'Feeling bad about who you are', guilty: 'Feeling bad about something you did', brooding: 'Stuck on dark thoughts', burdened: 'Carrying a heavy load', avoidant: 'Wanting to hide from it', groggy: 'Foggy and slow', poopy: 'Just a crummy day',
+  calm: 'Still and steady', content: 'Happy with how things are', relaxed: 'Loose and unhurried', chill: 'Easygoing, no rush', peaceful: 'Quiet inside', grateful: 'Thankful for something', at_ease: 'Comfortable, nothing to prove', comfortable: 'Physically and mentally cosy', mellow: 'Soft and gentle', relieved: 'A weight has lifted', satisfied: 'You have what you need', fulfilled: 'Life feels meaningful', connected: 'Close to others', supported: 'Others have your back', valued: 'Seen and appreciated', included: 'Part of the group', carefree: 'No worries right now', thoughtful: 'Reflecting kindly', pensive: 'Quietly lost in thought', rejuvenated: 'Recharged and fresh', clear: 'Mind feels clear', ok: 'Fine, nothing special', safe: 'Protected and secure', loved: 'Cared for deeply', cozy: 'Warm and snug',
+};
 const emoColor = w => (EMO[w] ? QUAD[EMO[w]][2] : '#9a9e95');
 const PEOPLE = ['By Myself', 'Partner', 'Family', 'Friends', 'Kids', 'Co-Workers'];
 const PLACES = ['Home', 'Work', 'Outside', 'Going Out', 'Holiday', 'Commute'];
@@ -879,8 +896,8 @@ const POM_STORIES = {
 const pomOn = () => state.settings.companion !== false;
 const pomName = () => (state.companion && state.companion.name) || 'Pom';
 function dayGlow(k) {
-  const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0 };
-  const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted;
+  const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0, finished: cb && Array.isArray(cb.projects) ? Math.min(2, cb.projects.filter(p => p.status === 'done' && p.endDate === k).length) : 0 };
+  const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted + 3 * t.finished;
   return { g, t };
 }
 const GLOW_FULL = 6, GLOW_ADV = 2;
@@ -1527,7 +1544,7 @@ function moodPicker(sel) {
   const origin = { red: 'top left', yellow: 'top right', blue: 'bottom left', green: 'bottom right' }[q];
   return picked + `<div class="mzoom ${sheet.zoom ? 'anim' : ''}" style="--qc:${c};transform-origin:${origin}">
     <div class="mzh"><button type="button" class="mback" data-act="quad" data-v="">‹ All feelings</button><b>${esc(l)}</b></div>
-    <div class="mwords">${words.map(w => `<button type="button" class="mw ${sel.includes(w) ? 'on' : ''}" data-act="mood" data-v="${w}" aria-pressed="${sel.includes(w)}">${esc(emoLabel(w))}</button>`).join('')}</div></div>`;
+    <div class="mwords">${words.map(w => `<button type="button" class="mw ${sel.includes(w) ? 'on' : ''}" data-act="mood" data-v="${w}" aria-pressed="${sel.includes(w)}"><b>${esc(emoLabel(w))}</b>${EMO_DESC[w] ? `<small>${esc(EMO_DESC[w])}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 let _usage = null, _usageAt = 0;
 function moodUsage() {
@@ -2280,6 +2297,7 @@ const POP_SAY = {
   moves: ['Wheee, you moved!', 'Your body says thank you.', 'Movement glow!'],
   sleep: ['Sleep logged. Rest matters most.', 'Good morning, sleepyhead.'],
   crafted: ['Crafting! My favourite. Double glow!', 'Yarn magic! Double glow!', 'You made something lovely.'],
+  finished: ['You FINISHED something! Triple glow!', 'A finished project! I\'m so proud. Triple glow!'],
 };
 function pomGlowCheck() {
   if (!pomOn()) return;
@@ -2290,7 +2308,7 @@ function pomGlowCheck() {
   if (cur.lv > prev.lv) return pomPop(0, cur.g, `${pomName()} got a new look: ${POM_LEVELS[cur.lv][1].toLowerCase()}! Tap Pom to see.`, `Level ${cur.lv + 1}! 🎉`);
   if (cur.golden && !prev.golden) return pomPop(cur.g - prev.g, cur.g, 'All three done. A rare find is guaranteed tonight.', '🧵 Golden thread!');
   if (cur.g <= prev.g) return;
-  const what = Object.keys(cur.t).find(x => cur.t[x] > prev.t[x]) || 'meals';
+  const what = cur.t.finished > prev.t.finished ? 'finished' : Object.keys(cur.t).find(x => cur.t[x] > prev.t[x]) || 'meals';
   const says = POP_SAY[what] || POP_SAY.meals, say = says[Math.floor(Math.random() * says.length)];
   pomPop(cur.g - prev.g, cur.g, say);
 }
