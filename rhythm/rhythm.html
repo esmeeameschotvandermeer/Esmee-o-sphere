@@ -1706,7 +1706,8 @@ function shareSheet() {
   return ['💬 Share your day', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
     <div class="field"><label for="sh-how">How are you doing?</label><textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="e.g. Rough afternoon, but I paused and went for a walk">${esc(sheet.how)}</textarea></div>
     <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label><textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="e.g. A walk together after dinner would be nice">${esc(sheet.help)}</textarea></div>
-    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>`,
+    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
+    <p class="hint">Your mood check-ins and crafting are included. Private notes never are.</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
 }
 function shareLines(k) {
@@ -1723,8 +1724,18 @@ function shareLines(k) {
   const ex = d.extra || [];
   if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(x => x.name).join(', ') : null]); }
   else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
-  const words = [...new Set((d.checkins || []).flatMap(c => c.emotions))];
-  if (words.length) out.push(['💭', `Felt ${words.slice(0, 4).map(emoLabel).join(', ')}`, null]);
+  // Crafting: what she worked on, how far along, and whether a photo went in the diary.
+  const ce = cbDay(k), cps = ce ? (ce.projects || []).map(cbProject).filter(Boolean) : [];
+  if (cps.length) {
+    const sub = cps.map(p => { const pr = projProgress(p); return pr ? (cps.length === 1 ? `${pr}% done` : `${p.title || 'Untitled'} ${pr}%`) : null; }).filter(Boolean).join(' · ');
+    out.push(['🎨', `Crafted: ${cps.map(p => p.title || 'Untitled').join(', ')}`, [sub, (d.craftPhotos || []).length ? '📷 photo in my craft diary' : ''].filter(Boolean).join(' · ') || null]);
+  } else if (ce && ce.rest) out.push(['🎨', 'Craft rest day', null]);
+  // Every mood check-in: time, feelings (coloured by quadrant) and who/where/what. Private notes never go on the image.
+  for (const c of (d.checkins || []).slice().sort((a, b) => (a.at || '').localeCompare(b.at || ''))) {
+    if (!c.emotions.length && !c.people.length && !c.events.length) continue;
+    const ctx = [c.people.join(', '), c.places.join(', '), c.events.join(', ')].filter(Boolean).join(' · ');
+    out.push(['💭', `${c.at ? c.at + ' · ' : ''}${c.emotions.length ? 'Felt ' + c.emotions.slice(0, 4).map(emoLabel).join(', ') : 'Check-in'}`, ctx || null, 'mood', c.emotions.map(emoColor)]);
+  }
   if ((d.moves || []).length) out.push(['🏃', d.moves.map(m => `${m.label}${m.mins ? ` ${m.mins} min` : ''}`).join(', '), null]);
   for (const c of d.ch || []) out.push([CH[c].ico, CH[c].title + ' ✓', null]);
   const ps = d.pauses || [];
@@ -1737,7 +1748,7 @@ function wrapText(ctx, text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
-function drawShare(k, how, help) {
+function drawShare(k, how, help, photo) {
   const W = 1080, P = 72, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   const c = document.createElement('canvas'), ctx = c.getContext('2d');
   const lines = shareLines(k), date = parseKey(k);
@@ -1746,24 +1757,32 @@ function drawShare(k, how, help) {
   ctx.font = `500 38px ${font}`;
   const notes = [['How I\'m doing', how], ['How you can help today', help]].filter(x => x[1] && x[1].trim()).map(([l, t]) => [l, wrapText(ctx, t.trim(), W - 2 * P - 48)]);
   let H = 250;
-  for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : 78;
+  for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : (l[2] ? 120 : 78);
   if (!lines.length) H += 78;
   for (const n of notes) H += 70 + n[1].length * 52 + 40;
+  const phH = photo ? Math.round((W - 2 * P) * Math.min(0.75, photo.height / photo.width)) : 0;
+  if (photo) H += phH + 50;
   H += 110;
   c.width = W; c.height = H;
-  ctx.fillStyle = '#f6f4ef'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#4f7a68'; ctx.fillRect(0, 0, W, 190);
+  ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#b8466e'; ctx.fillRect(0, 0, W, 190);
   ctx.fillStyle = '#ffffff'; ctx.font = `700 56px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 98);
-  ctx.font = `500 36px ${font}`; ctx.fillStyle = '#dcebe3'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 150);
+  ctx.font = `500 36px ${font}`; ctx.fillStyle = '#f6dbe5'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 150);
   let y = 250;
   ctx.textBaseline = 'alphabetic';
   if (!lines.length) { ctx.fillStyle = '#6a6f66'; ctx.font = `500 40px ${font}`; ctx.fillText('Nothing logged yet', P, y + 20); y += 78; }
   for (const [ico, text, sub, kind, done] of lines) {
     if (kind === 'meal') {
-      ctx.font = `700 38px ${font}`; ctx.fillStyle = done ? '#4f7a68' : '#b9b4a8'; ctx.fillText(ico, P + 30, y);
+      ctx.font = `700 38px ${font}`; ctx.fillStyle = done ? '#6f8f7a' : '#b9b4a8'; ctx.fillText(ico, P + 30, y);
       ctx.font = `500 38px ${font}`; ctx.fillStyle = done ? '#22261f' : '#8b8f86'; ctx.fillText(text, P + 84, y);
       if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 84)[0], P + 84, y + 42); y += 42; }
       y += 62;
+    } else if (kind === 'mood') {
+      const cols = done && done.length ? done : ['#9a9e95'];
+      cols.slice(0, 4).forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(P + 14 + (i % 2) * 22, y - 8 + Math.floor(i / 2) * 22 - (cols.length > 2 ? 11 : 0), 10, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#22261f'; ctx.font = `600 42px ${font}`; ctx.fillText(wrapText(ctx, text, W - P * 2 - 72)[0], P + 72, y + 6);
+      if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 72)[0], P + 72, y + 48); y += 42; }
+      y += 78;
     } else {
       ctx.font = `44px ${font}`; ctx.fillStyle = '#22261f'; ctx.fillText(ico, P, y + 8);
       ctx.font = `600 42px ${font}`; ctx.fillText(text, P + 72, y + 6);
@@ -1771,10 +1790,16 @@ function drawShare(k, how, help) {
       y += 78;
     }
   }
+  if (photo) {
+    const w = W - 2 * P, sc = Math.max(w / photo.width, phH / photo.height), sw = w / sc, sh = phH / sc;
+    ctx.save(); roundRect(ctx, P, y - 20, w, phH, 28); ctx.clip();
+    ctx.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, P, y - 20, w, phH); ctx.restore();
+    y += phH + 50;
+  }
   for (const [label, rows] of notes) {
     const bh = 70 + rows.length * 52;
-    ctx.fillStyle = '#e1ece6'; roundRect(ctx, P - 8, y - 20, W - 2 * P + 16, bh, 28); ctx.fill();
-    ctx.fillStyle = '#3d6555'; ctx.font = `700 30px ${font}`; ctx.fillText(label.toUpperCase(), P + 24, y + 26);
+    ctx.fillStyle = '#f5e3ea'; roundRect(ctx, P - 8, y - 20, W - 2 * P + 16, bh, 28); ctx.fill();
+    ctx.fillStyle = '#8f3556'; ctx.font = `700 30px ${font}`; ctx.fillText(label.toUpperCase(), P + 24, y + 26);
     ctx.fillStyle = '#22261f'; ctx.font = `500 38px ${font}`;
     rows.forEach((r, i) => ctx.fillText(r, P + 24, y + 78 + i * 52));
     y += bh + 40;
@@ -1786,7 +1811,8 @@ function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); 
 // The image is made ahead of time, so tapping Share can open the share menu straight away.
 function makeShareImage() {
   if (!sheet || sheet.kind !== 'share') return;
-  const s0 = sheet, c = drawShare(s0.k, s0.how, s0.help);
+  const s0 = sheet, ids = (state.days[s0.k] || {}).craftPhotos || [];
+  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo);
   c.toBlob(blob => {
     if (sheet !== s0 || !blob) return;
     if (s0.url) URL.revokeObjectURL(s0.url);
@@ -1795,7 +1821,10 @@ function makeShareImage() {
     const img = $('.share-preview');
     if (img) { img.src = s0.url; const b = $('[data-act=share-send]'); if (b) b.disabled = false; }
     else { s0.keepScroll = true; renderSheet(); }
-  }, 'image/png');
+  }, 'image/png'); };
+  if (!ids.length || s0.noPhoto) return go(null);
+  if (s0.photoImg) return go(s0.photoImg);
+  cbPhoto(ids[ids.length - 1]).then(u => { if (!u) return go(null); const im = new Image(); im.onload = () => { s0.photoImg = im; go(im); }; im.onerror = () => go(null); im.src = u; });
 }
 function sendShare() {
   const s0 = sheet; if (!s0 || !s0.file) return;
@@ -2045,6 +2074,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, S = state.settings;
   if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
   if (t.dataset.shareFood !== undefined) { S.share.food = t.checked; save(); makeShareImage(); return; }
   if (t.dataset.meal) {
     const m = S.meals.find(x => x.id === t.dataset.meal); if (!m) return;
