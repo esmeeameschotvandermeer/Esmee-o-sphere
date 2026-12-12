@@ -4,8 +4,10 @@
 // cache version; the cache is only a fallback when offline. All user data
 // lives in localStorage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v24';
-const SHELL_ASSETS = ['./rhythm.html', './craft.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './d3.min.js', './couple.html'];
+const CACHE_NAME = 'rhythm-shell-v25';
+const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/today.js', './js/sheets.js', './js/craft-link.js', './js/scene.js', './js/visuals.js', './js/share.js', './js/events.js',
+  './craft.html', './couple.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './d3.min.js',
+  './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -36,6 +38,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }))
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./rhythm.html') : undefined)))
   );
 });

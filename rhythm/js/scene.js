@@ -1,0 +1,171 @@
+'use strict';
+/* ---------- Redesign step 1: Pom's living scene, the ＋ ring, Journey, Pom tab, morning ritual ---------- */
+function skyPhase() { const h = new Date().getHours(); return h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night'; }
+function wxKind(c) { return c == null ? null : c <= 1 ? 'clear' : c <= 3 ? 'cloud' : c <= 48 ? 'fog' : c <= 67 || (c >= 80 && c <= 82) ? 'rain' : c <= 77 || (c >= 85 && c <= 86) ? 'snow' : 'storm'; }
+function sceneCard(k, d) {
+  const n = nextThing(d), { g } = dayGlow(k), ph = skyPhase(), w = state.wx && state.wx[k], wk = w ? wxKind(w.c) : null;
+  const hr = new Date().getHours(), mood = g >= GLOW_FULL ? 'joy' : ph === 'night' && (hr >= 23 || hr < 6) ? 'sleep' : g >= GLOW_ADV ? 'joy' : '';
+  const ev = yarnEvents(k, d), hasYarn = ev.cis.length + ev.marks.length >= 1;
+  if (hasYarn && window.d3) viz.yarn = { k, noPom: true };
+  const L = pomOn() ? pomLevel() : null;
+  const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
+  const fx = wk === 'rain' || wk === 'storm' ? `<div class="fx rain">${'<i></i>'.repeat(26)}</div>` : wk === 'snow' ? `<div class="fx snow">${'<i></i>'.repeat(22)}</div>` : '';
+  const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
+  const stars = ph === 'night' || ph === 'dusk' ? `<div class="stars">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 53) % 98}%;top:${(i * 37) % 55 + 3}%;animation-delay:${(i % 5) * .6}s"></i>`).join('')}</div>` : '';
+  const mq = moodSkyQuad(d);
+  return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''}">
+    ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${ph !== 'night' && state.settings.look === 'pride' ? '<span class="rbow" aria-hidden="true"></span>' : ''}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
+    <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><span>${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></div>
+    <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
+    <div class="hill h1"></div><div class="hill h2"></div>
+    ${pomOn() ? `<button class="sc-pom" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}
+    ${hasYarn && window.d3 ? '<div class="yarn sc-yarn" id="yarn"></div>' : ''}
+  </section>`;
+}
+function bigAction(k, d) {
+  const e = cbDay(k), crafted = !!(e && (e.projects || []).length), cur = currentProject();
+  if (cb && cur && !crafted) return `<button class="big-act" data-act="fold-open" data-fold="craft"><span>🎨</span><div><b>Craft a little on ${esc(cur.p.title || 'your project')}?</b><small>Even 15 minutes counts double for Pom</small></div></button>`;
+  const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean).find(i => !i.done && i.act);
+  if (it) return `<button class="big-act" data-act="${it.act}"${it.id ? ` data-id="${it.id}"` : ''}${it.fold ? ` data-fold="${it.fold}"` : ''}><span>${it.ico}</span><div><b>${esc(it.l)}</b><small>One more bead towards a golden thread</small></div></button>`;
+  return '';
+}
+function miniTiles(k, d) {
+  const meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length, mv = d.moves || [];
+  return `<div class="tiles"><button data-act="fold-open" data-fold="meals">🍽️<b>${eaten} of ${meals.length}</b><small>meals</small></button><button data-act="fold-open" data-fold="move">🏃<b>${mv.length ? esc(mv[0].label) : '–'}</b><small>${mv.length && mv[0].mins ? mv[0].mins + ' min' : 'movement'}</small></button><button data-act="fold-open" data-fold="sleep">😴<b>${d.sleep ? fmtH(d.sleep.h) : '–'}</b><small>${d.sleep && d.sleep.r ? RESTED[d.sleep.r].toLowerCase() : 'sleep'}</small></button></div>`;
+}
+function plusRing() {
+  const cur = cb ? currentProject() : null;
+  const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"'], ['share', '💬', 'Share']];
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p></div>`;
+}
+function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
+function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
+function jrSeg() {
+  const v = ui.view;
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="seg jr-seg" role="group">${[['week', 'Week'], ['month', 'Month'], ...(monthsWithData() >= 3 || v === 'year' ? [['year', 'Year']] : [])].map(([id, l]) => `<button class="${v === id ? 'on' : ''}" data-act="nav" data-view="${id}">${l}</button>`).join('')}</div></div>`;
+}
+function renderMonth() {
+  ui.mk = ui.mk || keyOf(today()).slice(0, 7);
+  const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
+  const prevSheet = sheet; sheet = { kind: 'wrapped', mk: ui.mk }; let body = '';
+  try { body = wrappedSheet()[1]; } catch (_) { body = '<p class="muted">Nothing to show for this month yet.</p>'; } sheet = prevSheet;
+  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month wrapped</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${ui.mk >= cur ? 'disabled' : ''}>›</button></div><section class="card">${body}</section>${patternsSection()}${paletteSection(y).replace('Mood palettes', 'Mood palettes this year')}`;
+}
+// ---- Mood sky: the scene takes on the colour of today's feelings ----
+function moodSkyQuad(d) {
+  const c = {}; const add = w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 1; };
+  (d.checkins || []).forEach(x => x.emotions.forEach(add)); (d.pauses || []).forEach(p => (p.moods || []).forEach(add)); eatsOf(d).forEach(e => (e.moods || []).forEach(add));
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? top[0] : null;
+}
+const MOOD_SKY = { green: 'calm green sky', yellow: 'golden sky', red: 'warm, stormy-pink sky', blue: 'soft blue, quiet sky' };
+// ---- Yarn constellation: every finished project becomes a star ----
+function constellationCard() {
+  const done = cb && Array.isArray(cb.projects) ? cb.projects.filter(p => p.status === 'done').sort((a, b) => (a.endDate || '').localeCompare(b.endDate || '')) : [];
+  const W = 340, H = 220, sz = { S: 5.5, M: 7, L: 8.5, XL: 10 };
+  const pts = done.map((p, i) => { const a = hash01(p.id, 31), b = hash01(p.id, 32); return { p, x: 22 + ((i * 0.618 + a * 0.5) % 1) * (W - 44), y: 22 + b * (H - 44), r: sz[p.actualSize || p.size] || 4 }; });
+  const sel = pts.find(s => s.p.id === ui.star) || pts[pts.length - 1];
+  const bg = Array.from({ length: 40 }, (_, i) => `<circle cx="${(hash01('bg' + i, 3) * W).toFixed(1)}" cy="${(hash01('bg' + i, 4) * H).toFixed(1)}" r="${(hash01('bg' + i, 5) * 1.1 + .3).toFixed(2)}" fill="#fff" opacity="${(hash01('bg' + i, 6) * .5 + .2).toFixed(2)}"/>`).join('');
+  const thread = pts.length > 1 ? `<path d="M${pts.map(s => `${s.x.toFixed(1)} ${s.y.toFixed(1)}`).join(' L')}" fill="none" stroke="url(#cyarn)" stroke-width="1.6" stroke-dasharray="4 4" opacity=".75"/>` : '';
+  const stars = pts.map((s, i) => `<g class="cstar ${sel && s.p.id === sel.p.id ? 'on' : ''}" data-act="star" data-id="${esc(s.p.id)}" style="animation-delay:${(i % 7) * .4}s"><circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="14" fill="transparent"/><circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r * 2.6}" fill="#fff6c9" opacity=".22"/><path d="M${s.x} ${s.y - s.r * 1.8}L${s.x + s.r * .45} ${s.y - s.r * .45}L${s.x + s.r * 1.8} ${s.y}L${s.x + s.r * .45} ${s.y + s.r * .45}L${s.x} ${s.y + s.r * 1.8}L${s.x - s.r * .45} ${s.y + s.r * .45}L${s.x - s.r * 1.8} ${s.y}L${s.x - s.r * .45} ${s.y - s.r * .45}Z" fill="${['#fdd817', '#f5a9b8', '#5bcefa', '#ffffff', '#ff8c00', '#c785ff'][i % 6]}"/></g>`).join('');
+  return `<section class="card constel"><h2>✨ Yarn constellation</h2><p class="muted" style="margin-top:0">${done.length ? `Every finished project is a star, joined by one yarn thread in the order you made them. ${plural(done.length, 'star')} so far.` : 'When you finish a project, it becomes the first star in this sky.'}</p>
+    <svg viewBox="0 0 ${W} ${H}" class="csky" role="img" aria-label="Constellation of finished projects"><defs><linearGradient id="cyarn" x1="0" x2="1"><stop offset="0" stop-color="#5bcefa"/><stop offset=".25" stop-color="#f5a9b8"/><stop offset=".5" stop-color="#ffed00"/><stop offset=".75" stop-color="#ff8c00"/><stop offset="1" stop-color="#c785ff"/></linearGradient></defs>${bg}${thread}${stars}</svg>
+    ${sel ? `<p class="cstar-cap"><b>${esc(sel.p.title || 'Untitled')}</b> · finished ${esc(sel.p.endDate ? dfmt(parseKey(sel.p.endDate), { day: 'numeric', month: 'long', year: 'numeric' }) : '')}</p>` : ''}</section>`;
+}
+// ---- Backups with photos, and a weekly reminder ----
+function cbAllPhotos() {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve({}); }
+    req.onerror = () => resolve({});
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} resolve({}); };
+    req.onsuccess = () => { const db = req.result; if (!db.objectStoreNames.contains('photos')) { db.close(); return resolve({}); }
+      const out = {}, st = db.transaction('photos', 'readonly').objectStore('photos'), cur = st.openCursor(); const todo = [];
+      cur.onsuccess = () => { const c = cur.result; if (c) { if (c.value instanceof Blob) todo.push([String(c.key), c.value]); c.continue(); } else { db.close();
+        Promise.all(todo.map(([k, b]) => new Promise(r => { const fr = new FileReader(); fr.onload = () => { out[k] = fr.result; r(); }; fr.onerror = () => r(); fr.readAsDataURL(b); }))).then(() => resolve(out)); } };
+      cur.onerror = () => { db.close(); resolve(out); }; };
+  });
+}
+function cbWritePhotos(ph) {
+  const ent = Object.entries(ph || {}).filter(([k, v]) => typeof v === 'string' && v.startsWith('data:image/'));
+  if (!ent.length) return Promise.resolve(0);
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(0); }
+    req.onerror = () => resolve(0);
+    req.onupgradeneeded = () => { const db = req.result; for (const n of ['kv', 'photos', 'snapshots']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); };
+    req.onsuccess = async () => { const db = req.result; const blobs = await Promise.all(ent.map(async ([k, v]) => [k, await (await fetch(v)).blob()]));
+      const tx = db.transaction('photos', 'readwrite'); blobs.forEach(([k, b]) => tx.objectStore('photos').put(b, k)); tx.oncomplete = () => { db.close(); resolve(blobs.length); }; tx.onerror = () => { db.close(); resolve(0); }; };
+  });
+}
+const backupDue = () => { const S = state.settings, last = S.lastExport ? Date.parse(S.lastExport) : 0; return Object.keys(state.days).length >= 3 && Date.now() - last > 7 * 864e5 && state.backupSnooze !== keyOf(today()); };
+function backupCard() {
+  if (!backupDue()) return '';
+  return `<section class="card backup-card"><span class="bk-ico" aria-hidden="true">💾</span><div><b>Weekly backup</b><small>Everything, photos included. Pick Google Drive in the share menu.</small></div><div class="bk-btns"><button class="btn primary sm" data-act="backup-share">Save</button><button class="btn sm" data-act="backup-later">Later</button></div></section>`;
+}
+// ---- Settings presets ----
+const PRESETS = {
+  gentle: { label: '🌱 Gentle', hint: 'Just tick meals, a quiet evening, no share reminder. For busy or heavy weeks.', set: S => { S.detail = 'tick'; S.windDown.on = true; S.share.on = false; S.companion = true; S.showCalories = false; } },
+  balanced: { label: '⚖️ Balanced', hint: 'Hunger before and after each meal, wind-down, a daily share reminder.', set: S => { S.detail = 'light'; S.windDown.on = true; S.share.on = true; S.companion = true; S.showCalories = false; } },
+  all: { label: '🌈 Everything', hint: 'Food, hunger, mood per meal, plus every reminder and couple mode.', set: S => { S.detail = 'full'; S.windDown.on = true; S.share.on = true; S.share.reply = true; S.companion = true; } },
+};
+const presetOf = S => S.detail === 'tick' && !S.share.on ? 'gentle' : S.detail === 'light' && S.share.on ? 'balanced' : S.detail === 'full' && S.share.on ? 'all' : null;
+const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData(state.days[k])).map(k => k.slice(0, 7))).size;
+function renderPomTab() {
+  if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
+  const C = state.companion, unseen = C.stories.some(s => !s.seen);
+  const body = pomNookSheet()[1];
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}${constellationCard()}`;
+}
+// Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
+function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
+// Evening ritual: wind-down, Pom's goodnight, and the share picture, in one gentle flow.
+function eveningDue() {
+  const S = state.settings, tk = keyOf(today()), now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
+  return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - 60 && now < bed + 120;
+}
+function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: 'wind' }); }
+function eveningSheet() {
+  const S = state.settings, k = keyOf(today()), d = state.days[k] || {};
+  if (sheet.step === 'wind') {
+    const done = d.wind || [];
+    return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
+      ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}`,
+      '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
+  }
+  const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
+  const plan = golden ? `${n} is following your golden thread tonight. A rare find is waiting.` : g >= GLOW_ADV ? `${n} has enough glow for an adventure tonight.` : `${n} will rest and watch the stars tonight. Tomorrow is a fresh day.`;
+  return [`✨ Goodnight`, `<div class="night-scene">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 96}%;top:${(i * 37) % 60 + 4}%;animation-delay:${(i % 5) * .5}s"></i>`).join('')}<span class="moon"></span>${pomOn() ? `<div class="ns-pom">${pomSvg(96, 'sleep')}</div>` : ''}</div>
+    <p class="pom-tale">${pomOn() ? esc(plan) : 'Sleep well. Tomorrow is a fresh day.'}</p>
+    <div class="ev-sum"><span>✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</span><span>🧵 ${trioFor(k).map(id => trioItem(k, id)).filter(i => i && i.done).length}/3 trio</span>${d.sleep ? '' : ''}</div>`,
+    `${d.shared ? '' : '<button class="btn" data-act="ev-share">💬 Share today</button>'}<span class="spacer"></span><button class="btn primary" data-act="close">Goodnight 🌙</button>`];
+}
+function openMorning() {
+  const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
+  if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
+  if (!d.sleep) steps.push('sleep');
+  steps.push('trio');
+  state.ritual = tk; save();
+  openSheet({ kind: 'morning', steps, i: 0 });
+}
+function morningSheet() {
+  const st = sheet.steps[sheet.i], last = sheet.i === sheet.steps.length - 1, dots = `<div class="m-dots">${sheet.steps.map((_, j) => `<i class="${j === sheet.i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const next = `<span class="spacer"></span><button class="btn primary" data-act="m-next">${last ? 'Let\'s go ✨' : 'Next'}</button>`;
+  if (st === 'story') {
+    const C = state.companion, ss = C.stories.filter(s => !s.seen), s = ss[ss.length - 1], it = s.item && POM_ITEM[s.item];
+    const text = s.text.replace(/\{n\}/g, pomName()).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
+    return [`🌅 Good morning`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div><p class="pom-tale">${esc(text)}</p>${ss.length > 1 ? `<p class="hint">…and ${plural(ss.length - 1, 'more adventure')} in ${esc(pomName())}'s world.</p>` : ''}</div>${dots}`, next];
+  }
+  if (st === 'sleep') {
+    const hs = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+    return ['😴 How did you sleep?', `<div class="m-hours">${hs.map(h => `<button class="${ui.sleepH === h ? 'on' : ''}" data-act="m-h" data-h="${h}">${fmtH(h)}</button>`).join('')}</div>
+      <p class="lead" style="margin-top:12px">How rested do you feel?</p><div class="rested">${[1, 2, 3, 4, 5].map(r => `<button class="face" data-act="m-sleep" data-r="${r}"><span aria-hidden="true">${FACES[r]}</span><small>${RESTED[r]}</small></button>`).join('')}</div>${dots}`, `<button class="btn" data-act="m-next">Skip</button>`];
+  }
+  const k = keyOf(today()), it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean);
+  return ['🧵 Today\'s trio', `<p class="lead">Three small things for today. Do all three and you spin a golden thread, which means a rare find tonight. Missing them costs nothing.</p><div class="trio-row big">${it.map(i => `<div class="trio-i ${i.done ? 'on' : ''}"><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></div>`).join('')}</div>${dots}`, next];
+}
+function linkWeatherHere() {
+  if (!navigator.geolocation) { toast('Location isn\'t available on this device'); return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    state.settings.weather = { name: 'My location', country: '', lat: Math.round(pos.coords.latitude * 10) / 10, lon: Math.round(pos.coords.longitude * 10) / 10, here: true };
+    state.wxAt = 0; save(); await fetchWeather(true); render(); toast('Weather follows your location');
+  }, () => toast('No location permission. You can type your town in Settings instead.'), { maximumAge: 6 * 36e5, timeout: 15000 });
+}
+
