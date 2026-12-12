@@ -134,7 +134,7 @@ function momentsCard(d) {
 function shareCard(d, isToday) {
   const S = state.settings;
   if (isToday && S.share.on && !d.shared && nowMin() >= toMin(S.share.time)) {
-    return `<section class="card share-due"><h2>💬 Share your day</h2><p>Send a quick picture of today to your husband. It only takes a moment.</p>
+    return `<section class="card share-due"><h2>💬 Share your day</h2><p>Send a quick picture of today to your partner. It only takes a moment.</p>
       <button class="btn primary block" data-act="share">Share today</button></section>`;
   }
   if (!hasData(d) && !isToday) return '';
@@ -382,9 +382,9 @@ function renderSettings() {
     ${S.companion ? `<div class="field" style="margin-top:8px"><label for="pom-name">Name</label><input class="input" id="pom-name" maxlength="24" value="${esc(pomName())}" data-setting="pomName"></div>` : ''}</section>
   <section class="card"><h2>🌦️ Weather link</h2>${S.weather ? `<p>Linked to <b>${esc(S.weather.name)}</b>${S.weather.country ? ' (' + esc(S.weather.country) + ')' : ''}. Sunny and grey days show up in your pattern web.</p><button class="btn sm" data-act="wx-unlink">Unlink</button>`
     : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><button class="btn primary sm" data-act="wx-geo" style="margin-bottom:8px">📍 Use my location</button><div class="btn-row"><input class="input" id="wx-town" placeholder="…or type your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn sm" data-act="wx-link">Link</button></div>`}</section>
-  <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your husband gets a tiny page where he picks a picture (or his own photo), writes a few words and sends it to you as an image on WhatsApp. If he ticks the extra box, it also lands on your Today screen. No accounts, no server.</p>
+  <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
-    <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send him the reply page now</button></section>
+    <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send the reply page to your partner</button></section>
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']])}</section>
   </details>
   <section class="card"><h2>Backup</h2>

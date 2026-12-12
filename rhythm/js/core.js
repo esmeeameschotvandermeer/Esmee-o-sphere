@@ -101,11 +101,11 @@ const CHALLENGES = [
   { id: 'sky', g: 'joy', ico: '🌅', title: 'Look at the sky for a minute', target: 4 },
 ];
 const CH = Object.fromEntries(CHALLENGES.map(c => [c.id, c]));
-const BINGO = ['Walk in the rain', 'Try a new sport or class', 'A walk with your husband', 'Stairs only for a whole week', 'Dance to three songs',
+const BINGO = ['Walk in the rain', 'Try a new sport or class', 'A walk with your partner', 'Stairs only for a whole week', 'Dance to three songs',
   'Walk a route you\'ve never taken', 'Sport 3 times in one week', 'A walk without your phone', 'Morning walk before work', 'Walk in the woods, dunes or a park',
   'Watch the sunset on a walk', 'Shopping on foot or by bike', '10-minute yoga or stretch video', 'Go for a swim', '10,000 steps in one day',
   'Two walks in one weekend', 'Invite a friend for a walk', 'Stretch after every workout for a week', 'A walk on your lunch break'];
-const BINGO_CRAFT = ['Finish a small project', 'Try a new craft technique', 'Craft for 30 minutes on a weekday', 'Make something for someone else', 'Start an idea from your list', 'Craft with a friend or your husband nearby'];
+const BINGO_CRAFT = ['Finish a small project', 'Try a new craft technique', 'Craft for 30 minutes on a weekday', 'Make something for someone else', 'Start an idea from your list', 'Craft with a friend or your partner nearby'];
 const SPORTS = ['Gym', 'Running', 'Swimming', 'Yoga', 'Cycling', 'Class', 'Tennis', 'Dance', 'Other sport'];
 
 /* ---------- Helpers ---------- */

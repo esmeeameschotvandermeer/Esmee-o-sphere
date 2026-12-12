@@ -112,7 +112,7 @@ const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData
 const visitorToday = () => !!(state.visitor && state.visitor.k === keyOf(today()));
 function visitorCard() {
   const V = state.visitor; if (!V) return '';
-  return `<section class="card visit-card"><div class="vc-pair">${pomSvg(64, 'joy')}${pomSvg(56, 'joy', { guest: true, cols: VISITOR_PALS[V.p] })}</div><div><b>${visitorToday() ? `💞 ${esc(V.n)} is visiting today` : `💞 ${esc(V.n)}, your husband's companion`}</b><small>${visitorToday() ? `They're sitting together on the hill. Tomorrow morning ${esc(pomName())} tells you about the visit.` : `Has visited ${plural(V.count, 'time')}. ${esc(V.n)} comes along each time he sends you a picture with the Rhythm link.`}</small></div></section>`;
+  return `<section class="card visit-card"><div class="vc-pair">${pomSvg(64, 'joy')}${pomSvg(56, 'joy', { guest: true, cols: VISITOR_PALS[V.p] })}</div><div><b>${visitorToday() ? `💞 ${esc(V.n)} is visiting today` : `💞 ${esc(V.n)}, your partner's companion`}</b><small>${visitorToday() ? `They're sitting together on the hill. Tomorrow morning ${esc(pomName())} tells you about the visit.` : `Has visited ${plural(V.count, 'time')}. ${esc(V.n)} comes along each time your partner sends you a picture with the Rhythm link.`}</small></div></section>`;
 }
 function howPomCard() {
   const k = keyOf(today()), { g } = dayGlow(k), L = pomLevel(), gold = goldenDay(k), n = pomName();

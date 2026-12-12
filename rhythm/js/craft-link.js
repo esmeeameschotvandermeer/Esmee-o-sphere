@@ -215,7 +215,7 @@ function recentFinished() {
 }
 function finishedCard() {
   const f = recentFinished()[0]; if (!f) return '';
-  return `<section class="card" style="background:var(--accent-soft);border-color:transparent"><h2>🏆 You finished ${esc(f.title || 'a project')}!</h2><p style="font-size:14px">That's worth celebrating. Want to show your husband?</p>
+  return `<section class="card" style="background:var(--accent-soft);border-color:transparent"><h2>🏆 You finished ${esc(f.title || 'a project')}!</h2><p style="font-size:14px">That's worth celebrating. Want to show your partner?</p>
     <div class="btn-row"><button class="btn primary sm" data-act="finished" data-id="${esc(f.id)}">Share a picture</button><button class="btn sm" data-act="finished-skip" data-id="${esc(f.id)}">Not now</button></div></section>`;
 }
 function openFinished(id) { const pr = cbProject(id); if (!pr) return; openSheet({ kind: 'finished', id, note: '', file: null, url: null }); makeFinishedImage(); }
@@ -322,7 +322,7 @@ function nextThing(d) {
   const next = meals.find(m => !(d.meals && d.meals[m.id]) && toMin(m.time) >= now - 60 && (last == null || toMin(m.time) > last));
   if (pomOn() && C.stories.some(s => !s.seen)) return { t: `${pomName()} has a story from last night`, b: ['pom-story', '🌙 Hear it'] };
   if (!d.sleep && now < 12 * 60) return { t: 'How did you sleep?', b: ['fold-open', '😴 Log sleep', 'sleep'] };
-  if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your husband a picture of today', b: ['share', '💬 Share'] };
+  if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your partner a picture of today', b: ['share', '💬 Share'] };
   const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
   if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['evening', '🌙 Evening ritual'] };
   if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };

@@ -82,7 +82,7 @@ function shareLines(k) {
   const ex = d.extra || [];
   if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(x => x.name).join(', ') : null]); }
   else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
-  // Crafting: what she worked on, how far along, and whether a photo went in the diary.
+  // Crafting: what you worked on, how far along, and whether a photo went in the diary.
   const ce = cbDay(k), cps = ce ? (ce.projects || []).map(cbProject).filter(Boolean) : [];
   if (cps.length) {
     const sub = cps.map(p => { const pr = projProgress(p); return pr ? (cps.length === 1 ? `${pr}% done` : `${p.title || 'Untitled'} ${pr}%`) : null; }).filter(Boolean).join(' · ');

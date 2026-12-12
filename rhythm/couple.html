@@ -39,19 +39,19 @@ canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min
 </style>
 </head>
 <body>
-<header><h1>Send a little love</h1><p>Pick a picture, add your words, and send it to her on WhatsApp.</p></header>
+<header><h1>Send a little love</h1><p>Pick a picture, add your words, and send it to your partner on WhatsApp.</p></header>
 <main>
   <h2 class="step">1 · Pick a picture</h2>
   <div class="grid" id="opts"></div>
   <label class="opt own" id="ownlbl"><span>📷</span>Use my own photo<input type="file" accept="image/*" id="own" hidden></label>
-  <h2 class="step">2 · Your words for her</h2>
+  <h2 class="step">2 · Your words for your partner</h2>
   <textarea id="note" maxlength="200" placeholder="e.g. I saw you paused twice today. That's really strong. Proud of you!"></textarea>
   <h2 class="step">3 · Your companion <small style="font-weight:500;color:var(--muted)">(optional)</small></h2>
-  <p class="sub">She has a little yarn friend called Pom in her app. Make your own, and it goes along to visit Pom every time you send a picture with the Rhythm link.</p>
+  <p class="sub">Your partner has a little yarn friend called Pom in their app. Make your own, and it goes along to visit Pom every time you send a picture with the Rhythm link.</p>
   <div class="comp"><div id="compPrev" class="comp-prev"></div><div class="comp-f"><input id="compName" maxlength="20" placeholder="Name, e.g. Bo"><div class="pals" id="pals"></div></div></div>
   <h2 class="step">4 · Check and send</h2>
   <canvas id="pv" aria-label="Preview of the picture"></canvas>
-  <label class="chk"><input type="checkbox" id="addlink"> <span>Also add a link so it shows up in her Rhythm app<span id="visitNote"></span></span></label>
+  <label class="chk"><input type="checkbox" id="addlink"> <span>Also add a link so it shows up in their Rhythm app<span id="visitNote"></span></span></label>
   <button class="send" id="send" disabled>Send picture via WhatsApp 💞</button>
   <p class="sent" id="sent">Sent with love ✨</p>
   <p class="hint">Nothing is stored online. The picture is made on your phone.</p>
@@ -59,7 +59,7 @@ canvas{width:100%;border-radius:18px;display:block;background:var(--surface);min
 <script>
 const LOVE = { heart: ['❤️', 'A big heart for you', ['#ff5c8a', '#b0207a']], walk: ['🚶', 'Walk together tonight?', ['#3fbf7f', '#2f6fd6']], proud: ['🌟', 'So proud of you', ['#ffb300', '#ff6a3d']], tea: ['🫖', "I'll make you tea", ['#c98a5b', '#7a3fd1']], craft: ['🧶', 'Craft date this weekend?', ['#ff8c00', '#b0207a']], hug: ['🤗', 'Hug incoming', ['#ff7ac8', '#7a3fd1']] };
 let pick = null, photo = null;
-// Same colours as VISITOR_PALS in Rhythm, so her app draws your companion the same way.
+// Same colours as VISITOR_PALS in Rhythm, so their app draws your companion the same way.
 const PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], forest: ['#2aa84a', '#9cd67a', '#6b8e23', '#c4a35a'], sunset: ['#ff8c00', '#ff5c8a', '#ffd400', '#e40303'], berry: ['#a24bd1', '#ff5c9a', '#7a3fd1', '#f5a9b8'], night: ['#24408e', '#732982', '#5b3fc4', '#a6c8ff'], earth: ['#8a5a2b', '#c47a3c', '#e0a560', '#613915'] };
 let comp = { n: '', p: '' }; try { comp = Object.assign(comp, JSON.parse(localStorage.getItem('couple.v1') || '{}').comp || {}); } catch (_) {}
 const saveComp = () => { try { localStorage.setItem('couple.v1', JSON.stringify({ comp })); } catch (_) {} };

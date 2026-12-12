@@ -346,7 +346,7 @@ async function fetchWeather(force) {
   } catch (_) { /* offline: try again later */ }
 }
 
-/* ---------- Couple mode: he replies from a tiny page; the reply travels back as a link, no server ---------- */
+/* ---------- Couple mode: your partner replies from a tiny page; the reply travels back as a link, no server ---------- */
 function readLoveHash() {
   const m = /[#&]love=([^&]+)/.exec(location.hash); if (!m) return false;
   try {
@@ -363,7 +363,7 @@ function readLoveHash() {
 function loveCard() {
   const L = (state.love || []).filter(l => !l.seen); if (!L.length) return '';
   const l = L[L.length - 1], [ico, txt] = LOVE[l.m];
-  return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your husband${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
+  return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your partner${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
     <button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button></section>`;
 }
 const coupleUrl = () => new URL('couple.html', location.href).href;
