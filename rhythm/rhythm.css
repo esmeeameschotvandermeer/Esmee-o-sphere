@@ -725,3 +725,7 @@ textarea.input{min-height:72px;resize:vertical}
 .jr-jump{margin:2px 0 0;width:100%;flex-wrap:nowrap;overflow-x:auto}
 .jr-part{scroll-margin-top:72px;margin-top:18px}
 .jr-sub{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 4px 8px;font-weight:800}
+
+/* Highlighted routine button in dark mode */
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .rt-btn.hot{background:linear-gradient(135deg,#3a2234,#252a44)!important;box-shadow:0 0 0 2px #b0207a!important}}
+:root[data-theme=dark] .rt-btn.hot{background:linear-gradient(135deg,#3a2234,#252a44)!important;box-shadow:0 0 0 2px #b0207a!important}
