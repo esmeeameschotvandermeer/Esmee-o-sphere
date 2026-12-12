@@ -368,6 +368,7 @@ canvas.confetti{position:fixed;inset:0;z-index:60;pointer-events:none;}
 .checkin h3{margin:0;font-size:1rem;}
 .checkin .lbl{font-size:.8rem;color:var(--muted);font-weight:700;margin:12px 0 6px;}
 .moods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.moods[hidden]{display:none;}
 .mood{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:1.25rem;min-height:58px;}
 .mood span{font-size:.68rem;color:var(--muted);font-weight:600;}
 .mood[aria-pressed="true"]{background:var(--mc);border-color:var(--text);}
@@ -1730,13 +1731,12 @@ function checkinCard(quick) {
       ${canRest ? `<button type="button" class="chip" data-ci="rest" aria-pressed="${rest}">😴 Rest day</button>` : ''}
       ${has && !quick ? `<button type="button" class="btn ghost small" data-ci="close">Done ✓</button>` : ''}</div>
     ${quick ? '' : nav}
-    ${rest ? `<p class="small muted" style="margin:10px 0 0">Marked as a rest day. Rest days don't break your streak. Tap a project or mood if you did craft after all.</p>` : ''}
+    ${rest ? `<p class="small muted" style="margin:10px 0 0">Marked as a rest day. Rest days don't break your streak. Tap a project if you did craft after all.</p>` : ''}
     <div class="lbl">What did you work on ${isToday ? 'today' : 'that day'}?</div>
     <div class="chips wrapchips">${cand.map((p) => `<button type="button" class="chip" data-cip="${esc(p.id)}" aria-pressed="${chosen.includes(p.id)}">${esc(discById(p.disciplineId)?.emoji || '•')} ${esc(p.title || 'Untitled')}${isLessonDay(p, d) ? ' 🎓' : ''}</button>`).join('')}
       ${others.length ? `<select class="chip" data-ci-other aria-label="Another project" style="width:auto;padding:4px 10px"><option value="">＋ Other project…</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.title || 'Untitled')}</option>`).join('')}</select>` : ''}
       ${!cand.length && !others.length ? '<span class="small muted">Add a project first.</span>' : ''}</div>
-    <div class="lbl">How did crafting feel?</div>
-    <div class="moods">${MOODS.map((m) => `<button type="button" class="mood" data-cim="${m.id}" aria-pressed="${e?.mood === m.id}" style="--mc:${m.color}">${m.emoji}<span>${esc(m.label)}</span></button>`).join('')}</div>
+    <div class="moods" hidden>${MOODS.map((m) => `<button type="button" class="mood" data-cim="${m.id}" aria-pressed="${e?.mood === m.id}" style="--mc:${m.color}">${m.emoji}<span>${esc(m.label)}</span></button>`).join('')}</div>
   </div>`;
 }
 function bindCheckin(v) {
