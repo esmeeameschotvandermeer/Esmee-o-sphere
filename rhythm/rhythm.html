@@ -451,7 +451,7 @@ textarea.input{min-height:72px;resize:vertical}
   </div>
 </header>
 <main id="main"></main>
-<button class="pause-fab" data-act="pause" aria-label="Pause: I have an urge"><span aria-hidden="true">🌊</span>Pause</button>
+<button class="pause-fab" data-act="pause" aria-label="Craving? Take a pause"><span aria-hidden="true">🌊</span>Craving?</button>
 <nav class="tabbar" aria-label="Views">
   <div class="tabbar-inner">
     <button class="tab" data-act="nav" data-view="day"><span aria-hidden="true">☀️</span>Today</button>
@@ -1374,7 +1374,7 @@ function saveMeal() {
 function openPause() { openSheet({ kind: 'pause', step: 'feel', p: { id: uid(), at: nowHM(), moods: [], before: '', hungry: null, u1: null, u2: null, mins: 0, choice: null, alt: '' }, dur: 5 }); }
 function pauseSheet() {
   const p = sheet.p, st = sheet.step;
-  if (st === 'feel') return ['🌊 Pause', `<p class="lead">Let's take a moment. Nothing has to happen yet.</p>
+  if (st === 'feel') return ['🌊 Pause', `<p class="lead">Use this when you feel a pull to eat while you're not really hungry, or you're about to eat more than you want. It takes 2 to 10 minutes. You're still allowed to eat afterwards: the point is that you choose, instead of the urge.</p>
     <div class="field"><span class="lab">How strong is the urge right now?</span>${scale('u1', p.u1, URGE, ['barely there', 'overwhelming'])}</div>
     <div class="field"><span class="lab">What are you feeling?</span>${moodPicker(p.moods)}</div>
     <div class="field"><label for="p-before">What happened just before? <span style="font-weight:400">(optional)</span></label><textarea class="input" id="p-before" maxlength="500" data-bind="before" placeholder="A message, a long day, walking past the kitchen…">${esc(p.before)}</textarea></div>`,
