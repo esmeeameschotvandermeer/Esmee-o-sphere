@@ -52,7 +52,9 @@ const NEEDS = [['rest', 'Rest'], ['comfort', 'Comfort'], ['break', 'A break'], [
 const NEED = Object.fromEntries(NEEDS);
 const KIND_NEXT = ['Have my next meal as normal', 'Drink some water and rest', 'Go to bed a bit earlier', 'A short walk outside', 'Talk to someone I like'];
 const DEFAULT_ALTS = ['Short walk outside', 'Cup of tea', 'Shower or bath', 'Text or call someone', 'Go to bed early', 'Five minutes of tidying', 'Music and a stretch'];
-const WIND = ['Put the phone away', 'Dim the lights', 'Something calming: read, stretch or shower', 'Into bed'];
+const WIND = ['Put the phone away', 'Dim the lights', 'Something calming: read, stretch or shower', 'Into bed only when you feel sleepy', 'Awake for a long time? Get up for something calm, then try again'];
+// Morning routine, based on CBT for insomnia: the same wake time every day anchors your body clock.
+const MORN = ['Up at your fixed time, even after a short night', 'Daylight within 30 minutes: curtains open or a short walk', 'Water and breakfast within an hour', 'No lying in or snoozing in bed'];
 const KIND_LINES = [
   'Everyone eats more than they planned sometimes. It doesn\'t cancel anything you\'ve done. Your next meal is just a normal one.',
   'Talk to yourself the way you would talk to a good friend right now. No making up for it: just carry on with your rhythm.',
@@ -137,7 +139,7 @@ function defaultState() {
   return {
     version: 1,
     settings: { meals: DEFAULT_MEALS.map(m => ({ ...m })), detail: 'full', showCalories: false, gapHours: 4,
-      windDown: { on: true, bed: '23:00' }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
+      windDown: { on: true, bed: '23:00', wake: '07:00', win: 60 }, share: { on: true, time: '21:00', food: false }, move: { sportMin: 2, sportGoal: 3, walkMins: 30 }, challenges: ['stairs'], alts: [...DEFAULT_ALTS], theme: 'system', lastExport: null, introSeen: false, importOffer: null },
     dishes: [], days: {}, weeks: {}, imported: null, bingo: {}, weights: [], importedHwf: null,
   };
 }
@@ -220,6 +222,10 @@ function pomAdventure(k) {
   return { k, theme, item, text };
 }
 // Runs when the app opens: every finished day since the last check may hold an adventure.
+function visitStory(k) {
+  const V = state.visitor, n = pomName(), v = V.n, i = Math.floor(hash01(k, 41) * 4);
+  return [`${v} came to visit! ${n} and ${v} sat on the hill and counted rainbows until the stars came out.`, `${v} knocked on the nook door with a basket of yarn. ${n} and ${v} knitted a tiny scarf together, one stitch each.`, `${n} showed ${v} every treasure in the nook. ${v} said the bottled rainbow was the best thing ever.`, `${v} and ${n} rolled down the hill side by side, giggling, and fell asleep in the soft grass.`][i];
+}
 function pomCatchUp() {
   if (!pomOn()) return;
   const C = state.companion, tk = keyOf(today());
@@ -229,25 +235,29 @@ function pomCatchUp() {
   for (let dt = parseKey(from); keyOf(dt) < tk; dt = addDays(dt, 1)) {
     const k = keyOf(dt), a = pomAdventure(k);
     if (a) { C.stories.push({ k, theme: a.theme, item: a.item, text: a.text, seen: false }); if (a.item) C.found.push({ id: a.item, k }); }
+    const V = state.visitor; if (V && V.k === k && !V.told) { V.told = true; C.stories.push({ k, theme: 'visit', item: null, text: visitStory(k), seen: false }); }
     C.last = k; changed = true;
   }
   if (C.stories.length > 60) C.stories = C.stories.slice(-60);
   if (changed) save();
 }
-function pomSvg(size, mood) {
-  const gear = pomGear(state.settings.companion !== false ? pomLevel().i : 0);
+// A visiting companion uses the same body with its own yarn colours (see couple.html).
+const VISITOR_PALS = { ocean: ['#2f6fd6', '#5bcefa', '#2fbfa8', '#1d4e89'], forest: ['#2aa84a', '#9cd67a', '#6b8e23', '#c4a35a'], sunset: ['#ff8c00', '#ff5c8a', '#ffd400', '#e40303'], berry: ['#a24bd1', '#ff5c9a', '#7a3fd1', '#f5a9b8'], night: ['#24408e', '#732982', '#5b3fc4', '#a6c8ff'], earth: ['#8a5a2b', '#c47a3c', '#e0a560', '#613915'] };
+function pomSvg(size, mood, opt = {}) {
+  const gear = opt.guest ? { cape: '', front: '' } : pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round ball of rainbow yarn with a face; strands are drawn as curved bands.
-  const cols = ['#5bcefa', '#f5a9b8', '#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
+  const cols = opt.cols ? [...opt.cols, ...opt.cols] : ['#5bcefa', '#f5a9b8', '#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
+  const uid2 = size + (opt.guest ? 'g' : '');
   const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${24 + i * 8}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
   const eyes = mood === 'sleep' ? '<path d="M36 50q4 4 8 0M56 50q4 4 8 0" fill="none" stroke="#2a2224" stroke-width="2.6" stroke-linecap="round"/>'
     : mood === 'joy' ? '<path d="M36 51q4 -5 8 0M56 51q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/>'
     : '<circle cx="40" cy="50" r="3.6" fill="#2a2224"/><circle cx="60" cy="50" r="3.6" fill="#2a2224"/><circle cx="41.3" cy="48.6" r="1.2" fill="#fff"/><circle cx="61.3" cy="48.6" r="1.2" fill="#fff"/>';
   return `<svg class="pom-svg ${mood || ''}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
-    <defs><clipPath id="pc${size}"><circle cx="50" cy="52" r="34"/></clipPath><radialGradient id="pg${size}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8ee"/><stop offset="1" stop-color="#f3d9e6"/></radialGradient></defs>
+    <defs><clipPath id="pc${uid2}"><circle cx="50" cy="52" r="34"/></clipPath><radialGradient id="pg${uid2}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8ee"/><stop offset="1" stop-color="#f3d9e6"/></radialGradient></defs>
     <ellipse cx="50" cy="92" rx="26" ry="4" fill="#000" opacity=".08"/>
-    <path d="M80 70q14 6 10 18" fill="none" stroke="#a24bd1" stroke-width="3.5" stroke-linecap="round"/>
-    ${gear.cape}<circle cx="50" cy="52" r="34" fill="url(#pg${size})"/>
-    <g clip-path="url(#pc${size})" opacity=".55">${strands}</g>
+    <path d="M80 70q14 6 10 18" fill="none" stroke="${opt.cols ? opt.cols[0] : '#a24bd1'}" stroke-width="3.5" stroke-linecap="round"/>
+    ${gear.cape}<circle cx="50" cy="52" r="34" fill="url(#pg${uid2})"/>
+    <g clip-path="url(#pc${uid2})" opacity="${opt.guest ? .8 : .55}">${strands}</g>
     <circle cx="50" cy="52" r="34" fill="none" stroke="#e6c3d4" stroke-width="2"/>
     <ellipse cx="50" cy="56" rx="21" ry="15" fill="#fffaf4" opacity=".93"/>
     ${eyes}<ellipse cx="34" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/><ellipse cx="66" cy="58" rx="4.5" ry="2.6" fill="#ff8fb1" opacity=".6"/>
@@ -304,7 +314,7 @@ function normalize(raw) {
   S.detail = ['full', 'light', 'tick'].includes(s.detail) ? s.detail : 'full';
   S.showCalories = s.showCalories === true;
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
-  S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00' };
+  S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
   S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true) };
   S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
@@ -338,6 +348,7 @@ function normalize(raw) {
     const pauses = (Array.isArray(dd.pauses) ? dd.pauses : []).map(normPause).filter(Boolean); if (pauses.length) o.pauses = pauses;
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
     const wind = normIds(dd.wind, WIND.map((_, i) => i)); if (wind.length) o.wind = wind;
+    const morn = normIds(dd.morn, MORN.map((_, i) => i)); if (morn.length) o.morn = morn;
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
@@ -370,6 +381,7 @@ function normalize(raw) {
   if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
   if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
   if (isKey(raw.backupSnooze)) out.backupSnooze = raw.backupSnooze;
+  if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
@@ -404,5 +416,5 @@ const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + (i.kcal || 0), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'checkins', 'moves', 'ch', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'morn', 'checkins', 'moves', 'ch', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 

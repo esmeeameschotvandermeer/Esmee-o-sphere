@@ -62,7 +62,7 @@ document.addEventListener('click', e => {
       const k = keyOf(ui.view === 'day' ? ui.date : today()), d = dayOf(k, true), id = t.dataset.id; d.ch = d.ch || [];
       const had = d.ch.includes(id); d.ch = had ? d.ch.filter(x => x !== id) : [...d.ch, id]; cleanDay(k); save();
       const before = chWeek(id, mondayOf(parseKey(k)));
-      render(); if (!had && before === CH[id].target) { if (pomOn()) pomPop(0, dayGlow(keyOf(today())).g, `${CH[id].ico} ${CH[id].title}: weekly target reached. A sticker for the nook!`, '🏅 New sticker!'); else toast(`${CH[id].ico} Done for this week. Lovely.`); } break;
+      render(); if (had) toast(`${CH[id].ico} Unticked`); if (!had && before === CH[id].target) { if (pomOn()) pomPop(0, dayGlow(keyOf(today())).g, `${CH[id].ico} ${CH[id].title}: weekly target reached. A sticker for the nook!`, '🏅 New sticker!'); else toast(`${CH[id].ico} Done for this week. Lovely.`); } break;
     }
     case 'ch-pick': openSheet({ kind: 'chpick' }); break;
     case 'ch-toggle': { const S2 = state.settings, id = t.dataset.id; if (S2.challenges.includes(id)) S2.challenges = S2.challenges.filter(x => x !== id); else if (S2.challenges.length < 3) S2.challenges.push(id); else { const old = S2.challenges.shift(); S2.challenges.push(id); toast(`Swapped out ${CH[old].title.toLowerCase()}`); } save(); sheet.keepScroll = true; renderSheet(); render(); break; }
@@ -113,6 +113,8 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
+    case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = Number(t.dataset.i); d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }
+    case 'morning': openMorning(); break;
     case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
     case 'close': closeSheet(); break;
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
@@ -157,6 +159,7 @@ document.addEventListener('click', e => {
     case 'export': exportBackup(false); break;
     case 'backup-share': exportBackup(true); break;
     case 'backup-later': state.backupSnooze = keyOf(today()); save(); render(); break;
+    case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
     case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); render(); toast(`${P.label} set`); } break; }
     case 'wipe':
@@ -197,6 +200,8 @@ document.addEventListener('change', e => {
     else if (s === 'showCalories') S.showCalories = t.checked;
     else if (s === 'windDown.on') S.windDown.on = t.checked;
     else if (s === 'windDown.bed' && isHM(t.value)) S.windDown.bed = t.value;
+    else if (s === 'windDown.wake' && isHM(t.value)) S.windDown.wake = t.value;
+    else if (s === 'windDown.win') S.windDown.win = [30, 45, 60, 90].includes(+t.value) ? +t.value : 60;
     else if (s === 'share.on') S.share.on = t.checked;
     else if (s === 'companion') S.companion = t.checked;
     else if (s === 'share.reply') S.share.reply = t.checked;

@@ -353,7 +353,9 @@ function readLoveHash() {
     const o = JSON.parse(decodeURIComponent(m[1])); if (!o || !LOVE[o.m]) return false;
     const at = Number(o.at) || Date.now(), id = `${o.m}-${at}`;
     state.love = state.love || [];
-    if (!state.love.some(l => l.id === id)) state.love.push({ id, m: o.m, t: str(o.t, 140), at, seen: false });
+    const fresh = !state.love.some(l => l.id === id);
+    if (fresh) state.love.push({ id, m: o.m, t: str(o.t, 140), at, seen: false });
+    if (fresh && o.c && VISITOR_PALS[o.c.p]) { const prev = state.visitor; state.visitor = { n: str(o.c.n, 20) || 'Friend', p: o.c.p, k: keyOf(today()), told: false, count: ((prev && prev.count) || 0) + 1 }; }
     state.love = state.love.slice(-100); save();
   } catch (_) { return false; }
   history.replaceState(null, '', location.pathname); ui.view = 'day'; ui.date = today(); return true;

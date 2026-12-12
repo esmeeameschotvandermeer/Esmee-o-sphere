@@ -332,7 +332,10 @@ function renderSettings() {
   <section class="card"><h2>Calories</h2>
     <label class="toggle"><input type="checkbox" data-setting="showCalories" ${S.showCalories ? 'checked' : ''}><span>Show calories<small>Off by default. When on, you can add calories to food and see a total, without a goal or colours.</small></span></label>
   </section>
-  <section class="card"><h2>Sleep and wind-down</h2>
+  <section class="card"><h2>Sleep routines</h2>
+    <p class="hint" style="margin:0 0 8px">Based on CBT for insomnia: a fixed wake time every day, and a calm window before bed. The morning routine opens by itself in the morning, the evening one at the start of your window. You also find both under Sleep on Today.</p>
+    <div class="field"><label for="wake">Fixed wake-up time</label><input class="input" type="time" id="wake" value="${S.windDown.wake}" data-setting="windDown.wake"></div>
+    <div class="field"><label for="win">Wind-down window before bed</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes</option>`).join('')}</select></div>
     <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Wind-down checklist in the evening<small>Shows on Today from an hour before bedtime.</small></span></label>
     <div class="field" style="margin:8px 0 0"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div>
   </section>

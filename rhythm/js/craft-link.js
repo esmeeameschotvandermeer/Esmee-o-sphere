@@ -358,13 +358,18 @@ function todayBody(k, d) {
   h += fold('meals', '🍽️ Meals', mealStatus, nudgeCard(d) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
   h += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d));
   h += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
-  h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
+  h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true) + routineRow(), !d.sleep && nowMin() < 720);
   const ps = (d.pauses || []).length + (d.resets || []).length;
   const evening = shareCard(d, true) + windCard(d) + ideaCard();
-  h += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + evening);
+  h += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + evening + routineRow());
   return h;
 }
 
+function routineRow() {
+  const W = state.settings.windDown;
+  return `<div class="routines"><button class="btn" data-act="morning">🌅 Morning routine<small>up at ${W.wake}</small></button><button class="btn" data-act="evening">🌙 Evening routine<small>from ${hmMinus(W.bed, W.win)}</small></button></div>`;
+}
+const hmMinus = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 /* ---------- Gentle game layer: daily trio, Pom levels and challenge stickers ---------- */
 const TRIO_CHECKS = {
   checkin: ['💭', 'Mood check-in', d => (d.checkins || []).length > 0, 'checkin'],
@@ -390,7 +395,7 @@ function trioItem(k, id) {
 const goldenDay = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
-  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act && !i.done ? `data-act="${i.act}"` : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
+  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act && (!i.done || i.id) ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
 }
 // Levels grow with all the glow ever gathered; nothing is ever taken away.
 const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];

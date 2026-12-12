@@ -15,10 +15,10 @@ function sceneCard(k, d) {
   const mq = moodSkyQuad(d);
   return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''}">
     ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${ph !== 'night' && state.settings.look === 'pride' ? '<span class="rbow" aria-hidden="true"></span>' : ''}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
-    <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><span>${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></div>
+    <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} ❓</button></div>
     <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
-    ${pomOn() ? `<button class="sc-pom" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}
+    ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}<span class="sc-heart">💞</span><small>${esc(state.visitor.n)}</small></div>` : ''}
     ${hasYarn && window.d3 ? '<div class="yarn sc-yarn" id="yarn"></div>' : ''}
   </section>`;
 }
@@ -108,10 +108,30 @@ const PRESETS = {
 };
 const presetOf = S => S.detail === 'tick' && !S.share.on ? 'gentle' : S.detail === 'light' && S.share.on ? 'balanced' : S.detail === 'full' && S.share.on ? 'all' : null;
 const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData(state.days[k])).map(k => k.slice(0, 7))).size;
+// A plain explanation of how Pom grows, with today's numbers filled in.
+const visitorToday = () => !!(state.visitor && state.visitor.k === keyOf(today()));
+function visitorCard() {
+  const V = state.visitor; if (!V) return '';
+  return `<section class="card visit-card"><div class="vc-pair">${pomSvg(64, 'joy')}${pomSvg(56, 'joy', { guest: true, cols: VISITOR_PALS[V.p] })}</div><div><b>${visitorToday() ? `💞 ${esc(V.n)} is visiting today` : `💞 ${esc(V.n)}, your husband's companion`}</b><small>${visitorToday() ? `They're sitting together on the hill. Tomorrow morning ${esc(pomName())} tells you about the visit.` : `Has visited ${plural(V.count, 'time')}. ${esc(V.n)} comes along each time he sends you a picture with the Rhythm link.`}</small></div></section>`;
+}
+function howPomCard() {
+  const k = keyOf(today()), { g } = dayGlow(k), L = pomLevel(), gold = goldenDay(k), n = pomName();
+  const tonight = g < GLOW_ADV ? `${GLOW_ADV - g} more glow and ${esc(n)} goes on an adventure tonight.` : gold ? 'Golden thread done: a rare find is guaranteed tonight.' : g >= GLOW_FULL ? 'Fully glowing: tonight there is a chance of a rare find.' : `${esc(n)} goes on an adventure tonight. ${GLOW_FULL - g} more glow for a chance at a rare find.`;
+  const row = (e, t, d) => `<li><span class="hp-e">${e}</span><span><b>${t}</b><small>${d}</small></span></li>`;
+  return `<details class="card how-pom" ${ui.howOpen ? 'open' : ''}><summary><span class="hp-q">❓</span><span><b>How ${esc(n)} grows</b><small>Today: ✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow · ${tonight}</small></span></summary>
+    <ol class="hp-steps">
+      ${row('✨', '1. Everything you log gives glow', 'A meal, check-in, sleep or movement gives +1. A craving pause, a kind reset or crafting gives +2. Finishing a project gives +3. You can never lose glow.')}
+      ${row('🌙', `2. Glow sends ${esc(n)} on night adventures`, `With ${GLOW_ADV} glow or more, ${esc(n)} goes out at night and brings back a find for the nook. You hear the story the next morning.`)}
+      ${row('🧵', '3. Your daily trio is a golden thread', 'Do all three small things on Today and a rare find is guaranteed that night. Six glow in a day also gives a chance at one.')}
+      ${row('🏅', '4. Stickers come from your small steps', 'Each small step has a weekly goal, like taking the stairs 3 times a week. Reach it and a sticker goes in the sticker book. Pick your steps on the Move tab.')}
+      ${row('🧣', '5. Outfits come from all your glow together', `At 20, 60, 130, 230 and 380 glow ${esc(n)} gets a scarf, beanie, backpack, flower crown and starry cape. You have ${L.g} glow${L.next ? `, so ${L.next[0] - L.g} to go for the ${esc(L.next[1].toLowerCase())}` : ''}.`)}
+    </ol>
+    <p class="hint">No streaks and no losing. A quiet day is just a rest day.</p></details>`;
+}
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
-  const body = pomNookSheet()[1];
+  const body = visitorCard() + howPomCard() + pomNookSheet()[1];
   return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}${constellationCard()}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
@@ -119,7 +139,7 @@ function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); re
 // Evening ritual: wind-down, Pom's goodnight, and the share picture, in one gentle flow.
 function eveningDue() {
   const S = state.settings, tk = keyOf(today()), now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
-  return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - 60 && now < bed + 120;
+  return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - S.windDown.win && now < bed + 120;
 }
 function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: 'wind' }); }
 function eveningSheet() {
@@ -127,6 +147,7 @@ function eveningSheet() {
   if (sheet.step === 'wind') {
     const done = d.wind || [];
     return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
+      <p class="hint">Your wind-down window starts ${state.settings.windDown.win} minutes before bed. Tomorrow you get up at ${S.windDown.wake}, whatever happens tonight.</p>
       ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}`,
       '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
   }
@@ -140,6 +161,7 @@ function eveningSheet() {
 function openMorning() {
   const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
   if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
+  steps.push('wake');
   if (!d.sleep) steps.push('sleep');
   steps.push('trio');
   state.ritual = tk; save();
@@ -152,6 +174,11 @@ function morningSheet() {
     const C = state.companion, ss = C.stories.filter(s => !s.seen), s = ss[ss.length - 1], it = s.item && POM_ITEM[s.item];
     const text = s.text.replace(/\{n\}/g, pomName()).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
     return [`🌅 Good morning`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div><p class="pom-tale">${esc(text)}</p>${ss.length > 1 ? `<p class="hint">…and ${plural(ss.length - 1, 'more adventure')} in ${esc(pomName())}'s world.</p>` : ''}</div>${dots}`, next];
+  }
+  if (st === 'wake') {
+    const done = (state.days[keyOf(today())] || {}).morn || [];
+    return [`🌅 Morning routine · up at ${state.settings.windDown.wake}`, `<p class="lead">The same wake time every day, also at weekends and after a bad night, is the strongest anchor for better sleep. Tick what you did.</p>
+      ${MORN.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="morn" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}${dots}`, next];
   }
   if (st === 'sleep') {
     const hs = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
