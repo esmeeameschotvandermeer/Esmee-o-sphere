@@ -439,6 +439,7 @@ nav.tabs button{flex:0 1 140px!important;min-height:40px!important;font-size:.85
 [data-look=pride] .btn.primary,[data-look=pride] .btn.primary:hover{background:linear-gradient(135deg,#b0207a,#7a3fd1);border-color:transparent;color:#fff}
 .card.install{display:none!important}
 [data-look=pride] .swatches,[data-look=pride] .swatch-hint{display:none}
+.home-back{font-size:28px;line-height:1;text-decoration:none;color:var(--muted);padding:0 4px 0 0;flex:none}
 </style>
 <style>
 /* ---------- Rhythm integration: one look, one navigation ---------- */
@@ -495,6 +496,7 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <body>
 
 <header class="top">
+  <a class="home-back" href="../index.html" aria-label="All my apps">‹</a>
   <div class="logo" aria-hidden="true">
     <svg viewBox="0 0 512 512" width="34" height="34"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9577f"/><stop offset="1" stop-color="#6c3282"/></linearGradient><radialGradient id="ly" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f29b2e"/></radialGradient></defs><rect width="512" height="512" fill="url(#lg)"/><g transform="translate(40 -6) rotate(-30 300 240)"><rect x="288" y="70" width="26" height="190" rx="13" fill="#3a2547"/><rect x="285" y="252" width="32" height="36" rx="4" fill="#d9dde6"/><path d="M285 288h32c2 44-6 76-16 104-10-28-18-60-16-104z" fill="#fff4e8"/><path d="M287 345h28c-3 20-8 34-14 47-6-13-11-27-14-47z" fill="#3fb7a6"/></g><circle cx="212" cy="300" r="98" fill="url(#ly)"/><path d="M382 104l10 26 26 10-26 10-10 26-10-26-26-10 26-10z" fill="#fff"/></svg>
   </div>

@@ -718,3 +718,4 @@ textarea.input{min-height:72px;resize:vertical}
 .rt-h{font-size:15px;margin:16px 0 6px}.rt-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}.rt-row .input{flex:1}.rt-reset{margin-top:6px}
 .ghost-edit{margin-top:4px;background:none;border:none;color:var(--muted)}
 .sheet.nightfall .ghost-edit{color:#d6c8f0}
+.all-apps{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}.all-apps>span:first-child{font-size:26px}.all-apps>span:nth-child(2){flex:1}.all-apps b{display:block}.all-apps small{color:var(--muted)}
