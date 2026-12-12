@@ -807,3 +807,16 @@ textarea.input{min-height:72px;resize:vertical}
 .sheet .chk.on{transform:rotate(-.6deg)}
 .sheet .chk.on:nth-of-type(even){transform:rotate(.6deg)}
 .tiles,.trio-row,.routine-top{padding-top:4px}
+
+/* Evening catch-up: one tap per item */
+.ev-row{display:flex;align-items:center;gap:10px;padding:10px 10px;margin-bottom:8px;border-radius:16px;border:1.8px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+.ev-tick{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.75)!important;background:transparent!important;color:#fff!important;font-size:18px;font-weight:800}
+.ev-tick:active{background:#fff!important;color:#2a2266!important}
+.ev-txt{flex:1;min-width:0}.ev-txt b{display:block;font-size:14.5px}.ev-txt small{color:rgba(255,255,255,.75);font-size:12px}
+.ev-faces{display:flex;gap:4px;margin-top:6px}
+.ev-faces button{width:38px;height:38px;border-radius:12px;border:none;background:rgba(255,255,255,.9)!important;font-size:20px}
+.ev-full{flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff!important;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:700}
+.sheet:not(.nightfall) .ev-row{border-color:var(--border);background:var(--surface)}
+.sheet:not(.nightfall) .ev-tick{border-color:var(--calm)!important;color:var(--calm)!important}
+.sheet:not(.nightfall) .ev-txt small{color:var(--muted)}
+.sheet:not(.nightfall) .ev-full{color:var(--text)!important;border-color:var(--border)}

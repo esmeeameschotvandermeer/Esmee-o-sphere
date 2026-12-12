@@ -100,6 +100,15 @@ document.addEventListener('click', e => {
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
     case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'ev-tick': {
+      const w = t.dataset.what, v = t.dataset.v, k = keyOf(today()), d = dayOf(k, true), at = nowHM();
+      if (w === 'meal') { const m = state.settings.meals.find(x => x.id === v); (d.meals = d.meals || {})[v] = { id: uid(), at: m ? m.time : at, items: [], moods: [], note: '', quick: true }; }
+      else if (w === 'mood') { (d.checkins = d.checkins || []).push({ id: uid(), at, emotions: [v && EMO[v] ? v : 'calm'], people: [], places: [], events: [], note: '' }); }
+      else if (w === 'move') { (d.moves = d.moves || []).push({ id: uid(), type: 'other', label: 'Moved', mins: 0, at }); }
+      else if (w === 'craft') { cbToggleCrafted(v).then(() => { render(); if (sheet && sheet.kind === 'evening') renderSheet(); }); }
+      if (w !== 'craft') { save(); render(); sheet.keepScroll = true; renderSheet(); }
+      toast('✓ Logged'); break;
+    }
     case 'ev-go': {
       const w = t.dataset.what;
       if (w === 'craft') { cbToggleCrafted(t.dataset.v).then(() => { render(); if (sheet && sheet.kind === 'evening') renderSheet(); toast('🎨 Crafting noted'); }); break; }

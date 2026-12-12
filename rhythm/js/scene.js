@@ -185,7 +185,8 @@ function eveningSheet() {
   if (sheet.step === 'catch') {
     const miss = eveMissing();
     return ['🌙 Before you wind down', miss.length ? `<p class="lead">A few things aren't logged yet today. Tap any you want to fill in; skip the rest, no problem at all.</p>
-      ${miss.map(m => `<button class="chk ev-miss" data-act="${m.act}" data-what="${m.what}" ${m.v ? `data-v="${esc(m.v)}"` : ''}><i>${m.e}</i><span><b>${esc(m.l)}</b><small>${esc(m.s)}</small></span><em>›</em></button>`).join('')}`
+      ${miss.map(m => `<div class="ev-row"><button class="ev-tick" data-act="ev-tick" data-what="${m.what}" ${m.v ? `data-v="${esc(m.v)}"` : ''} aria-label="Done: ${esc(m.l)}">✓</button><span class="ev-txt"><b>${m.e} ${esc(m.l)}</b><small>${m.what === 'mood' ? '' : esc(m.s)}</small>${m.what === 'mood' ? `<span class="ev-faces">${[['calm', '😌'], ['happy', '😊'], ['tired', '😮‍💨'], ['stressed', '😣'], ['sad', '😔']].map(([w, f]) => `<button data-act="ev-tick" data-what="mood" data-v="${w}" aria-label="${esc(emoLabel(w))}">${f}</button>`).join('')}</span>` : ''}</span>${m.what !== 'craft' ? `<button class="ev-full" data-act="ev-go" data-what="${m.what}" ${m.v ? `data-v="${esc(m.v)}"` : ''} aria-label="Full check-in">Full ›</button>` : ''}</div>`).join('')}
+      <p class="hint">✓ logs it quickly. "Full" opens the whole check-in.</p>`
       : '<p class="lead">Everything is logged for today. Lovely. 💛</p>',
       '<span class="spacer"></span><button class="btn primary" data-act="ev-wind">On to winding down</button>'];
   }
