@@ -362,6 +362,22 @@ textarea.input{min-height:72px;resize:vertical}
 [data-look=pride] .chip.on{background:var(--rainbow-soft);border-color:var(--calm)}
 [data-look=pride] .pause-fab{background:linear-gradient(135deg,#7a3fd1,#2f6fd6);box-shadow:0 6px 18px rgba(80,60,200,.35)}
 [data-look=pride] .tabbar{border-top:none;background-image:var(--rainbow);background-repeat:no-repeat;background-size:100% 3px;background-position:top}
+/* ---------- Progress Pride (intersex-inclusive) flag colours ---------- */
+:root[data-look=pride]{--flag:linear-gradient(90deg,#fdd817 0 4%,#ffffff 4% 8%,#f5a9b8 8% 12%,#5bcefa 12% 16%,#613915 16% 20%,#000000 20% 24%,#e40303 24% 36.66%,#ff8c00 36.66% 49.33%,#ffed00 49.33% 62%,#008026 62% 74.66%,#24408e 74.66% 87.33%,#732982 87.33%);--rainbow:linear-gradient(90deg,#613915,#e40303 13%,#ff8c00,#ffed00,#008026,#24408e,#732982 72%,#f5a9b8 86%,#5bcefa);--rainbow-soft:linear-gradient(135deg,#e2f5fd,#fde8ee,#fde3e3,#ffecd6,#fff6c9,#dcf2e1,#dfe6f8,#efe2f5)}
+[data-look=pride] .topbar,[data-look=pride] header.top{background:var(--bg) var(--flag) no-repeat bottom/100% 6px}
+[data-look=pride] .tabbar,[data-look=pride] .rh-bar{background-image:var(--flag);background-size:100% 4px}
+[data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(91,206,250,.14),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(245,169,184,.18),transparent 70%),radial-gradient(70% 220px at 50% 100%,rgba(255,140,0,.07),transparent 70%),var(--bg);background-attachment:fixed}
+.pflag{width:30px;height:19px;border-radius:4px;flex:0 0 auto;box-shadow:0 1px 4px rgba(0,0,0,.18);margin-left:auto;margin-right:4px}
+[data-look=studio] .pflag{display:none}
+[data-look=pride] .sheet{position:relative;overflow:hidden}
+[data-look=pride] .sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--flag);z-index:3;pointer-events:none}
+[data-look=pride] .plus-tab b,[data-look=pride] .rh-plus b{background-image:linear-gradient(var(--surface),var(--surface)),conic-gradient(#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#f5a9b8,#5bcefa,#ffffff,#fdd817,#613915,#e40303)}
+.scene .rbow{position:absolute;left:-15%;width:130%;top:90px;height:300px;border-radius:50% 50% 0 0;background:radial-gradient(circle at 50% 100%,transparent 52%,#5bcefa 52% 54%,#f5a9b8 54% 56%,#732982 56% 58%,#24408e 58% 60%,#008026 60% 62%,#ffed00 62% 64%,#ff8c00 64% 66%,#e40303 66% 68%,transparent 68%);opacity:.32;pointer-events:none;animation:rbowin 2.4s ease-out both}
+.scene.rain .rbow,.scene.storm .rbow{opacity:.5}
+@keyframes rbowin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion: reduce){.scene .rbow{animation:none}}
+.pp-burst i:nth-child(7){background:#f5a9b8}.pp-burst i:nth-child(8){background:#5bcefa}
+[data-look=pride] .tab.on:nth-child(6){color:#d6578f}
 [data-look=pride] .tab.on:nth-child(1){color:#d01c1c}[data-look=pride] .tab.on:nth-child(2){color:#e87a00}[data-look=pride] .tab.on:nth-child(3){color:#0a8a35}[data-look=pride] .tab.on:nth-child(4){color:#2d55c8}[data-look=pride] .tab.on:nth-child(5){color:#7b2d93}
 
 
@@ -687,6 +703,7 @@ textarea.input{min-height:72px;resize:vertical}
   <div class="topbar-inner">
     <a class="home" href="../index.html" aria-label="Back to Esmee-o-sphere">‹</a>
     <h1><img src="icon-192.png" alt="">Rhythm</h1>
+    <svg class="pflag" viewBox="0 0 600 380" role="img" aria-label="Progress Pride flag"><rect width="600" height="64" fill="#e40303"/><rect y="63" width="600" height="64" fill="#ff8c00"/><rect y="126" width="600" height="64" fill="#ffed00"/><rect y="190" width="600" height="64" fill="#008026"/><rect y="253" width="600" height="64" fill="#24408e"/><rect y="316" width="600" height="64" fill="#732982"/><path d="M0 0h240l190 190-190 190H0z" fill="#000"/><path d="M0 0h200l190 190-190 190H0z" fill="#613915"/><path d="M0 0h160l190 190-190 190H0z" fill="#5bcefa"/><path d="M0 0h120l190 190-190 190H0z" fill="#f5a9b8"/><path d="M0 0h80l190 190-190 190H0z" fill="#fff"/><path d="M0 0h40l190 190-190 190H0z" fill="#fdd817"/><circle cx="92" cy="190" r="44" fill="none" stroke="#66338b" stroke-width="16"/></svg>
     <button class="home gear" data-act="nav" data-view="settings" aria-label="Settings">⚙️</button>
   </div>
 </header>
@@ -946,8 +963,8 @@ function pomCatchUp() {
 function pomSvg(size, mood) {
   const gear = pomGear(state.settings.companion !== false ? pomLevel().i : 0);
   // A round ball of rainbow yarn with a face; strands are drawn as curved bands.
-  const cols = ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
-  const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${30 + i * 9}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
+  const cols = ['#5bcefa', '#f5a9b8', '#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'];
+  const strands = cols.map((c, i) => `<path d="M${18 + i * 2} ${24 + i * 8}q32 -${16 - i * 2} 64 ${6 - i}" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>`).join('');
   const eyes = mood === 'sleep' ? '<path d="M36 50q4 4 8 0M56 50q4 4 8 0" fill="none" stroke="#2a2224" stroke-width="2.6" stroke-linecap="round"/>'
     : mood === 'joy' ? '<path d="M36 51q4 -5 8 0M56 51q4 -5 8 0" fill="none" stroke="#2a2224" stroke-width="2.8" stroke-linecap="round"/>'
     : '<circle cx="40" cy="50" r="3.6" fill="#2a2224"/><circle cx="60" cy="50" r="3.6" fill="#2a2224"/><circle cx="41.3" cy="48.6" r="1.2" fill="#fff"/><circle cx="61.3" cy="48.6" r="1.2" fill="#fff"/>';
@@ -2437,7 +2454,7 @@ function sceneCard(k, d) {
   const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
   const stars = ph === 'night' || ph === 'dusk' ? `<div class="stars">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 53) % 98}%;top:${(i * 37) % 55 + 3}%;animation-delay:${(i % 5) * .6}s"></i>`).join('')}</div>` : '';
   return `<section class="scene ${ph} ${wk || ''}">
-    ${stars}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
+    ${stars}${ph !== 'night' && state.settings.look === 'pride' ? '<span class="rbow" aria-hidden="true"></span>' : ''}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
     <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><span>${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL}</span></div>
     <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
@@ -3051,7 +3068,12 @@ function drawShare(k, how, help, photo) {
   ctx.fillStyle = '#fbf6ef'; ctx.fillRect(0, 0, W, H);
   if (state.settings.look === 'pride') {
     const hg = ctx.createLinearGradient(0, 0, W, 190); hg.addColorStop(0, '#b0207a'); hg.addColorStop(1, '#5b3fc4'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 190);
-    ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * W / 6, 190, W / 6 + 1, 14); });
+    ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, 190 + i * 4, W, 4.5); });
+    [['#000', 16], ['#613915', 13], ['#5bcefa', 10], ['#f5a9b8', 7], ['#fff', 4], ['#fdd817', 1]].forEach(([c, x]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, 190); ctx.lineTo(x * 6, 190); ctx.lineTo(x * 6 + 12, 202); ctx.lineTo(x * 6, 214); ctx.lineTo(0, 214); ctx.closePath(); ctx.fill(); });
+    { const fx = W - 40 - 96, fy = 40; ctx.save(); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(fx, fy, 96, 61, 10) : ctx.rect(fx, fy, 96, 61); ctx.clip();
+      ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(fx, fy + i * 61 / 6, 96, 61 / 6 + 1); });
+      [['#000', 38], ['#613915', 32], ['#5bcefa', 26], ['#f5a9b8', 19], ['#fff', 13], ['#fdd817', 6]].forEach(([c, x]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + x, fy); ctx.lineTo(fx + x + 30.5, fy + 30.5); ctx.lineTo(fx + x, fy + 61); ctx.lineTo(fx, fy + 61); ctx.closePath(); ctx.fill(); });
+      ctx.strokeStyle = '#66338b'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(fx + 15, fy + 30.5, 7, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   } else { ctx.fillStyle = '#b8466e'; ctx.fillRect(0, 0, W, 190); }
   ctx.fillStyle = '#ffffff'; ctx.font = `700 56px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 98);
   ctx.font = `500 36px ${font}`; ctx.fillStyle = '#f6dbe5'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 150);
