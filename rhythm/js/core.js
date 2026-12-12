@@ -204,7 +204,7 @@ const pomName = () => (state.companion && state.companion.name) || 'Pom';
 function dayGlow(k) {
   const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0, finished: cb && Array.isArray(cb.projects) ? Math.min(2, cb.projects.filter(p => p.status === 'done' && p.endDate === k).length) : 0 };
   const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted + 3 * t.finished;
-  return { g, t };
+  return { g: d.enough ? Math.max(g, 6) : g, t };
 }
 const GLOW_FULL = 6, GLOW_ADV = 2;
 const seeded = (k, salt) => hash01(k, salt);
@@ -356,6 +356,7 @@ function normalize(raw) {
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
+    if (dd.enough === true) o.enough = true;
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;

@@ -13,12 +13,15 @@ function sceneCard(k, d) {
   const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
   const stars = ph === 'night' || ph === 'dusk' ? `<div class="stars">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 53) % 98}%;top:${(i * 37) % 55 + 3}%;animation-delay:${(i % 5) * .6}s"></i>`).join('')}</div>` : '';
   const mq = moodSkyQuad(d);
-  return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''}">
+  const mo = today().getMonth(), season = mo === 11 || mo <= 1 ? 'winter' : mo <= 4 ? 'spring' : mo <= 7 ? 'summer' : 'autumn';
+  const sdeco = { winter: ['❄', 16, '🧣'], spring: ['🌸', 12, '🌷'], summer: ['✦', 8, '🕶️'], autumn: ['🍂', 12, '🍁'] }[season];
+  const seasonFx = wk === 'snow' || wk === 'rain' || wk === 'storm' ? '' : `<div class="season ${season}" aria-hidden="true">${Array.from({ length: sdeco[1] }, (_, i) => `<i style="left:${(i * 61) % 97}%;animation-delay:${(i * 0.9) % 7}s;animation-duration:${7 + (i % 4)}s">${sdeco[0]}</i>`).join('')}</div>`;
+  return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''} s-${season}">${seasonFx}
     ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${ph !== 'night' && state.settings.look === 'pride' ? '<span class="rbow" aria-hidden="true"></span>' : ''}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
     <div class="sc-top"><span>${esc(dfmt(today(), { weekday: 'short', day: 'numeric', month: 'short' }))}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} ❓</button></div>
     <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
-    ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}<span class="sc-heart">💞</span><small>${esc(state.visitor.n)}</small></div>` : ''}
+    ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
     <div class="sc-ring ${pomOn() && visitorToday() ? 'with-guest' : ''}" aria-hidden="false">${dayRing(k, d)}</div>
   </section>`;
 }
@@ -43,6 +46,10 @@ function dayRing(k, d) {
   const [nx, ny] = P(nowF);
   return `<svg class="day-ring" viewBox="0 0 220 220" aria-label="Your day so far: ${beads.length} things logged"><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="9"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1" stroke-dasharray="2 5"/><g fill="none" stroke-width="9" stroke-linecap="round">${segs}</g>${isToday ? `<circle class="rnow" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="#fff" stroke="#b0207a" stroke-width="2.5"/>` : ''}${bh}</svg>`;
 }
+function enoughCard(d) {
+  if (d.enough) return `<div class="enough on"><span>💛</span><div><b>Getting through today counts.</b><small>Nothing else needed. Rest when you can.</small></div><button class="btn sm" data-act="enough">Undo</button></div>`;
+  return `<button class="enough" data-act="enough"><span>😮‍💨</span><div><b>Hard day?</b><small>Tap to say "I'm getting through today". It counts as a full day for ${esc(pomName())}.</small></div></button>`;
+}
 function bigAction(k, d) {
   const e = cbDay(k), crafted = !!(e && (e.projects || []).length), cur = currentProject();
   if (cb && cur && !crafted) return `<button class="big-act" data-act="fold-open" data-fold="craft"><span>🎨</span><div><b>Craft a little on ${esc(cur.p.title || 'your project')}?</b><small>Even 15 minutes counts double for Pom</small></div></button>`;
@@ -54,17 +61,36 @@ function miniTiles(k, d) {
   const meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length, mv = d.moves || [];
   return `<div class="tiles"><button class="${meals.length && eaten >= meals.length ? 'stuck' : ''}" data-act="fold-open" data-fold="meals">🍽️<b>${eaten} of ${meals.length}</b><small>meals</small></button><button class="${mv.length ? 'stuck' : ''}" data-act="fold-open" data-fold="move">🏃<b>${mv.length ? esc(mv[0].label) : '–'}</b><small>${mv.length && mv[0].mins ? mv[0].mins + ' min' : 'movement'}</small></button><button class="${d.sleep ? 'stuck' : ''}" data-act="fold-open" data-fold="sleep">😴<b>${d.sleep ? fmtH(d.sleep.h) : '–'}</b><small>${d.sleep && d.sleep.r ? RESTED[d.sleep.r].toLowerCase() : 'sleep'}</small></button></div>`;
 }
+// What you usually log within 90 minutes of this time, over the last 30 days.
+function plusScores() {
+  const now = nowMin(), near = at => { const m = toMin(at); return m != null && Math.abs(m - now) <= 90; }, sc = {}, t0 = today();
+  for (let i = 1; i <= 30; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (!d) continue;
+    sc['p-log'] = (sc['p-log'] || 0) + eatsOf(d).filter(e => near(e.at)).length;
+    sc.checkin = (sc.checkin || 0) + (d.checkins || []).filter(c => near(c.at)).length;
+    sc.pause = (sc.pause || 0) + (d.pauses || []).filter(p => near(p.at)).length;
+    sc['move-log'] = (sc['move-log'] || 0) + (d.moves || []).filter(m => near(m.at)).length;
+    if (d.sleep && now < 720) sc['fold-open'] = (sc['fold-open'] || 0) + 1;
+    if (d.shared && near(d.shared)) sc.share = (sc.share || 0) + 1; }
+  return sc;
+}
 function plusRing() {
   const cur = cb ? currentProject() : null;
   const items = [['p-log', '🍽️', 'Meal'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['move-log', '🏃', 'Moved'], cur ? ['crafted', '🎨', 'Crafted', `data-id="${esc(cur.p.id)}"`] : ['go-craft', '🎨', 'Craft'], ['fold-open', '😴', 'Sleep', 'data-fold="sleep"'], ['share', '💬', 'Share']];
+  { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
   return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
 // Journey is one scroll: this week, this month, and (once there are 3 months of data) the year.
+function kindCounts() {
+  const mk = keyOf(today()).slice(0, 7), days = Object.entries(state.days).filter(([k]) => k.startsWith(mk)).map(([, d]) => d);
+  const c = { pauses: days.reduce((a, d) => a + (d.pauses || []).length, 0), checkins: days.reduce((a, d) => a + (d.checkins || []).length, 0), moved: days.filter(d => (d.moves || []).length).length, slept: days.filter(d => d.sleep && d.sleep.h >= 7).length, meals: days.reduce((a, d) => a + eatsOf(d).length, 0), enough: days.filter(d => d.enough).length };
+  const line = [[c.meals, '🍽️', 'meals looked after'], [c.checkins, '💭', 'times you checked in with yourself'], [c.pauses, '🌊', 'times you paused for an urge'], [c.moved, '🏃', 'days you moved'], [c.slept, '😴', 'nights of 7 hours or more'], [c.enough, '💛', 'hard days you got through']].filter(x => x[0]);
+  return `<section class="card kind-counts"><h2>🌷 This month, gently counted</h2>${line.length ? line.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${l}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first kind counts appear as soon as you log something this month.</p>'}</section>`;
+}
 function renderJourney() {
   const yr = monthsWithData() >= 3, parts = [['week', 'This week', renderWeek()], ['month', 'This month', renderMonth()], ...(yr ? [['year', 'The year', renderYear()]] : [])];
-  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` +
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` + kindCounts() +
     parts.map(([id, l, html]) => `<div class="jr-part" id="jr-${id}"><h3 class="jr-sub">${l}</h3>${html}</div>`).join('');
 }
 const jrScroll = id => setTimeout(() => { const el = document.getElementById('jr-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
@@ -127,14 +153,20 @@ function backupCard() {
 // ---- Mode switch: Gentle / Balanced / Everything, one tap from Today and the + wheel ----
 function modeSwitch(cls) {
   const cur = presetOf(state.settings);
-  return `<div class="mode-sw ${cls || ''}" role="group" aria-label="How much to log">${Object.entries(PRESETS).map(([id, P]) => `<button class="${cur === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${cur === id}">${P.label}</button>`).join('')}</div>`;
+  return `<div class="mode-sw ${cls || ''}" role="group" aria-label="How much to log">${Object.entries(PRESETS).map(([id, P]) => `<button class="${cur === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${cur === id}">${P.label}</button>`).join('')}</div>${cls === 'today-modes' ? `<p class="mode-note">${esc(MODE_NOTE[cur || 'all'])}</p>` : ''}`;
 }
 // ---- Settings presets ----
 const PRESETS = {
-  gentle: { label: '🌱 Gentle', hint: 'Just tick meals, a quiet evening, no share reminder. For busy or heavy weeks.', set: S => { S.detail = 'tick'; S.windDown.on = true; S.share.on = false; S.companion = true; S.showCalories = false; } },
-  balanced: { label: '⚖️ Balanced', hint: 'Hunger before and after each meal, wind-down, a daily share reminder.', set: S => { S.detail = 'light'; S.windDown.on = true; S.share.on = true; S.companion = true; S.showCalories = false; } },
-  all: { label: '🌈 Everything', hint: 'Food, hunger, mood per meal, plus every reminder and couple mode.', set: S => { S.detail = 'full'; S.windDown.on = true; S.share.on = true; S.share.reply = true; S.companion = true; } },
+  gentle: { label: '🌱 Gentle', hint: 'Only the basics on Today. Meals are one tick. No trio, nudges or share reminder.', set: S => { S.detail = 'tick'; S.windDown.on = true; S.share.on = false; S.companion = true; S.showCalories = false; } },
+  balanced: { label: '⚖️ Balanced', hint: 'Adds the trio, feelings, movement and crafting. Hunger before and after meals.', set: S => { S.detail = 'light'; S.windDown.on = true; S.share.on = true; S.companion = true; S.showCalories = false; } },
+  all: { label: '🌈 Everything', hint: 'All of it: food and mood per meal, your day as yarn, moments, sharing.', set: S => { S.detail = 'full'; S.windDown.on = true; S.share.on = true; S.share.reply = true; S.companion = true; } },
 };
+const MODE_NOTE = {
+  gentle: 'Today shows only the basics: meals as one tick, sleep, and Pom. No trio, no nudges, no share reminder.',
+  balanced: 'Adds the daily trio, feelings, movement and crafting, and asks hunger before and after meals.',
+  all: 'Everything: food and mood per meal, the yarn of your day, moments, sharing and all reminders.',
+};
+const modeOf = () => presetOf(state.settings) || 'all';
 const presetOf = S => S.detail === 'tick' && !S.share.on ? 'gentle' : S.detail === 'light' && S.share.on ? 'balanced' : S.detail === 'full' && S.share.on ? 'all' : null;
 const monthsWithData = () => new Set(Object.keys(state.days).filter(k => hasData(state.days[k])).map(k => k.slice(0, 7))).size;
 // A plain explanation of how Pom grows, with today's numbers filled in.
@@ -180,6 +212,14 @@ function eveMissing() {
   return out;
 }
 function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: eveMissing().length ? 'catch' : 'wind' }); }
+function bedtimeStory(k, d) {
+  const n = pomName(), r = i => seeded(k, 60 + i), pick = (a, i) => a[Math.floor(r(i) * a.length)];
+  const places = ['a quiet harbour where the boats creak softly', 'a meadow of sleepy dandelions', 'a little library inside an old oak', 'a lake so still it holds the moon', 'a hill where the wind hums lullabies', 'a yarn shop that only opens at night'];
+  const friends = ['an owl knitting a very long scarf', 'a hedgehog sorting buttons by colour', 'a fox who collects lost socks', 'a tortoise with a teapot on its back', 'a moth who paints with moonlight', 'a sheep who forgot how to count'];
+  const gifts = ['a thread of silver for your basket', 'a warm pebble that hums when held', 'a pocket full of tiny stars', 'a ribbon in every colour of the flag', 'a seed that grows into a nap', 'a feather as soft as a Sunday'];
+  const day = (d.moves || []).length ? 'Your walk was still in its paws' : (d.pauses || []).length ? 'It remembered how you rode the wave today' : eatsOf(d).length >= 3 ? 'Its tummy was as content as yours' : 'It carried today gently, the way you did';
+  return `${n} wandered to ${pick(places, 1)}. ${day}, so the path felt light. There it met ${pick(friends, 2)}, who listened to everything ${n} told about your day and nodded slowly. Before saying goodnight, the friend gave ${n} ${pick(gifts, 3)}. ${n} curled up next to you, and the whole world went soft and quiet. Sleep well.`;
+}
 function eveningSheet() {
   const S = state.settings, k = keyOf(today()), d = state.days[k] || {};
   if (sheet.step === 'catch') {
@@ -201,6 +241,7 @@ function eveningSheet() {
   const plan = golden ? `${n} is following your golden thread tonight. A rare find is waiting.` : g >= GLOW_ADV ? `${n} has enough glow for an adventure tonight.` : `${n} will rest and watch the stars tonight. Tomorrow is a fresh day.`;
   return [`✨ Goodnight`, `<div class="night-scene">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 96}%;top:${(i * 37) % 60 + 4}%;animation-delay:${(i % 5) * .5}s"></i>`).join('')}<span class="moon"></span>${pomOn() ? `<div class="ns-pom">${pomSvg(96, 'sleep')}</div>` : ''}</div>
     <p class="pom-tale">${pomOn() ? esc(plan) : 'Sleep well. Tomorrow is a fresh day.'}</p>
+    <details class="bedtime"><summary>📖 Tonight's bedtime story</summary><p>${esc(bedtimeStory(k, d))}</p></details>
     <div class="ev-sum"><span>✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</span><span>🧵 ${trioFor(k).map(id => trioItem(k, id)).filter(i => i && i.done).length}/3 trio</span>${d.sleep ? '' : ''}</div>`,
     `${d.shared ? '' : '<button class="btn" data-act="ev-share">💬 Share today</button>'}<span class="spacer"></span><button class="btn primary" data-act="close">Goodnight 🌙</button>`];
 }

@@ -820,3 +820,36 @@ textarea.input{min-height:72px;resize:vertical}
 .sheet:not(.nightfall) .ev-tick{border-color:var(--calm)!important;color:var(--calm)!important}
 .sheet:not(.nightfall) .ev-txt small{color:var(--muted)}
 .sheet:not(.nightfall) .ev-full{color:var(--text)!important;border-color:var(--border)}
+
+/* Modes: what this mode shows */
+.mode-note{font-size:12.5px;color:var(--muted);margin:-6px 6px 12px;text-align:center}
+/* Good-enough day */
+.enough{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:10px 0 0;padding:10px 12px;border-radius:16px;border:1.8px dashed color-mix(in srgb,#e0a21b 50%,var(--border));background:var(--surface);color:var(--text)}
+.enough span{font-size:24px}.enough b{display:block;font-size:14px}.enough small{color:var(--muted);font-size:12px}
+.enough.on{border:2px solid #e0a21b;background:color-mix(in srgb,#ffe9b0 55%,var(--surface))}.enough.on>div{flex:1}
+/* Seasons */
+.scene .season{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.scene .season i{position:absolute;top:-20px;font-style:normal;font-size:13px;opacity:.85;animation:sfall linear infinite}
+.scene .season.winter i{color:#fff;text-shadow:0 0 4px rgba(120,150,220,.6)}
+.scene .season.summer i{color:#fff6c9;font-size:10px;animation-name:sglint}
+@keyframes sfall{to{transform:translate(30px,330px) rotate(200deg)}}
+@keyframes sglint{0%,100%{transform:translateY(60px);opacity:0}50%{transform:translateY(120px);opacity:.9}}
+.scene.s-winter .h1{background:linear-gradient(#f4f8ff 0 22px,#a8d8a0 22px)}.scene.s-winter.night .h1{background:linear-gradient(#d9e2f5 0 22px,#2f4a3a 22px)}
+.scene.s-autumn .h1{background:#c9b27a}.scene.s-autumn .h2{background:#b9985e}
+.sc-pom{position:absolute}.pom-outfit{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:26px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+@media (prefers-reduced-motion: reduce){.scene .season i{animation:none;display:none}}
+/* Partner high-five */
+.sc-five{position:absolute;right:-30px;top:0;font-size:24px;animation:five 1.6s ease-in-out infinite}
+@keyframes five{50%{transform:translateY(-6px) rotate(-12deg) scale(1.15)}}
+/* Bedtime story */
+.bedtime{margin:10px 0 0;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px}
+.bedtime summary{cursor:pointer;font-weight:700}.bedtime p{margin:8px 0 0;line-height:1.55}
+/* Meal ideas */
+.idea-h{margin:8px 0 4px}
+/* Kind counts */
+.kind-counts .kc{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px dashed var(--border)}
+.kind-counts .kc:last-of-type{border:none}.kind-counts .kc span{font-size:18px}.kind-counts .kc b{font-size:18px;min-width:28px}.kind-counts .kc small{color:var(--muted);font-size:13px}
+/* Settings tabs */
+.set-tabs .chip.on{background:var(--rainbow-soft,var(--accent-soft));border-color:var(--calm)}
+details.flat{background:none!important;border:none!important;box-shadow:none!important;padding:0!important}
+details.flat>summary{display:none}

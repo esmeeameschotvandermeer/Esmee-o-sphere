@@ -10,6 +10,7 @@ function render() {
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   if (ui.view === 'pom') drawPomMap();
+  if (ui.view === 'settings') settingsTabs();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
   if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
@@ -317,6 +318,16 @@ function insights(endKey) {
 }
 
 /* ---------- Rendering: Settings ---------- */
+const SET_TABS = [['me', '🙂 Me'], ['remind', '⏰ Reminders'], ['look', '🎨 Look']];
+const SET_GROUP = t => /routine|Sharing|Couple|home screen|Weather|Backup|Wind/i.test(t) ? 'remind' : /Companion|Appearance/i.test(t) ? 'look' : 'me';
+function settingsTabs() {
+  const main = $('#main'); if (!main || ui.view !== 'settings') return;
+  const cur = ui.setTab || 'me';
+  main.insertAdjacentHTML('afterbegin', `<div class="jr-head"><h2 class="jr-t">Settings</h2><div class="chips set-tabs">${SET_TABS.map(([id, l]) => `<button class="chip ${cur === id ? 'on' : ''}" data-act="set-tab" data-v="${id}">${l}</button>`).join('')}</div></div>`);
+  for (const sec of main.querySelectorAll('section.card')) { const h = sec.querySelector('h2'); sec.hidden = (sec.classList.contains('preset-card') ? 'me' : SET_GROUP(h ? h.textContent : '')) !== cur; }
+  for (const el of main.children) { if (el.classList.contains('jr-head') || el.matches('section.card')) continue; const secs = el.querySelectorAll('section.card');
+    if (secs.length) { const any = [...secs].some(x => !x.hidden); el.hidden = !any; if (any && el.tagName === 'DETAILS') { el.open = true; el.classList.add('flat'); } } else el.hidden = cur !== 'me'; }
+}
 function renderSettings() {
   const S = state.settings, cal = readCalorieLocal();
   const seg = (name, val, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button class="${val === v ? 'on' : ''}" data-act="set" data-name="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -385,7 +396,7 @@ function renderSettings() {
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send the reply page to your partner</button></section>
-  <section class="card"><h2>🌊 Pause on your home screen</h2><p class="hint" style="margin:0 0 8px">For a craving, skip the app and go straight to calming down. On Android: press and hold the Rhythm icon on your home screen, then drag <b>🌊 Pause</b> to an empty spot. Tapping it opens the Pause right away.</p><button class="btn sm" data-act="pause">Try the Pause now</button></section>
+  <section class="card"><h2>🌊 Pause on your home screen</h2><p class="hint" style="margin:0 0 8px">For a craving, skip the app and go straight to calming down. On Android: press and hold the Rhythm icon on your home screen, then drag <b>🌊 Pause</b> or <b>🆘 SOS</b> to an empty spot. Pause lets you choose; SOS starts the method that works best for you straight away.</p><button class="btn sm" data-act="pause">Try the Pause now</button></section>
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match phone']])}</section>
   </details>
   <section class="card"><h2>Backup</h2>

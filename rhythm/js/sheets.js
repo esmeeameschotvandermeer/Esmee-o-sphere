@@ -79,6 +79,16 @@ function moodUsage() {
 }
 
 // Meal or in-between eating
+// Ideas from your own meals: what you ate before when you felt like you do now, or your usual for this meal.
+function mealIdeas(slot, f) {
+  const t0 = today(), dk = state.days[keyOf(t0)] || {}, lastCi = (dk.checkins || []).slice(-1)[0], mood = lastCi && lastCi.emotions[0];
+  const byMood = {}, bySlot = {};
+  for (let i = 1; i <= 90; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (!d) continue; const dayMoods = new Set([...(d.checkins || []).flatMap(c => c.emotions)]);
+    for (const [s, e] of Object.entries(d.meals || {})) for (const it of e.items || []) { if (s === slot) bySlot[it.name] = (bySlot[it.name] || 0) + 1; if (mood && ((e.moods || []).includes(mood) || dayMoods.has(mood))) byMood[it.name] = (byMood[it.name] || 0) + 1; } }
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(nm => !f.items.some(i => i.name === nm)).slice(0, 4);
+  const tm = top(byMood), ts = top(bySlot), list = tm.length ? tm : ts; if (!list.length) return '';
+  return `<p class="hint idea-h">${tm.length ? `When you felt ${esc(emoLabel(mood))} before, you had:` : 'Your usual:'}</p><div class="chips">${list.map(nm => `<button type="button" class="chip calm" data-act="idea-add" data-v="${esc(nm)}">＋ ${esc(nm)}</button>`).join('')}</div>`;
+}
 function openMeal(slot, id) {
   const k = keyOf(ui.date), d = state.days[k] || {}, isToday = k === keyOf(today());
   const e = slot === 'extra' ? (d.extra || []).find(x => x.id === id) : d.meals && d.meals[slot];
@@ -100,6 +110,7 @@ function mealSheet() {
       ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
       <button type="button" class="btn" data-act="item-add">Add</button></div>
       <datalist id="dish-list">${state.dishes.slice(0, 400).map(x => `<option value="${esc(x.name)}"></option>`).join('')}</datalist>
+      ${mealIdeas(sheet.slot, f)}
       ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => `<button type="button" class="chip" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}</button>`).join('')}</div>` : ''}
     </div>`;
   }

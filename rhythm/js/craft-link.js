@@ -322,12 +322,13 @@ function nextThing(d) {
   const next = meals.find(m => !(d.meals && d.meals[m.id]) && toMin(m.time) >= now - 60 && (last == null || toMin(m.time) > last));
   if (pomOn() && C.stories.some(s => !s.seen)) return { t: `${pomName()} has a story from last night`, b: ['pom-story', '🌙 Hear it'] };
   if (!d.sleep && now < 12 * 60) return { t: 'How did you sleep?', b: ['fold-open', '😴 Log sleep', 'sleep'] };
+  const gentleMode = modeOf() === 'gentle';
   if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your partner a picture of today', b: ['share', '💬 Share'] };
   const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
   if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['evening', '🌙 Evening ritual'] };
   const late = meals.find(m => !(d.meals && d.meals[m.id]) && now - toMin(m.time) >= 120 && now - toMin(m.time) < 300 && (last == null || toMin(m.time) > last) && now < bed - 30);
-  if (late && !inWind) return { t: `${late.name} was planned around ${late.time}. A small something now keeps the evening calmer.`, b: ['log', `${late.ico} Log`, null, late.id] };
-  if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };
+  if (late && !inWind && !gentleMode) return { t: `${late.name} was planned around ${late.time}. A small something now keeps the evening calmer.`, b: ['log', `${late.ico} Log`, null, late.id] };
+  if (!gentleMode && last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };
   if (next) return { t: `Next: ${next.name} around ${next.time}`, b: ['log', `${next.ico} Log`, null, next.id] };
   return { t: 'All set for now. Enjoy your day.', b: null };
 }
@@ -353,7 +354,14 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
-  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${trioRow(k)}${bigAction(k, d)}${miniTiles(k, d)}</div>` + wrappedCard() + finishedCard();
+  const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
+  let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${gentle ? '' : trioRow(k) + bigAction(k, d)}${miniTiles(k, d)}${k === keyOf(today()) ? enoughCard(d) : ''}</div>` + (full ? yarnCard(k, d) : '') + wrappedCard() + finishedCard();
+  if (gentle) {
+    const mealStatusG = `${eaten} of ${meals.length}`;
+    h += fold('meals', '🍽️ Meals', mealStatusG, rhythmCard(d, true));
+    h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
+    return h;
+  }
   { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
     h += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), !dd.craftDone); }
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
@@ -363,6 +371,7 @@ function todayBody(k, d) {
   h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
   const ps = (d.pauses || []).length + (d.resets || []).length;
   const evening = shareCard(d, true) + windCard(d) + ideaCard();
+  if (!full) return h;
   h += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + evening);
   return h;
 }
@@ -396,7 +405,8 @@ function trioItem(k, id) {
   const logged = !!t[2](d, k), off = (d.trioOff || []).includes(id);
   return { ico: t[0], l: t[1], done: logged && !off, act: logged ? 'trio-tog' : t[3], fold: logged ? null : t[4], id: logged ? id : undefined, auto: true };
 }
-const goldenDay = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
+const goldenDay = k => { if ((state.days[k] || {}).enough) return true; return goldenDay0(k); };
+const goldenDay0 = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
   return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;

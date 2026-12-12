@@ -7,9 +7,14 @@ document.addEventListener('click', e => {
   if (act !== 'plus' && e.target.closest('#plus-root')) { closePlus(); if (act !== 'plus-close' && ui.view !== 'day' && ['fold-open'].includes(act)) { ui.view = 'day'; ui.date = today(); } }
   if (act === 'fold-open' && ui.view !== 'day') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
+  // Undo for every tick: remember today before a tick-type action, and offer to put it back.
+  const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine' };
+  const undoSnap = act in UNDO && UNDO[act] ? JSON.stringify(state.days) : null;
+  if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
     case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
     case 'jr-jump': jrScroll(t.dataset.to); break;
+    case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); ui.editSleep = null; render(); break;
     case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); ui.editSleep = null; render(); break;
     case 'day-today': ui.date = today(); render(); break;
@@ -100,6 +105,7 @@ document.addEventListener('click', e => {
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
     case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
     case 'ev-tick': {
       const w = t.dataset.what, v = t.dataset.v, k = keyOf(today()), d = dayOf(k, true), at = nowHM();
       if (w === 'meal') { const m = state.settings.meals.find(x => x.id === v); (d.meals = d.meals || {})[v] = { id: uid(), at: m ? m.time : at, items: [], moods: [], note: '', quick: true }; }
@@ -144,6 +150,7 @@ document.addEventListener('click', e => {
     // sheet controls
     case 'scale': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.f, v = Number(t.dataset.v); tgt[t.dataset.name] = tgt[t.dataset.name] === v ? null : v; sheet.keepScroll = true; renderSheet(); break; }
     case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.kind === 'checkin' ? sheet.c : sheet.f, v = t.dataset.v, key = sheet.kind === 'checkin' ? 'emotions' : 'moods'; tgt[key] = tgt[key].includes(v) ? tgt[key].filter(x => x !== v) : [...tgt[key], v].slice(-5); sheet.keepScroll = true; renderSheet(); break; }
+    case 'idea-add': addItem(t.dataset.v, ''); sheet.keepScroll = true; renderSheet(); break;
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
     case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
     case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) sheet.f.items.push({ name: x.name, kcal: x.kcal }); sheet.keepScroll = true; renderSheet(); break; }
@@ -262,6 +269,7 @@ setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) ope
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
+else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
 readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
