@@ -579,6 +579,42 @@ textarea.input{min-height:72px;resize:vertical}
 .trio-row.big .trio-i{min-height:84px}.trio-row.big .trio-i span{font-size:26px}
 @media (prefers-reduced-motion: reduce){.scene *{animation:none!important}.plus-ring .ri{animation:none}}
 
+
+/* craving ocean + evening nightfall */
+.ocean-waves{display:none}
+.sheet.ocean{background:linear-gradient(180deg,#2b2a6e 0%,#3f6fd6 60%,#5fb6e0 100%);color:#fff;max-height:100vh;height:100%;border-radius:0;overflow:hidden;position:relative}
+.backdrop:has(.sheet.ocean){align-items:stretch}
+.sheet.ocean .sheet-head,.sheet.ocean .sheet-foot{background:transparent;border-color:rgba(255,255,255,.2);position:relative;z-index:2}
+.sheet.ocean .sheet-body{position:relative;z-index:2}
+.sheet.ocean h3,.sheet.ocean .lead,.sheet.ocean .lab,.sheet.ocean .hint,.sheet.ocean label{color:#fff!important}
+.sheet.ocean .close{color:#fff}
+.sheet.ocean .soft-box,.sheet.ocean .kind-box,.sheet.ocean .big-choice button,.sheet.ocean .chip,.sheet.ocean .mood-meter,.sheet.ocean .meter{background:rgba(255,255,255,.92);color:#2a2224;border-color:transparent}
+.sheet.ocean .input{background:rgba(255,255,255,.95);color:#2a2224}
+.sheet.ocean .ocean-waves{display:block;position:absolute;left:0;right:0;bottom:0;height:180px;z-index:1;pointer-events:none}
+.ocean-waves i{position:absolute;left:-50%;width:200%;height:120px;bottom:-30px;border-radius:45%;background:rgba(255,255,255,.12);animation:owave 9s ease-in-out infinite}
+.ocean-waves i:nth-child(2){bottom:-50px;background:rgba(255,255,255,.18);animation-duration:12s;animation-delay:-3s}
+.ocean-waves i:nth-child(3){bottom:-70px;background:rgba(255,255,255,.25);animation-duration:15s;animation-delay:-6s}
+@keyframes owave{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(12%) rotate(3deg)}}
+.sheet.ocean .surf{text-align:center;position:relative}
+.sheet.ocean .surf .timer{font-size:46px;font-weight:800;margin:4px 0 10px}
+.sheet.ocean .surf .breath{width:190px;height:190px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#ffffffcc,#a6c8ff66 60%,transparent 72%);display:grid;place-items:center}
+.sheet.ocean .surf .breath b{color:#fff;font-size:19px}
+.sheet.ocean .surf .prompt{color:#fff;font-size:16px;margin-top:14px}
+.sheet.ocean button:not(.btn):not(.close){color:#2a2224}
+.sheet.ocean .btn:not(.primary):not(.calm),.sheet.nightfall .btn:not(.primary){background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)}
+.sheet.nightfall .chk i{border-color:rgba(255,255,255,.5)}
+.surf-pom{position:absolute;right:4px;top:0;animation:pombob 3.2s ease-in-out infinite}
+.sheet.nightfall{background:linear-gradient(180deg,#141033,#2e2466 60%,#4a3585);color:#f3e9ff}
+.sheet.nightfall .sheet-head,.sheet.nightfall .sheet-foot{background:transparent;border-color:rgba(255,255,255,.15)}
+.sheet.nightfall h3,.sheet.nightfall .lead,.sheet.nightfall .close{color:#f3e9ff}
+.sheet.nightfall .chk{background:rgba(255,255,255,.08);color:#f3e9ff;border-color:rgba(255,255,255,.15)}
+.night-scene{position:relative;height:190px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 80% at 50% 120%,#3e6a50 0 38%,transparent 39%),linear-gradient(180deg,#1b1640,#3a2a6e)}
+.night-scene i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
+.night-scene .moon{position:absolute;right:34px;top:26px;width:38px;height:38px;border-radius:50%;box-shadow:-9px 6px 0 0 #fff4c9}
+.ns-pom{position:absolute;left:50%;bottom:18px;transform:translateX(-50%)}
+.sheet.nightfall .pom-tale{color:#f3e9ff;text-align:center}
+.ev-sum{display:flex;justify-content:center;gap:16px;font-weight:700;font-size:14px;opacity:.9}
+
 /* more visuals */
 .ylens2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
 .ylens2 .lg{width:100%;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
@@ -1010,6 +1046,7 @@ function normalize(raw) {
   out.wx = {}; if (raw.wx && typeof raw.wx === 'object') for (const [k, w] of Object.entries(raw.wx)) if (isKey(k) && w && Number.isFinite(+w.c)) out.wx[k] = { c: +w.c | 0, t: Math.round(+w.t || 0), s: Math.max(0, +w.s || 0), p: Math.max(0, +w.p || 0) };
   out.wxAt = Number(raw.wxAt) || 0;
   if (isKey(raw.ritual)) out.ritual = raw.ritual;
+  if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
@@ -1443,6 +1480,7 @@ function renderSheet() {
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
   else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
+  else if (sheet.kind === 'evening') [title, body, foot] = eveningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
   else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
   else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
@@ -1460,10 +1498,11 @@ function renderSheet() {
   } else {
     $('#sheet-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <div class="sheet-head"><h3 id="sheet-title">${title}</h3><button class="close" data-act="close" aria-label="Close">✕</button></div>
-      <div class="sheet-body">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}</div></div>`;
+      <div class="sheet-body">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}<div class="ocean-waves" aria-hidden="true"><i></i><i></i><i></i></div></div></div>`;
     $('#sheet-root .sheet')._sheet = sheet;
   }
   sheet.zoom = false;
+  { const sh = $('#sheet-root .sheet'); if (sh) { sh.classList.toggle('ocean', sheet.kind === 'pause'); sh.classList.toggle('nightfall', sheet.kind === 'evening'); } }
   if (sheet.kind === 'pom-nook') drawPomMap();
   document.body.style.overflow = 'hidden';
   if (sheet.keepScroll) $('.sheet-body').scrollTop = scrollTop;
@@ -1583,8 +1622,8 @@ function pauseSheet() {
       <p class="lab" style="font-size:13px;color:var(--muted);font-weight:700;margin:0">How long?</p>
       <div class="dur">${[3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} minutes</button>`).join('')}</div>`,
       '<button class="btn" data-act="p-next" data-to="choose">Skip</button><span class="spacer"></span><button class="btn calm" data-act="p-start">Start</button>'];
-    return ['🌊 Ride the wave', `<div class="surf"><div class="breath" aria-hidden="true"><b id="pz-breath">Breathe in</b></div>
-      <div class="timer num" id="pz-left" aria-live="off"></div><p class="prompt" id="pz-prompt">${esc(SURF_PROMPTS[0])}</p></div>`,
+    return ['🌊 Ride the wave', `<div class="surf"><div class="timer num" id="pz-left" aria-live="off"></div><div class="breath" aria-hidden="true"><b id="pz-breath">Breathe in</b></div>
+      <p class="prompt" id="pz-prompt">${esc(SURF_PROMPTS[0])}</p>${pomOn() ? `<div class="surf-pom">${pomSvg(56, '')}</div>` : ''}</div>`,
       '<span class="spacer"></span><button class="btn calm" data-act="p-next" data-to="choose">I\'m done</button>'];
   }
   if (st === 'choose') return ['🌊 What do you choose?', `<div class="field"><span class="lab">How strong is the urge now?</span>${scale('u2', p.u2, URGE, ['barely there', 'overwhelming'])}</div>
@@ -2129,7 +2168,7 @@ function nextThing(d) {
   if (!d.sleep && now < 12 * 60) return { t: 'How did you sleep?', b: ['fold-open', '😴 Log sleep', 'sleep'] };
   if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your husband a picture of today', b: ['share', '💬 Share'] };
   const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
-  if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['fold-open', '🌙 Wind down', 'evening'] };
+  if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['evening', '🌙 Evening ritual'] };
   if (last != null && now - last >= S.gapHours * 60 && now < bed - 60) return { t: `${fmtGap(now - last)} since you last ate. Something now keeps the evening calmer.`, b: ['p-log', '🍽️ Log'] };
   if (next) return { t: `Next: ${next.name} around ${next.time}`, b: ['log', `${next.ico} Log`, null, next.id] };
   return { t: 'All set for now. Enjoy your day.', b: null };
@@ -2326,6 +2365,27 @@ function renderPomTab() {
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
+// Evening ritual: wind-down, Pom's goodnight, and the share picture, in one gentle flow.
+function eveningDue() {
+  const S = state.settings, tk = keyOf(today()), now = nowMin(), bed = toMin(S.windDown.bed) ?? 1380;
+  return S.introSeen && S.windDown.on && state.eveRitual !== tk && now >= bed - 60 && now < bed + 120;
+}
+function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: 'wind' }); }
+function eveningSheet() {
+  const S = state.settings, k = keyOf(today()), d = state.days[k] || {};
+  if (sheet.step === 'wind') {
+    const done = d.wind || [];
+    return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
+      ${WIND.map((w, i) => `<button class="chk ${done.includes(i) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(i) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}`,
+      '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
+  }
+  const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
+  const plan = golden ? `${n} is following your golden thread tonight. A rare find is waiting.` : g >= GLOW_ADV ? `${n} has enough glow for an adventure tonight.` : `${n} will rest and watch the stars tonight. Tomorrow is a fresh day.`;
+  return [`✨ Goodnight`, `<div class="night-scene">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 96}%;top:${(i * 37) % 60 + 4}%;animation-delay:${(i % 5) * .5}s"></i>`).join('')}<span class="moon"></span>${pomOn() ? `<div class="ns-pom">${pomSvg(96, 'sleep')}</div>` : ''}</div>
+    <p class="pom-tale">${pomOn() ? esc(plan) : 'Sleep well. Tomorrow is a fresh day.'}</p>
+    <div class="ev-sum"><span>✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</span><span>🧵 ${trioFor(k).map(id => trioItem(k, id)).filter(i => i && i.done).length}/3 trio</span>${d.sleep ? '' : ''}</div>`,
+    `${d.shared ? '' : '<button class="btn" data-act="ev-share">💬 Share today</button>'}<span class="spacer"></span><button class="btn primary" data-act="close">Goodnight 🌙</button>`];
+}
 function openMorning() {
   const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
   if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
@@ -3008,10 +3068,19 @@ function doImportCalorie(o) {
 }
 function exportBackup() {
   state.settings.lastExport = new Date().toISOString(); save();
-  const blob = new Blob([JSON.stringify({ app: 'rhythm', exportedAt: state.settings.lastExport, ...state }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'rhythm', exportedAt: state.settings.lastExport, ...state, craft: cb || undefined }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rhythm-backup-${keyOf(today())}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   render(); toast('Backup exported');
+}
+// Writes a Craft state back into the Craft tab's own storage (used when restoring a backup).
+function cbWriteState(st) {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onerror = () => resolve(false);
+    req.onupgradeneeded = () => { const db = req.result; for (const n of ['kv', 'photos', 'snapshots']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); };
+    req.onsuccess = () => { const db = req.result; try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(st, 'state'); tx.oncomplete = () => { db.close(); cb = st; resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
+  });
 }
 async function readFile(input, kind) {
   const file = input.files && input.files[0]; input.value = '';
@@ -3021,7 +3090,9 @@ async function readFile(input, kind) {
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
   try {
-    const prev = JSON.stringify(state); state = normalize(o); save(); render();
+    const prev = JSON.stringify(state); state = normalize(o); save();
+    if (o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects)) await cbWriteState(o.craft);
+    render();
     toast('Backup restored', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } });
   } catch (e) { toast(e.message || 'Restore failed.'); }
 }
@@ -3126,6 +3197,9 @@ document.addEventListener('click', e => {
     case 'share-send': sendShare(); break;
     case 'pom-story': openSheet({ kind: 'pom-story' }); break;
     case 'plus': openPlus(); break;
+    case 'evening': openEvening(); break;
+    case 'ev-next': sheet.step = 'night'; renderSheet(); break;
+    case 'ev-share': closeSheet(); openShare(); break;
     case 'plus-close': closePlus(); break;
     case 'go-craft': location.href = 'craft.html'; break;
     case 'wx-geo': linkWeatherHere(); break;
@@ -3145,7 +3219,7 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
-    case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); break; }
+    case 'wind': { const d = dayOf(keyOf(today()), true), i = Number(t.dataset.i); d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
     case 'close': closeSheet(); break;
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
     // sheet controls
@@ -3249,7 +3323,7 @@ readLoveHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; }, true);
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
-setTimeout(() => { if (!sheet && morningDue() && ui.view === 'day') openMorning(); }, 900);
+setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (hv === 'journey') { ui.view = 'week'; history.replaceState(null, '', location.pathname); } else if (['day', 'week', 'month', 'year', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
