@@ -633,6 +633,7 @@ function renderDay() {
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday) h += wrappedCard() + finishedCard();
+  if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
   if (isToday) h += craftHero();
   if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
   h += sleepCard(k, d, isToday);
@@ -1347,6 +1348,7 @@ function renderMove() {
 
 /* ---------- Craftboard (read from the same device) ---------- */
 let cb = null;
+let installEvt = null;
 function readCraftboard() {
   return new Promise(resolve => {
     if (!('indexedDB' in window)) return resolve(null);
@@ -2008,6 +2010,7 @@ document.addEventListener('click', e => {
     case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
     case 'share': openShare(); break;
+    case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
@@ -2112,6 +2115,8 @@ setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !docu
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 readCraftboard().then(c => { cb = c; if (!sheet) render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
+window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
