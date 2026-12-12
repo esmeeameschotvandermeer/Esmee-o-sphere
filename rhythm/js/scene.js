@@ -6,7 +6,7 @@ function sceneCard(k, d) {
   const n = nextThing(d), { g } = dayGlow(k), ph = skyPhase(), w = state.wx && state.wx[k], wk = w ? wxKind(w.c) : null;
   const hr = new Date().getHours(), mood = g >= GLOW_FULL ? 'joy' : ph === 'night' && (hr >= 23 || hr < 6) ? 'sleep' : g >= GLOW_ADV ? 'joy' : '';
   const ev = yarnEvents(k, d), hasYarn = ev.cis.length + ev.marks.length >= 1;
-  if (hasYarn && window.d3) viz.yarn = { k, noPom: true };
+
   const L = pomOn() ? pomLevel() : null;
   const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
   const fx = wk === 'rain' || wk === 'storm' ? `<div class="fx rain">${'<i></i>'.repeat(26)}</div>` : wk === 'snow' ? `<div class="fx snow">${'<i></i>'.repeat(22)}</div>` : '';
@@ -19,8 +19,29 @@ function sceneCard(k, d) {
     <div class="sc-bubble"><span>${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
     ${pomOn() ? `<button class="sc-pom ${visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}</button>` : ''}${pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: VISITOR_PALS[state.visitor.p] })}<span class="sc-heart">💞</span><small>${esc(state.visitor.n)}</small></div>` : ''}
-    ${hasYarn && window.d3 ? '<div class="yarn sc-yarn" id="yarn"></div>' : ''}
+    <div class="sc-ring ${pomOn() && visitorToday() ? 'with-guest' : ''}" aria-hidden="false">${dayRing(k, d)}</div>
   </section>`;
+}
+
+// The day as a ring of yarn around Pom: from wake-up (top) round to bedtime. The thread is spun up to now, and
+// everything you logged sits on it as a bead. No numbers.
+function dayRing(k, d) {
+  const S = state.settings, W = toMin(S.windDown.wake) ?? 420, B0 = toMin(S.windDown.bed) ?? 1380, B = B0 > W ? B0 : B0 + 1440;
+  const span = B - W, fr = m => { let x = m < W - 120 ? m + 1440 : m; return Math.max(0, Math.min(1, (x - W) / span)); };
+  const R = 84, C = 110, P = (f, r = R) => { const a = (f * 360 - 90) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const isToday = k === keyOf(today()), nowF = isToday ? fr(nowMin()) : 1;
+  const cols = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#24408e', '#732982', '#f5a9b8', '#5bcefa'];
+  const N = Math.max(1, Math.round(nowF * 72)); let segs = '';
+  for (let i = 0; i < N; i++) { const a = P(i / 72), b = P(Math.min(nowF, (i + 1) / 72) + .002); segs += `<path d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}A${R} ${R} 0 0 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}" stroke="${cols[Math.floor(i / 72 * cols.length)]}"/>`; }
+  const ev = yarnEvents(k, d), beads = [...ev.marks.map(m => ({ m: m.m, ico: m.ico, l: m.l })), ...ev.cis.map(c => ({ m: c.m, ico: '💭', l: emoLabel(c.w), col: c.col }))];
+  if (ev.crafted) beads.push({ m: isToday ? nowMin() : B - 60, ico: '🎨', l: 'Crafted' });
+  if ((d.morn || []).length) beads.push({ m: W, ico: '🌅', l: 'Morning routine' });
+  beads.sort((a, b) => a.m - b.m);
+  let lastF = -1, alt = 0;
+  const bh = beads.map(b => { const f = fr(b.m); alt = f - lastF < .045 ? alt + 1 : 0; lastF = f; const [x, y] = P(f, R + (alt % 2 ? 15 : 0) * (alt ? 1 : 0));
+    return `<g class="rb" style="animation-delay:${(f * .8).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13.5" fill="${b.col || '#fff'}" stroke="#fff" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" text-anchor="middle" font-size="14">${b.ico}</text><title>${esc(b.l || '')}</title></g>`; }).join('');
+  const [nx, ny] = P(nowF);
+  return `<svg class="day-ring" viewBox="0 0 220 220" aria-label="Your day so far: ${beads.length} things logged"><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="9"/><circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1" stroke-dasharray="2 5"/><g fill="none" stroke-width="9" stroke-linecap="round">${segs}</g>${isToday ? `<circle class="rnow" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="#fff" stroke="#b0207a" stroke-width="2.5"/>` : ''}${bh}</svg>`;
 }
 function bigAction(k, d) {
   const e = cbDay(k), crafted = !!(e && (e.projects || []).length), cur = currentProject();
@@ -31,7 +52,7 @@ function bigAction(k, d) {
 }
 function miniTiles(k, d) {
   const meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length, mv = d.moves || [];
-  return `<div class="tiles"><button data-act="fold-open" data-fold="meals">🍽️<b>${eaten} of ${meals.length}</b><small>meals</small></button><button data-act="fold-open" data-fold="move">🏃<b>${mv.length ? esc(mv[0].label) : '–'}</b><small>${mv.length && mv[0].mins ? mv[0].mins + ' min' : 'movement'}</small></button><button data-act="fold-open" data-fold="sleep">😴<b>${d.sleep ? fmtH(d.sleep.h) : '–'}</b><small>${d.sleep && d.sleep.r ? RESTED[d.sleep.r].toLowerCase() : 'sleep'}</small></button></div>`;
+  return `<div class="tiles"><button class="${meals.length && eaten >= meals.length ? 'stuck' : ''}" data-act="fold-open" data-fold="meals">🍽️<b>${eaten} of ${meals.length}</b><small>meals</small></button><button class="${mv.length ? 'stuck' : ''}" data-act="fold-open" data-fold="move">🏃<b>${mv.length ? esc(mv[0].label) : '–'}</b><small>${mv.length && mv[0].mins ? mv[0].mins + ' min' : 'movement'}</small></button><button class="${d.sleep ? 'stuck' : ''}" data-act="fold-open" data-fold="sleep">😴<b>${d.sleep ? fmtH(d.sleep.h) : '–'}</b><small>${d.sleep && d.sleep.r ? RESTED[d.sleep.r].toLowerCase() : 'sleep'}</small></button></div>`;
 }
 function plusRing() {
   const cur = cb ? currentProject() : null;

@@ -144,7 +144,7 @@ function routinesCard(k, d) {
   if (k !== keyOf(today())) return '';
   const S = state.settings, W = S.windDown, h = new Date().getHours(), eve = h >= 12 || h < 4;
   const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
-  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
+  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
   return `<section class="routine-top">${part('morning', '🌅', 'Morning', `up at ${W.wake}`, m, S.routine.morn.length, !eve)}${part('evening', '🌙', 'Evening', `from ${hmMinus(W.bed, W.win)} · bed ${W.bed}`, w, S.routine.wind.length, eve)}</section>`;
 }
 function windCard(d) {

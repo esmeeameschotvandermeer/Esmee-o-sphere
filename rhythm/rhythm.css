@@ -780,3 +780,30 @@ textarea.input{min-height:72px;resize:vertical}
 .mv-day.fut span{opacity:.45}
 .mv-list summary,.mv-more>summary{cursor:pointer;font-weight:700;font-size:14px;margin-top:10px}
 .mv-more{padding:12px 14px}.mv-more .card{box-shadow:none;margin:10px 0 0}
+
+/* ---------- Yarn ring around Pom ---------- */
+.scene .sc-yarn{display:none}
+.sc-ring{position:absolute;left:50%;bottom:4px;width:220px;height:220px;transform:translateX(-50%);z-index:1;pointer-events:none}
+.sc-ring.with-guest{left:calc(50% + 38px)}
+.sc-ring svg{width:100%;height:100%;overflow:visible}
+.sc-ring .rb{animation:beadin .5s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:center}
+.sc-ring .rnow{animation:rnow 2.4s ease-in-out infinite}
+@keyframes beadin{from{opacity:0;transform:scale(.2)}}
+@keyframes rnow{50%{r:7}}
+.scene .sc-pom{bottom:66px}
+@media (prefers-reduced-motion: reduce){.sc-ring .rb,.sc-ring .rnow{animation:none}}
+
+/* ---------- Sticker-book look ---------- */
+.tiles button,.trio-i,.rt-btn{transition:transform .25s ease,box-shadow .25s ease}
+.tiles button:not(.stuck),.trio-i:not(.on){border:1.8px dashed color-mix(in srgb,var(--rasp,#b0207a) 28%,var(--border))!important;box-shadow:none!important;background:var(--surface)!important}
+.tiles button.stuck,.trio-i.on,.rt-btn.stuck,.sheet .chk.on{position:relative;border:2px solid transparent!important;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,#ff8c00,#e40303,#732982,#24408e,#5bcefa) border-box!important;box-shadow:0 6px 14px rgba(120,40,90,.13)!important}
+.tiles button.stuck:nth-child(odd),.trio-i.on:nth-child(odd),.rt-btn.stuck:nth-child(odd){transform:rotate(-1.4deg)}
+.tiles button.stuck:nth-child(even),.trio-i.on:nth-child(even),.rt-btn.stuck:nth-child(even){transform:rotate(1.2deg)}
+.tiles button.stuck::before,.trio-i.on::before,.rt-btn.stuck::before{content:'';position:absolute;top:-7px;left:50%;width:46px;height:13px;transform:translateX(-50%) rotate(-4deg);background:repeating-linear-gradient(45deg,#f5a9b8 0 6px,#5bcefa 6px 12px);opacity:.88;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.trio-i.on:nth-child(2)::before{background:repeating-linear-gradient(45deg,#ffed00 0 6px,#ff8c00 6px 12px)}
+.trio-i.on:nth-child(3)::before,.tiles button.stuck:nth-child(2)::before{background:repeating-linear-gradient(45deg,#a6e3b5 0 6px,#ffffff 6px 12px)}
+.trio-i.on span{color:#b0207a!important}
+.rt-btn.stuck.hot{box-shadow:0 6px 14px rgba(120,40,90,.13)!important}
+.sheet .chk.on{transform:rotate(-.6deg)}
+.sheet .chk.on:nth-of-type(even){transform:rotate(.6deg)}
+.tiles,.trio-row,.routine-top{padding-top:4px}
