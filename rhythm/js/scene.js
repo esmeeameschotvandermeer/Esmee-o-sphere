@@ -146,7 +146,7 @@ function cbAllPhotos() {
   });
 }
 function cbWritePhotos(ph) {
-  const ent = Object.entries(ph || {}).filter(([k, v]) => typeof v === 'string' && v.startsWith('data:image/'));
+  const ent = Object.entries(ph || {}).filter(([k, v]) => typeof v === 'string' && (v.startsWith('data:image/') || v.startsWith('data:application/pdf')));
   if (!ent.length) return Promise.resolve(0);
   return new Promise(resolve => {
     let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(0); }

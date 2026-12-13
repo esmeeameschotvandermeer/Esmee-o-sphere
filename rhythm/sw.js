@@ -4,7 +4,7 @@
 // cache version; the cache is only a fallback when offline. All user data
 // lives in localStorage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v43';
+const CACHE_NAME = 'rhythm-shell-v44';
 const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/today.js', './js/sheets.js', './js/craft-link.js', './js/scene.js', './js/visuals.js', './js/share.js', './js/events.js',
   './craft.html', './couple.html', './manifest.json', './icon-v2-192.png', './icon-v2-512.png', './icon-v2-maskable-512.png', './d3.min.js',
   './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];

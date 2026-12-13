@@ -556,6 +556,12 @@ nav.tabs button[aria-current="page"],[data-look=pride] nav.tabs button[aria-curr
 .wrapbtn .big{font-size:1.7rem}.wrapbtn b{font-size:15px!important}.wrapbtn .small{color:var(--muted);opacity:1!important}
 
 .pcard .thumb{box-shadow:none!important}
+.files{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.frow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.frow .fic{font-size:22px}
+.frow .fname{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;color:var(--text)}
+.frow .fname b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow .fname small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -617,6 +623,7 @@ nav.tabs button[aria-current="page"],[data-look=pride] nav.tabs button[aria-curr
 
 <datalist id="matList"></datalist>
 <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
+<input type="file" id="fileInput" accept="application/pdf,.pdf" multiple class="hidden">
 <input type="file" id="importInput" accept=".json,application/json,text/plain" class="hidden">
 
 <script>
@@ -781,7 +788,7 @@ function blankProject() {
   return {
     id: uid(), title: '', disciplineId: '', status: 'idea', tags: [], size: 'M', actualSize: '',
     startDate: '', dueDate: '', endDate: '', steps: [], progress: 0, materials: [],
-    link: '', notes: '', photos: [], pinned: false, snoozeUntil: '',
+    link: '', notes: '', photos: [], files: [], pinned: false, snoozeUntil: '',
     ongoing: false, weekdays: [], lessonHours: 2.5, courseEnd: '', lessonMarks: {},
     auto: {}, hints: {}, autoTags: [], blockTags: [],
     created: Date.now(), updated: Date.now(),
@@ -805,6 +812,7 @@ function normalizeState(s) {
   out.projects = out.projects.map((p) => {
     const q = Object.assign(blankProject(), p);
     q.auto = q.auto || {}; q.hints = q.hints || {}; q.autoTags = q.autoTags || []; q.blockTags = q.blockTags || [];
+    q.files = Array.isArray(q.files) ? q.files.filter((f) => f && typeof f.id === 'string').map((f) => ({ id: f.id, name: String(f.name || 'Pattern.pdf').slice(0, 120), size: +f.size || 0, type: String(f.type || 'application/pdf').slice(0, 60), added: +f.added || Date.now() })) : [];
     return q;
   });
   if (s && Array.isArray(s.projects) && s.projects.length && s.settings && s.settings.tourDone === undefined) out.settings.tourDone = true;
@@ -1250,7 +1258,7 @@ window.addEventListener('pagehide', onHide);
 
 async function cleanupPhotos() {
   const used = new Set();
-  const add = (s) => (s.projects || []).forEach((p) => (p.photos || []).forEach((id) => used.add(id)));
+  const add = (s) => (s.projects || []).forEach((p) => { (p.photos || []).forEach((id) => used.add(id)); (p.files || []).forEach((f) => used.add(f.id)); });
   add(state);
   for (const sn of await snapAll()) { try { add(JSON.parse(sn.data)); } catch (e) { /* ignore broken snapshot */ } }
   for (const k of await photoKeys()) if (!used.has(k)) await photoDel(k);
@@ -2411,6 +2419,30 @@ function secPhotos(p) {
       </div>
     </div>`;
 }
+// Patterns and other PDFs, kept on this device next to the photos.
+function secFiles(p) {
+  const kb = (n) => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `<div class="card section" id="secFiles">
+      <h3>📄 Patterns</h3>
+      ${p.files.length ? `<div class="files">${p.files.map((f, i) => `<div class="frow"><span class="fic">📄</span><button type="button" class="fname" data-file-open="${i}"><b>${esc(f.name)}</b><small>${kb(f.size)}</small></button>
+        <button type="button" class="btn small" data-file-share="${i}" aria-label="Open ${esc(f.name)} in another app">Open in…</button><button type="button" class="iconbtn" data-file-del="${i}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join('')}</div>` : '<p class="small muted" style="margin:0 0 8px">Add the PDF pattern you downloaded, so it is always one tap away from this project.</p>'}
+      <button type="button" class="btn" data-act="add-file">＋ Add PDF pattern</button>
+    </div>`;
+}
+async function fileBlob(f) { const b = await photoGet(f.id); return b instanceof Blob ? b : null; }
+async function fileOpen(f) {
+  const b = await fileBlob(f); if (!b) return toast('That file is missing on this device');
+  const url = URL.createObjectURL(new Blob([b], { type: f.type || 'application/pdf' }));
+  const w = window.open(url, '_blank');
+  if (!w) { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function fileShare(f) {
+  const b = await fileBlob(f); if (!b) return toast('That file is missing on this device');
+  const file = new File([b], f.name, { type: f.type || 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: f.name }); } catch (e) { /* cancelled */ } }
+  else fileOpen(f);
+}
 function secTags(p) {
   return `<div class="card section" id="secTags">
       <h3>Tags</h3>
@@ -2469,7 +2501,7 @@ function renderSheet(opts = {}) {
     <div class="seg" role="group" aria-label="Status" style="margin:10px 0 14px">
       ${STATUS.map((s) => `<button type="button" data-setstatus="${s.id}" aria-pressed="${p.status === s.id}">${s.emoji}<br>${s.label}</button>`).join('')}
     </div>
-    ${secProgress(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
+    ${secProgress(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secFiles(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
     <p class="small muted" style="text-align:center">Created ${esc(fmtDate(toISO(new Date(p.created))))} · changes are saved automatically</p>`;
   hydratePhotos($('#sheetBody'));
   sheet.scrollTop = keep;
@@ -2610,6 +2642,10 @@ sheet.addEventListener('click', (e) => {
   }
   if (act === 'manage-tags') { ui.tab = 'settings'; saveUI(); closeSheet(); setTimeout(() => $('#tagsSection')?.scrollIntoView(), 350); return; }
   if (act === 'add-photo') return $('#photoInput').click();
+  if (act === 'add-file') return $('#fileInput').click();
+  if (b.dataset.fileOpen) return fileOpen(p.files[+b.dataset.fileOpen]);
+  if (b.dataset.fileShare) return fileShare(p.files[+b.dataset.fileShare]);
+  if (b.dataset.fileDel) { const f = p.files[+b.dataset.fileDel]; if (!f) return; const at = p.files.indexOf(f); p.files = p.files.filter((x) => x !== f); touch(p); partial('secFiles', secFiles); toast('Pattern removed', 'Undo', () => { p.files.splice(at, 0, f); touch(p); partial('secFiles', secFiles); }); return; }
   if (b.dataset.photoOpen) return openViewer(p, +b.dataset.photoOpen);
   if (act === 'extract') { captionResult = parseCaption(captionDraft); return partial('secLink', secLink); }
   if (act === 'apply-caption' && captionResult) {
@@ -2630,6 +2666,20 @@ sheet.addEventListener('click', (e) => {
   }
 });
 
+/* ---- pattern files (PDF) ---- */
+$('#fileInput').addEventListener('change', async (e) => {
+  const p = proj(currentId);
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!p || !files.length) return;
+  for (const f of files) {
+    if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('Only PDF files for now'); continue; }
+    try { const id = 'f_' + uid(); await photoPut(id, f); p.files.push({ id, name: f.name.slice(0, 120), size: f.size, type: f.type || 'application/pdf', added: Date.now() }); }
+    catch (err) { toast('Could not save that file. The phone may be low on space.'); }
+  }
+  touch(p); renderSheet();
+  toast(files.length > 1 ? `${files.length} patterns added` : '📄 Pattern added');
+});
 /* ---- photos ---- */
 $('#photoInput').addEventListener('change', async (e) => {
   const p = proj(currentId);
