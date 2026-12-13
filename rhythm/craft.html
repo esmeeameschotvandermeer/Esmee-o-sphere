@@ -482,8 +482,8 @@ main{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 [data-look=pride] .tabbar,[data-look=pride] .rh-bar{background-image:var(--flag);background-size:100% 4px}
 [data-look=pride] body{background:radial-gradient(90% 260px at 0% 0%,rgba(91,206,250,.14),transparent 70%),radial-gradient(90% 260px at 100% 0%,rgba(245,169,184,.18),transparent 70%),radial-gradient(70% 220px at 50% 100%,rgba(255,140,0,.07),transparent 70%),var(--bg);background-attachment:fixed}
 [data-look=pride] .tab.on:nth-child(6){color:#d6578f}
-[data-look=pride] .sheet{position:relative;overflow:hidden}
-[data-look=pride] .sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--flag);z-index:3;pointer-events:none}
+/* sheets stay fixed and scrollable; the flag stripe sits on top */
+[data-look=pride] .sheet::before{content:"";position:sticky;display:block;top:0;height:5px;margin-bottom:-5px;background:var(--flag);z-index:3;pointer-events:none}
 [data-look=pride] .plus-tab b,[data-look=pride] .rh-plus b{background-image:linear-gradient(var(--surface),var(--surface)),conic-gradient(#e40303,#ff8c00,#ffed00,#008026,#24408e,#732982,#f5a9b8,#5bcefa,#ffffff,#fdd817,#613915,#e40303)}
 .scene .rbow{position:absolute;left:-15%;width:130%;top:90px;height:300px;border-radius:50% 50% 0 0;background:radial-gradient(circle at 50% 100%,transparent 52%,#5bcefa 52% 54%,#f5a9b8 54% 56%,#732982 56% 58%,#24408e 58% 60%,#008026 60% 62%,#ffed00 62% 64%,#ff8c00 64% 66%,#e40303 66% 68%,transparent 68%);opacity:.32;pointer-events:none;animation:rbowin 2.4s ease-out both}
 .scene.rain .rbow,.scene.storm .rbow{opacity:.5}
