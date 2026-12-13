@@ -880,3 +880,6 @@ details.flat>summary{display:none}
 .gp-src ul,.gp-srclist{margin:6px 0 0;padding-left:18px}.gp-src li,.gp-srclist li{margin:4px 0}.gp-src small{display:block;opacity:.6;font-size:.75rem;word-break:break-all}
 .gp-src a,.gp-srclist a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .gp-srclist{font-size:.85rem}
+
+.story-txt p{margin:8px 0 0;line-height:1.6}.bedtime .act-row{margin-top:10px}
+.story-h{margin:4px 0 0;font-size:1.1rem}

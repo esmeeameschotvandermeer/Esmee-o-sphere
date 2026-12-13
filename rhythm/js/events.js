@@ -109,6 +109,9 @@ document.addEventListener('click', e => {
     case 'gp-days': ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
+    case 'story-read': if (!t.closest('details').open) storyRead(keyOf(today())); break;
+    case 'story-open': storyRead(keyOf(today())); ui.storyI = null; openSheet({ kind: 'story' }); break;
+    case 'story-go': ui.storyI = Number(t.dataset.v); renderSheet(); break;
     case 'gp-sum': openSheet({ kind: 'gpsum' }); break;
     case 'gp-set': { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.f, v = Number(t.dataset.v); if (g[f] === v) delete g[f]; else g[f] = v; if (!Object.keys(g).length) delete d.gp; save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'gp-copy': { const txt = gpSummaryText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied. Paste it in a message or email.')).catch(() => { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); }); break; }

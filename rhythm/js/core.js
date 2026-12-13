@@ -327,6 +327,7 @@ function normalize(raw) {
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
   S.body = s.body !== false;
+  if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
   S.share.reply = !(s.share && s.share.reply === false);
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;

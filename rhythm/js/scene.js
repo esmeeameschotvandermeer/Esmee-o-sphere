@@ -101,7 +101,7 @@ function kindCounts() {
 }
 function renderJourney() {
   const yr = monthsWithData() >= 3, parts = [['week', 'This week', renderWeek()], ['month', 'This month', renderMonth()], ...(yr ? [['year', 'The year', renderYear()]] : [])];
-  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` + kindCounts() +
+  return `<div class="jr-head"><h2 class="jr-t">Journey</h2><div class="chips jr-jump">${parts.map(([id, l]) => `<button class="chip" data-act="jr-jump" data-to="${id}">${l}</button>`).join('')}</div></div>` + kindCounts() + (gpActive() ? '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Open summary</button><button class="btn sm" data-act="gp-open">Note today</button></div></section>' : '') +
     parts.map(([id, l, html]) => `<div class="jr-part" id="jr-${id}"><h3 class="jr-sub">${l}</h3>${html}</div>`).join('');
 }
 const jrScroll = id => setTimeout(() => { const el = document.getElementById('jr-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
@@ -224,15 +224,20 @@ function eveMissing() {
   return out;
 }
 function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: eveMissing().length ? 'catch' : 'wind' }); }
-function bedtimeStory(k, d) {
-  const n = pomName(), r = i => seeded(k, 60 + i), pick = (a, i) => a[Math.floor(r(i) * a.length)];
-  const places = ['a quiet harbour where the boats creak softly', 'a meadow of sleepy dandelions', 'a little library inside an old oak', 'a lake so still it holds the moon', 'a hill where the wind hums lullabies', 'a yarn shop that only opens at night'];
-  const friends = ['an owl knitting a very long scarf', 'a hedgehog sorting buttons by colour', 'a fox who collects lost socks', 'a tortoise with a teapot on its back', 'a moth who paints with moonlight', 'a sheep who forgot how to count'];
-  const gifts = ['a thread of silver for your basket', 'a warm pebble that hums when held', 'a pocket full of tiny stars', 'a ribbon in every colour of the flag', 'a seed that grows into a nap', 'a feather as soft as a Sunday'];
-  const day = (d.moves || []).length ? 'Your walk was still in its paws' : (d.pauses || []).length ? 'It remembered how you rode the wave today' : eatsOf(d).length >= 3 ? 'Its tummy was as content as yours' : 'It carried today gently, the way you did';
-  return `${n} wandered to ${pick(places, 1)}. ${day}, so the path felt light. There it met ${pick(friends, 2)}, who listened to everything ${n} told about your day and nodded slowly. Before saying goodnight, the friend gave ${n} ${pick(gifts, 3)}. ${n} curled up next to you, and the whole world went soft and quiet. Sleep well.`;
+// One long serial (js/story.js). The next episode unlocks on a new day, once the last one was opened.
+function storyState() { return state.settings.story || { ep: 0, readOn: null }; }
+function storyEp(k) { const s = storyState(); return Math.min(STORY.length - 1, s.readOn && s.readOn < k ? s.ep + 1 : s.ep); }
+function storyRead(k) { const ep = storyEp(k); state.settings.story = { ep, readOn: k }; save(); }
+const storyParas = t => t.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
+function storyBlock(k) {
+  const ep = storyEp(k), [t, body] = STORY[ep];
+  return `<details class="bedtime"><summary data-act="story-read">📖 ${esc(pomName())} reads: episode ${ep + 1} · ${esc(t)}</summary><div class="story-txt">${storyParas(body)}</div><div class="act-row"><button class="btn sm" data-act="story-open">All episodes</button></div></details>`;
 }
-function eveningSheet() {
+function storySheet() {
+  const max = Math.max(storyState().ep, 0), i = Math.min(ui.storyI != null ? ui.storyI : max, max), [t, body] = STORY[i];
+  return [`📖 ${STORY_TITLE}`, `<p class="hint">Episode ${i + 1} of ${STORY.length} · a new one each evening</p><h3 class="story-h">${esc(t)}</h3><div class="story-txt">${storyParas(body)}</div>${i === STORY.length - 1 ? '<p class="hint">That was the last one. You can read it all again any time.</p>' : ''}`,
+    `<button class="btn" data-act="story-go" data-v="${i - 1}" ${i ? '' : 'disabled'}>‹ Earlier</button><span class="spacer"></span><button class="btn" data-act="story-go" data-v="${i + 1}" ${i < max ? '' : 'disabled'}>Later ›</button>`];
+}function eveningSheet() {
   const S = state.settings, k = keyOf(today()), d = state.days[k] || {};
   if (sheet.step === 'catch') {
     const miss = eveMissing();
@@ -253,7 +258,7 @@ function eveningSheet() {
   const plan = golden ? `${n} is following your golden thread tonight. A rare find is waiting.` : g >= GLOW_ADV ? `${n} has enough glow for an adventure tonight.` : `${n} will rest and watch the stars tonight. Tomorrow is a fresh day.`;
   return [`✨ Goodnight`, `<div class="night-scene">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 53) % 96}%;top:${(i * 37) % 60 + 4}%;animation-delay:${(i % 5) * .5}s"></i>`).join('')}<span class="moon"></span>${pomOn() ? `<div class="ns-pom">${pomSvg(96, 'sleep')}</div>` : ''}</div>
     <p class="pom-tale">${pomOn() ? esc(plan) : 'Sleep well. Tomorrow is a fresh day.'}</p>
-    <details class="bedtime"><summary>📖 Tonight's bedtime story</summary><p>${esc(bedtimeStory(k, d))}</p></details>
+    ${storyBlock(k)}
     <div class="ev-sum"><span>✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow</span><span>🧵 ${trioFor(k).map(id => trioItem(k, id)).filter(i => i && i.done).length}/3 trio</span>${d.sleep ? '' : ''}</div>`,
     `${d.shared ? '' : '<button class="btn" data-act="ev-share">💬 Share today</button>'}<span class="spacer"></span><button class="btn primary" data-act="close">Goodnight 🌙</button>`];
 }
