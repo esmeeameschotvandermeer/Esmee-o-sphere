@@ -326,6 +326,7 @@ function normalize(raw) {
   S.theme = S.themeChosen && ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'light';
   S.look = s.look === 'studio' ? 'studio' : 'pride';
   S.companion = s.companion !== false;
+  S.body = s.body !== false;
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
   S.share.reply = !(s.share && s.share.reply === false);
   S.lastExport = typeof s.lastExport === 'string' ? s.lastExport : null;
@@ -357,6 +358,7 @@ function normalize(raw) {
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
     if (dd.enough === true) o.enough = true;
+    if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;

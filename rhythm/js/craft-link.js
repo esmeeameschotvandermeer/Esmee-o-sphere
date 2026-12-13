@@ -359,7 +359,7 @@ function todayBody(k, d) {
   if (gentle) {
     const mealStatusG = `${eaten} of ${meals.length}`;
     h += fold('meals', '🍽️ Meals', mealStatusG, rhythmCard(d, true));
-    h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
+    h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}` : 'not logged yet', sleepCard(k, d, true) + gpLine(k, d), !d.sleep && nowMin() < 720);
     return h;
   }
   { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, dd = state.days[k] || {};
@@ -368,7 +368,7 @@ function todayBody(k, d) {
   h += fold('meals', '🍽️ Meals', mealStatus, nudgeCard(d) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
   h += fold('feel', '💭 Feelings', cis.length ? `${plural(cis.length, 'check-in')} · ${[...new Set(cis.flatMap(c => c.emotions))].slice(0, 2).map(emoLabel).join(', ')}` : 'no check-in yet', moodCard(d));
   h += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
-  h += fold('sleep', '😴 Sleep', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true), !d.sleep && nowMin() < 720);
+  h += fold('sleep', '😴 Sleep & body', d.sleep ? `${fmtH(d.sleep.h)}${d.sleep.r ? ' · ' + RESTED[d.sleep.r] : ''}` : 'not logged yet', sleepCard(k, d, true) + gpLine(k, d), !d.sleep && nowMin() < 720);
   const ps = (d.pauses || []).length + (d.resets || []).length;
   const evening = shareCard(d, true) + windCard(d) + ideaCard();
   if (!full) return h;

@@ -13,6 +13,7 @@ function renderSheet() {
   let title = '', body = '', foot = '';
   if (sheet.kind === 'meal') [title, body, foot] = mealSheet();
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
+  else if (sheet.kind === 'gplog' || sheet.kind === 'gpsum') [title, body, foot] = gpSheet();
   else if (sheet.kind === 'reset') [title, body, foot] = resetSheet();
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();

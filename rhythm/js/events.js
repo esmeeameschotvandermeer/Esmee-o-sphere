@@ -106,10 +106,18 @@ document.addEventListener('click', e => {
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
     case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
+    case 'gp-days': ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
+    case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
+    case 'gp-open': openSheet({ kind: 'gplog' }); break;
+    case 'gp-sum': openSheet({ kind: 'gpsum' }); break;
+    case 'gp-set': { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.f, v = Number(t.dataset.v); if (g[f] === v) delete g[f]; else g[f] = v; if (!Object.keys(g).length) delete d.gp; save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
+    case 'gp-copy': { const txt = gpSummaryText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied. Paste it in a message or email.')).catch(() => { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); }); break; }
+    case 'gp-print': { let pr = document.getElementById('print-root'); if (!pr) { pr = document.createElement('div'); pr.id = 'print-root'; document.body.append(pr); } pr.innerHTML = gpSummaryHtml().html; window.print(); break; }
     case 'ev-tick': {
       const w = t.dataset.what, v = t.dataset.v, k = keyOf(today()), d = dayOf(k, true), at = nowHM();
       if (w === 'meal') { const m = state.settings.meals.find(x => x.id === v); (d.meals = d.meals || {})[v] = { id: uid(), at: m ? m.time : at, items: [], moods: [], note: '', quick: true }; }
       else if (w === 'mood') { (d.checkins = d.checkins || []).push({ id: uid(), at, emotions: [v && EMO[v] ? v : 'calm'], people: [], places: [], events: [], note: '' }); }
+      else if (w === 'gpfog') { (d.gp = d.gp || {}).fogPM = Number(v) || 3; }
       else if (w === 'move') { (d.moves = d.moves || []).push({ id: uid(), type: 'other', label: 'Moved', mins: 0, at }); }
       else if (w === 'craft') { cbToggleCrafted(v).then(() => { render(); if (sheet && sheet.kind === 'evening') renderSheet(); }); }
       if (w !== 'craft') { save(); render(); sheet.keepScroll = true; renderSheet(); }
@@ -221,6 +229,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, S = state.settings;
   if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }
   if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
   if (t.dataset.shareFood !== undefined) { S.share.food = t.checked; save(); makeShareImage(); return; }
   if (t.dataset.meal) {
