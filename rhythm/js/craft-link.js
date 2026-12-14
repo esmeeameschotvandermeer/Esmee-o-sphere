@@ -384,8 +384,8 @@ function daySoFar(k, d) {
   if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
-  h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="fold-open" data-fold="move"', mv.length);
-  if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }
+  h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', 'data-act="nav" data-view="move"', mv.length);
+  if ((S.parts || {}).craft !== false) { const ce = cb && cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, cur = cb ? currentProject() : null; h += row('🎨', 'Craft', n ? 'crafted today ✓' : cur ? esc(cur.p.title || 'your project') + ' · projects, patterns, photos' : 'projects, patterns, photos', 'data-act="go-craft"', n); }
   { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
   if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
   const yarn = yarnCard(k, d);
