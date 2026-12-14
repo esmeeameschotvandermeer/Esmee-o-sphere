@@ -76,11 +76,11 @@ function shareLines(k) {
     else { out.push(['🍽️', `Meals: ${nEat} of ${meals.length}`, null]); }
     if (S.share.food) for (const m of meals) {
       const e = d.meals && d.meals[m.id];
-      out.push([e ? '✓' : '○', m.name, e && S.share.food && e.items.length ? e.items.map(i => i.name).join(', ') : null, 'meal', !!e]);
+      out.push([e ? '✓' : '○', m.name, e && S.share.food && e.items.length ? e.items.map(itemLabel).join(', ') : null, 'meal', !!e]);
     }
   }
   const ex = d.extra || [];
-  if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(x => x.name).join(', ') : null]); }
+  if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(itemLabel).join(', ') : null]); }
   else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
   // Crafting: what you worked on, how far along, and whether a photo went in the diary.
   const ce = cbDay(k), cps = ce ? (ce.projects || []).map(cbProject).filter(Boolean) : [];

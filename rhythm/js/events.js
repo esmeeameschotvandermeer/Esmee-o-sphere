@@ -171,7 +171,8 @@ document.addEventListener('click', e => {
     case 'idea-add': addItem(t.dataset.v, ''); sheet.keepScroll = true; renderSheet(); break;
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
     case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
-    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) sheet.f.items.push({ name: x.name, kcal: x.kcal }); sheet.keepScroll = true; renderSheet(); break; }
+    case 'item-n': { const it = sheet.f.items[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) sheet.f.items.splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
+    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) addItem(x.name, x.kcal, 1); sheet.keepScroll = true; renderSheet(); break; }
     case 'meal-save': saveMeal(); break;
     case 'meal-del': {
       const k = sheet.k, d = state.days[k], slot = sheet.slot, f = sheet.f;

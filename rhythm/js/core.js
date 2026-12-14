@@ -147,7 +147,7 @@ const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeo
 const normTags = a => [...new Set((Array.isArray(a) ? a : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 12);
 const normIds = (a, ids) => (ids ? [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))] : []);
 function normItems(a) {
-  return (Array.isArray(a) ? a : []).slice(0, 40).map(x => ({ name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null })).filter(x => x.name);
+  return (Array.isArray(a) ? a : []).slice(0, 40).map(x => { const o = { name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null }, n = x ? clampInt(x.n, 2, 50) : null; if (n) o.n = n; return o; }).filter(x => x.name);
 }
 function normEat(e) {
   if (!e || typeof e !== 'object') return null;
@@ -424,7 +424,9 @@ let sheet = null, timer = null;
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
 const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];
 const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.meals[m.id])).sort((a, b) => toMin(a.time) - toMin(b.time));
-const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + (i.kcal || 0), 0), 0);
+const itemLabel = i => `${i.n > 1 ? i.n + '× ' : ''}${i.name}`;
+const itemKcal = i => (i.kcal || 0) * (i.n || 1);
+const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
 function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'morn', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }

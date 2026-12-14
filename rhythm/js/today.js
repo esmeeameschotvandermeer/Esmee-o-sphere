@@ -81,10 +81,10 @@ function nudgeCard(d) {
 function eatSummary(e) {
   const parts = [];
   if (e.at) parts.push(e.at);
-  if (e.items.length) parts.push(e.items.slice(0, 2).map(i => i.name).join(', ') + (e.items.length > 2 ? ` +${e.items.length - 2}` : ''));
+  if (e.items.length) parts.push(e.items.slice(0, 2).map(itemLabel).join(', ') + (e.items.length > 2 ? ` +${e.items.length - 2}` : ''));
   if (e.hb || e.fa) parts.push(`hunger ${e.hb || '–'} → ${e.fa || '–'}`);
   if (e.moods.length) parts.push(e.moods.map(emoLabel).join(', '));
-  if (state.settings.showCalories) { const k = e.items.reduce((a, i) => a + (i.kcal || 0), 0); if (k) parts.push(`${fmt(k)} kcal`); }
+  if (state.settings.showCalories) { const k = e.items.reduce((a, i) => a + itemKcal(i), 0); if (k) parts.push(`${fmt(k)} kcal`); }
   return esc(parts.join(' · ') || 'Eaten');
 }
 function rhythmCard(d, isToday) {
@@ -93,7 +93,7 @@ function rhythmCard(d, isToday) {
   let h = `<section class="card"><h2>Your rhythm <small>${eaten} of ${meals.length} eaten</small></h2><ul class="meals">`;
   for (const m of meals) {
     const e = d.meals && d.meals[m.id];
-    if (e) h += `<li class="meal done"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${eatSummary(e)}</small></span></button><span class="check on" aria-label="Eaten">✓</span></li>`;
+    if (e) h += `<li class="meal done"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${eatSummary(e)}${e.items.length ? '' : ' · <u>add what you ate</u>'}</small></span></button><span class="check on" aria-label="Eaten">✓</span></li>`;
     else {
       const past = !isToday || toMin(m.time) < now - 120;
       h += `<li class="meal"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${past ? 'Not logged' : 'around ' + m.time}</small></span></button><button class="check" data-act="tick" data-slot="${m.id}" aria-label="Mark ${esc(m.name)} as eaten">✓</button></li>`;

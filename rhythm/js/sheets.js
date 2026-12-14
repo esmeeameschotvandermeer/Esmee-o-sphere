@@ -89,7 +89,7 @@ function mealIdeas(slot, f) {
   const byMood = {}, bySlot = {};
   for (let i = 1; i <= 90; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (!d) continue; const dayMoods = new Set([...(d.checkins || []).flatMap(c => c.emotions)]);
     for (const [s, e] of Object.entries(d.meals || {})) for (const it of e.items || []) { if (s === slot) bySlot[it.name] = (bySlot[it.name] || 0) + 1; if (mood && ((e.moods || []).includes(mood) || dayMoods.has(mood))) byMood[it.name] = (byMood[it.name] || 0) + 1; } }
-  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(nm => !f.items.some(i => i.name === nm)).slice(0, 4);
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 4);
   const tm = top(byMood), ts = top(bySlot), list = tm.length ? tm : ts; if (!list.length) return '';
   return `<p class="hint idea-h">${tm.length ? `When you felt ${esc(emoLabel(mood))} before, you had:` : 'Your usual:'}</p><div class="chips">${list.map(nm => `<button type="button" class="chip calm" data-act="idea-add" data-v="${esc(nm)}">＋ ${esc(nm)}</button>`).join('')}</div>`;
 }
@@ -105,17 +105,17 @@ function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
   let b = `<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>`;
-  if (det === 'full') {
+  {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
-      .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).filter(x => !f.items.some(i => i.name === x.name)).slice(0, 10);
+      .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
     b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
-      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item">${esc(it.name)}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(it.kcal)}</small>` : ''}<button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
-      <div class="inline"><input class="input" id="m-item" list="dish-list" placeholder="e.g. pasta with vegetables" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
+      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
+      <div class="inline"><input class="input" id="m-item" list="dish-list" placeholder="e.g. 2 eggs, toast" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
       ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
       <button type="button" class="btn" data-act="item-add">Add</button></div>
       <datalist id="dish-list">${state.dishes.slice(0, 400).map(x => `<option value="${esc(x.name)}"></option>`).join('')}</datalist>
       ${mealIdeas(sheet.slot, f)}
-      ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => `<button type="button" class="chip" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}</button>`).join('')}</div>` : ''}
+      ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => { const on = f.items.find(i => i.name.toLowerCase() === x.name.toLowerCase()); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}${on ? ` (${on.n || 1})` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
   }
   if (det !== 'tick') {
@@ -129,11 +129,20 @@ function mealSheet() {
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];
 }
-function addItem(name, kcal) {
+function addItem(name, kcal, n) {
   name = str(name, 120); if (!name) return;
-  const dish = state.dishes.find(x => x.name.toLowerCase() === name.toLowerCase());
-  const k = clampInt(kcal, 0, 20000);
-  sheet.f.items.push({ name, kcal: k != null ? k : dish ? dish.kcal : null });
+  // "2 eggs", "2x egg", "3 × crackers": a number in front is the amount. Several foods at once: "2 eggs, toast".
+  if (name.includes(',') && n == null) { name.split(',').forEach(p => addItem(p, kcal)); return; }
+  const m = name.match(/^\s*(\d{1,2})\s*(?:x|×|\*)?\s+(.+)$/i) || name.match(/^\s*(\d{1,2})\s*(?:x|×)\s*(.+)$/i);
+  if (m && n == null) { n = Number(m[1]); name = m[2].trim(); }
+  n = Math.max(1, Math.min(50, n || 1));
+  const nm = x => x.toLowerCase().trim().replace(/(?<=\w\w)(es|s)$/, ''), dish = state.dishes.find(x => nm(x.name) === nm(name));
+  if (dish) name = dish.name;
+  const same = sheet.f.items.find(i => nm(i.name) === nm(name));
+  if (same) { same.n = Math.min(50, (same.n || 1) + n); sheet.input = ''; sheet.kcal = ''; return; }
+  const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : null };
+  if (n > 1) it.n = n;
+  sheet.f.items.push(it);
   sheet.input = ''; sheet.kcal = '';
 }
 function saveMeal() {
