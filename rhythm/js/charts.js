@@ -118,9 +118,9 @@ function moodStreamCard(y) {
 
 // 5. The year in small blocks: one square per day, for moving, sleep, mood, meals or crafting.
 const YB = [['move', '🏃 Moving'], ['sleep', '😴 Sleep'], ['mood', '💭 Mood'], ['meals', '🍽️ Meals'], ['craft', '🧶 Crafting'], ['overall', '✨ Everything']];
-function yearBlocksCard(y) {
-  const L = YB.some(x => x[0] === ui.yb) ? ui.yb : 'move', T = '🟩 Your year, day by day';
-  const chips = `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
+function yearBlocksCard(y, fixed) {
+  const L = fixed || (YB.some(x => x[0] === ui.yb) ? ui.yb : 'move'), T = fixed ? '🟩 Your year in blocks' : '🟩 Your year, day by day';
+  const chips = fixed ? '' : `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
   if (!window.d3) return `<section class="card"><h2>${T}</h2>${chips}<p class="muted">Drawing…</p></section>`;
   return memo('yb' + y + L, () => {
     const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7, tk = keyOf(today()), n = Math.round((new Date(y, 11, 31) - jan1) / 864e5) + 1;
@@ -258,16 +258,16 @@ function monthCountsCard(mk) {
   return `<details class="card kind-counts kc-fold" ${ui.kcOpen ? 'open' : ''}><summary data-act="kc-toggle"><b>🌷 ${esc(name)}, gently counted</b><small>${t.length ? plural(t.length, 'count') + ' · tap to open' : 'nothing yet'}</small></summary>${t.length ? t.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${esc(l)}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first counts appear as soon as you log something this month.</p>'}</details>`;
 }
 // The month day by day: the same blocks and colours as the year, as a calendar.
-function monthBlocksCard(mk) {
-  const L = YB.some(x => x[0] === ui.yb) ? ui.yb : 'move', [y, m] = mk.split('-').map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7, tk = keyOf(today());
-  const chips = `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
+function monthBlocksCard(mk, fixed) {
+  const L = fixed || (YB.some(x => x[0] === ui.yb) ? ui.yb : 'move'), [y, m] = mk.split('-').map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7, tk = keyOf(today());
+  const chips = fixed ? '' : `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
   const mcol = mn => `color-mix(in srgb, #11616b ${Math.round(25 + 75 * Math.min(1, mn / 90))}%, #bfe6e3)`;
   let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="mb-h">${d}</span>`).join('') + '<span></span>'.repeat(off), days = 0;
   for (let i = 1; i <= n; i++) { const k = `${mk}-${pad(i)}`, d = state.days[k] || {}; let fill = null;
     if (k <= tk) { if (L === 'move') { const mv = d.moves || [], mn = mv.reduce((a, x) => a + (x.mins || 0), 0); if (mv.length) fill = mn ? mcol(mn) : '#bfe6e3'; } else fill = cellColor(k, L); }
     if (fill) days++;
     cells += `<button class="mb-c ${k === tk ? 'today' : ''}" ${fill ? `style="background:${fill}"` : ''} ${k > tk ? 'disabled' : `data-act="goto-day" data-k="${k}"`}><small>${i}</small></button>`; }
-  return `<section class="card"><h2>🟩 Your month, day by day <small>${days ? plural(days, 'day') : ''}</small></h2>${chips}<div class="mb-grid">${cells}</div><p class="hint">Same colours as the year view. Tap a day to open it.</p></section>`;
+  return `<section class="card"><h2>🟩 ${fixed ? 'Your month in blocks' : 'Your month, day by day'} <small>${days ? plural(days, 'day') : ''}</small></h2>${chips}<div class="mb-grid">${cells}</div><p class="hint">Same colours as the year view. Tap a day to open it.</p></section>`;
 }
 function monthMoodCard(mk) {
   const r = monthStats(mk), qTot = Object.values(r.quads).reduce((a, b) => a + b, 0), topWords = Object.entries(r.words).sort((a, b) => b[1] - a[1]).slice(0, 5);

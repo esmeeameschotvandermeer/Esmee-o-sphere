@@ -86,15 +86,9 @@ function kindCounts0(pre, title) {
   }
   return `<section class="card kind-counts"><h2>🌷 ${title || 'This month, gently counted'}</h2>${line.length ? line.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${l}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first kind counts appear as soon as you log something this month.</p>'}</section>`;
 }
-function renderJourney() {
-  // Tabs: only the open tab is built, so Journey opens fast.
-  const tabs = [['week', 'Week', () => renderWeek()], ['month', 'Month', () => { ui.mk = ui.mk || keyOf(today()).slice(0, 7); return monthBar(ui.mk) + monthCountsCard(ui.mk) + monthBlocksCard(ui.mk) + monthPictures(ui.mk); }], ['year', 'Year', () => yearBar() + kindCounts(String(ui.year)) + yearBlocksCard(ui.year) + renderYear(true)]];
-  if (!tabs.some(x => x[0] === ui.jrTab)) ui.jrTab = 'week';
-  const cur = tabs.find(x => x[0] === ui.jrTab);
-  return `<div class="jr-tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.jrTab ? 'on' : ''}" aria-selected="${id === ui.jrTab}" data-act="jr-tab" data-to="${id}">${l}</button>`).join('')}</div>` + (ui.jrTab === 'week' && gpActive() ? '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></section>' : '') +
-    `<div class="jr-part" id="jr-${cur[0]}">${cur[2]()}</div>`;
-}
-const jrScroll = id => { ui.jrTab = id; render(); window.scrollTo(0, 0); };
+function renderJourney() { return renderJourneyNew(); }
+// Old links (#month, #year, the Cycle row) land on the matching scale or subject.
+const jrScroll = id => { if (['day', 'week', 'month', 'year'].includes(id)) { ui.jrScale = id; ui.jrSubj = null; } else if (id === 'cycle') ui.jrSubj = 'cycle'; ui.jrAt = today(); render(); window.scrollTo(0, 0); };
 function renderMonth() {
   ui.mk = ui.mk || keyOf(today()).slice(0, 7);
   const [y, m] = ui.mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);

@@ -14,6 +14,10 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; if (v === 'food') ui.date = today(); ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
     case 'jr-tab': case 'jr-jump': jrScroll(t.dataset.to); break;
+    case 'jr-scale': ui.jrScale = t.dataset.v; render(); break;
+    case 'jr-step': jrStep(Number(t.dataset.d)); render(); break;
+    case 'jr-now': ui.jrAt = today(); render(); break;
+    case 'jr-subj': ui.jrSubj = t.dataset.v || null; render(); window.scrollTo(0, 0); break;
     case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); render(); break;

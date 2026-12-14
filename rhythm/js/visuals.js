@@ -253,7 +253,7 @@ function urgeWavesCard(keys) {
   if (!ps.length) return '';
   viz.waves = ps;
   const down = ps.filter(p => p.u2 < p.u1).length;
-  return `<section class="card"><h2>🌊 Urge waves <small>${plural(ps.length, 'pause')} these two weeks</small></h2><div class="waves" id="waves"></div>
+  return `<section class="card"><h2>🌊 Urge waves <small>${plural(ps.length, 'pause')}</small></h2><div class="waves" id="waves"></div>
     <p class="hint">Urge ${avg(ps.map(p => p.u1)).toFixed(1)} → ${avg(ps.map(p => p.u2)).toFixed(1)} on average. ${down === ps.length ? 'Every single wave came down.' : `${down} of ${ps.length} waves came down while you waited.`} Urges rise, peak and pass.</p></section>`;
 }
 function drawWaves(ps) {
