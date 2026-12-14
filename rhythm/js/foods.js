@@ -313,17 +313,19 @@ function renderFood() {
   // My foods
   h += `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
   // Database
-  h += `<section class="card"><h2>📚 Food database <small>${fmt(builtinIngredients().length)} foods</small></h2><p class="hint" style="margin:0 0 8px">The same database as the Calorie tracker, in English and Dutch. Search it from any meal, or here, and tap ☆ to keep a food in your own list.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div><p class="hint">${esc(NEVO_CREDIT)}. Plus USDA FoodData Central (public domain). Calories are a guide rather than exact numbers.</p></section>`;
+  h += `<section class="card"><h2>📚 Food database <small>2,311 foods</small></h2><p class="hint" style="margin:0 0 8px">The same database as the Calorie tracker, in English and Dutch. Search it from any meal, or here, and tap ☆ to keep a food in your own list.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div><p class="hint">${esc(NEVO_CREDIT)}. Plus USDA FoodData Central (public domain). Calories are a guide rather than exact numbers.</p></section>`;
   h += `<section class="card"><h2>🍝 Plates & takeaway <small>${FOOD_DB.length}</small></h2><p class="hint" style="margin:0 0 8px">Whole meals with a usual portion. These come up first when you search from a meal.</p><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => { const have = state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase()); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${S.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }).join('')}</div>` : ''}<p class="hint">Calories are rounded averages for a usual portion, a guide rather than exact numbers.</p></section>`;
   return h;
 }
 function fdbList() {
   const q = (ui.fdbQ || '').trim(), S = state.settings; if (q.length < 2) return '';
+  if (!fdReady()) { loadScript('js/fooddata.js', () => { const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); }); return '<p class="muted">Opening the food database…</p>'; }
   const res = searchIngredients(q).slice(0, 25);
   if (!res.length) return '<p class="muted">Nothing found. Try another word, in English or Dutch.</p>';
   return res.map(x => { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }, have = state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase());
     return `<div class="fd-row"><span><b>${esc(x.name)}</b><small>${x.src === 'nevo' && x.nl ? esc(x.nl) + ' · ' : ''}${esc(p.l)}${S.showCalories ? ` · ${fmt(ingKcal(x, p.g))} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fdb-keep" data-id="${esc(x.id)}" aria-label="Add ${esc(x.name)} to my foods">☆</button>`}</div>`; }).join('');
 }
+const NEVO_CREDIT = 'Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens';
 function myFoodsList() {
   const q = (ui.fdQ || '').toLowerCase().trim(), S = state.settings;
   const list = state.dishes.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 60);

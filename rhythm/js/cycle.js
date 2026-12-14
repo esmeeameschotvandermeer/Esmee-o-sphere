@@ -5,7 +5,8 @@ function cycleActive() { return state.settings.cycle !== false; }
 const kDiff = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
 const hasPeriod = d => d && d.period != null;
 
-function cycleStarts() {
+function cycleStarts() { return memo('cs', cycleStarts0); }
+function cycleStarts0() {
   const ks = Object.keys(state.days).filter(k => (state.days[k].period || 0) >= 2).sort(), out = [];
   ks.forEach((k, i) => { if (!out.length || kDiff(ks[i - 1], k) > 7) out.push(k); });
   return out;
@@ -23,8 +24,8 @@ const PHASES = [
 ];
 const PH = Object.fromEntries(PHASES.map(p => [p.id, p]));
 function phaseOf(n, L, P) { const O = Math.max(P + 3, L - 14); return n <= P ? 'men' : n < O - 1 ? 'fol' : n <= O + 1 ? 'ovu' : 'lut'; }
-function cyInfo(k) {
-  k = k || keyOf(today());
+function cyInfo(k) { k = k || keyOf(today()); return memo('ci' + k, () => cyInfo0(k)); }
+function cyInfo0(k) {
   const starts = cycleStarts(), lens = cycleLens(starts), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   const L = lens.length ? Math.round(avg(lens.slice(-6))) : 28, P = starts.length ? Math.round(avg(starts.slice(-6).map(bleedLen))) : 5;
   const n = cycleDayOf(k, starts), last = starts[starts.length - 1] || null;
@@ -51,7 +52,8 @@ const CY_METRICS = [
   { id: 'mins', l: 'Workout length', u: 'min', f: v => Math.round(v) + 'm', th: 10, worse: -1, v: d => { const m = (d.moves || []).reduce((a, x) => a + (x.mins || 0), 0); return m || null; }, line: (a, o) => `${a > o ? 'Longer' : 'Shorter'} workouts (${Math.round(a)} vs ${Math.round(o)} min)` },
   { id: 'craft', l: 'Crafted', u: '%', f: v => Math.round(v * 100) + '%', th: 0.15, worse: -1, v: (d, any, k) => any ? (cbDay(k) && (cbDay(k).projects || []).length ? 1 : 0) : null, line: (a, o) => `Crafted ${a > o ? 'more' : 'less'} often` },
 ];
-function cyDays() {
+function cyDays() { return memo('cd', cyDays0); }
+function cyDays0() {
   const ci = cyInfo(), out = [], t = keyOf(today());
   ci.starts.forEach((s, i) => {
     const done = ci.starts[i + 1], len = done ? kDiff(s, done) : null, P = bleedLen(s), end = done ? len : kDiff(s, t) + 1;
@@ -59,7 +61,8 @@ function cyDays() {
   });
   return out;
 }
-function phaseStats() {
+function phaseStats() { return memo('ps', phaseStats0); }
+function phaseStats0() {
   const days = cyDays(), res = {};
   CY_METRICS.forEach(m => {
     const all = [], per = { men: [], fol: [], ovu: [], lut: [] };
@@ -187,6 +190,6 @@ function cycleYearCard() {
 }
 function renderCycle() {
   const ci = cyInfo();
-  return `${ci.starts.length ? `<section class="card cy-card"><div class="cy-top stack">${cycleRing(ci, 170)}<div><h2>${PH[ci.phase].e} ${PH[ci.phase].name} phase</h2>${expectList(ci.phase)}</div></div></section>` : ''}<section class="card"><h2>🔄 Does my cycle change me?</h2>${cycleHtml(false)}<details class="gp-src"><summary>📚 Sources: thuisarts.nl</summary><ul>${GP_SRC.filter(x => /premenstrueel|vaginaal/.test(x[1])).map(([l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('')}</ul></details></section>${monthsWithData() >= 3 ? '' : cycleYearCard()}`;
+  return `${ci.starts.length ? `<section class="card cy-card"><div class="cy-top stack">${cycleRing(ci, 170)}<div><h2>${PH[ci.phase].e} ${PH[ci.phase].name} phase</h2>${expectList(ci.phase)}</div></div></section>` : ''}${cycleRingChart()}<section class="card"><h2>🔄 Does my cycle change me?</h2>${cycleHtml(false)}<details class="gp-src"><summary>📚 Sources: thuisarts.nl</summary><ul>${GP_SRC.filter(x => /premenstrueel|vaginaal/.test(x[1])).map(([l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('')}</ul></details></section>${monthsWithData() >= 3 ? '' : cycleYearCard()}`;
 }
 function cycleSheet() { return ['🩸 Your cycle', renderCycle(), '<span class="spacer"></span><button class="btn primary" data-act="close">Close</button>']; }

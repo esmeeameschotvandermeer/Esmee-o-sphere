@@ -135,10 +135,12 @@ function foodResults(q) {
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
   const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
   const db = foodSearch(q, 4).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
-  const ing = searchIngredients(q).slice(0, 12);
+  if (!fdReady()) loadScript('js/fooddata.js', () => { const el = $('#food-res'); if (el && sheet && sheet.kind === 'meal') el.innerHTML = foodResults(sheet.input); });
+  const ing = fdReady() ? searchIngredients(q).slice(0, 12) : [];
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
   let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
   h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
+  if (!fdReady()) h += '<p class="hint">Opening the food database…</p>';
   if (ing.length) h += `<p class="fr-head">From the NEVO food database</p>` + ing.map(x => ingRow(x, showK)).join('');
   const off = ui.offQ === lq ? ui.offRes : null;
   if (off === 'loading') h += '<p class="hint">Searching online…</p>';

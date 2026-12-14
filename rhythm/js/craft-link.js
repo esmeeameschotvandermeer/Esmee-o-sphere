@@ -280,7 +280,8 @@ function cellColor(k, lens) {
 function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 function renderYear() {
   if (ui.lens === 'diary') return renderDiary();
-  if (ui.lens === 'palette' || (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3)) ui.lens = 'overall';
+  if (ui.lens === 'palette') ui.lens = 'overall';
+  if (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3) { const l0 = ui.lens; ui.lens = 'overall'; try { return renderYear(); } finally { ui.lens = l0; } }
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
     ${lensBar()}`;

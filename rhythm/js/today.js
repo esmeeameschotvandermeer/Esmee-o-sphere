@@ -5,8 +5,8 @@ function render() {
   document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
-  $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
+  patchMain($('#main'), (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
+    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings()));
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   if (ui.view === 'pom') drawPomMap();
@@ -14,6 +14,25 @@ function render() {
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
   if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
+}
+// Swap only the cards that changed, so a tap doesn't rebuild the whole screen.
+// Cards with a d3 picture are always rebuilt, because the picture is drawn after this.
+let mainPrev = null;
+const VIZ_RE = /id="(moodmap|garden|yarn|web|spiral|waves|pom-map)"/;
+function patchMain(el, html) {
+  const tpl = document.createElement('template'); tpl.innerHTML = html;
+  const next = [...tpl.content.childNodes].filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+  const strs = next.map(n => n.nodeType === 1 ? n.outerHTML : n.textContent);
+  const old = mainPrev && mainPrev.view === ui.view && el.childNodes.length === mainPrev.nodes.length && mainPrev.nodes.every((n, i) => n === el.childNodes[i]) ? mainPrev : null;
+  if (!old) { el.replaceChildren(...next); }
+  else {
+    next.forEach((n, i) => { const o = old.nodes[i];
+      if (!o) el.appendChild(n);
+      else if (old.strs[i] === strs[i] && !VIZ_RE.test(strs[i])) next[i] = o;
+      else o.replaceWith(n); });
+    old.nodes.slice(next.length).forEach(o => o.remove());
+  }
+  mainPrev = { view: ui.view, nodes: [...el.childNodes], strs };
 }
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 

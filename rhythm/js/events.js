@@ -302,7 +302,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.
-window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); render(); } });
+window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); memoReset(); render(); } });
+// d3 is only needed for pictures: fetch it after the first screen is up, then draw them.
+setTimeout(() => loadScript('d3.min.js', () => { if (!sheet) render(); }), 30);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
 window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);

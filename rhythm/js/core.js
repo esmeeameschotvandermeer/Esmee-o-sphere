@@ -398,7 +398,22 @@ function load() {
     return defaultState();
   }
 }
+// Remembered sums: worked out once, forgotten as soon as anything is saved or the day changes.
+let memoV = 0; const memoC = new Map();
+function memo(key, fn) { const k = `${key}|${memoV}|${keyOf(today())}`; if (!memoC.has(k)) { if (memoC.size > 300) memoC.clear(); memoC.set(k, fn()); } return memoC.get(k); }
+const memoReset = () => { memoV++; memoC.clear(); };
+// Scripts that are only needed later: the food database and d3 for the charts.
+const lazyJs = {};
+function loadScript(src, then) {
+  let L = lazyJs[src];
+  if (!L) { L = lazyJs[src] = { done: false, cbs: [] }; const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = () => { L.done = true; L.cbs.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+    s.onerror = () => { delete lazyJs[src]; }; document.head.appendChild(s); }
+  if (L.done) { if (then) then(); } else if (then) L.cbs.push(then);
+}
+const fdReady = () => typeof searchIngredients === 'function';
 function save() {
+  memoReset();
   try { localStorage.setItem(STORE, JSON.stringify(state)); return true; }
   catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }

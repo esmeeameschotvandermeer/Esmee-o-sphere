@@ -2322,7 +2322,6 @@ const NEVO_DATA = [
 [3201,"Yogurt drink Ayran Turkish","Yoghurtdrank Ayran Turks","Drinkyoghurt Ayran Turks",2,33,"1 glass (≈250 ml):250|1 splash (≈30 ml):30",1.03],
 [5271,"Yogurt Greek skimmed","Yoghurt Griekse magere","",2,56,"1 bowl (≈150 g):150",0]
 ];
-const NEVO_CREDIT = 'Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens';
 const ingKcal = (x, g) => Math.round((x.kcal * g) / 100);
 let builtinIng = null, ingById = null;
 const parsePortions = por => (por ? por.split('|').map(x => { const i = x.lastIndexOf(':'); return { l: x.slice(0, i), g: Number(x.slice(i + 1)) }; }) : []);
