@@ -356,6 +356,7 @@ function todayBody(k, d) {
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length;
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
   let h = loveCard() + letterCard() + backupCard() + routinesCard(k, d) + (k === keyOf(today()) ? modeSwitch('today-modes') : '') + sceneCard(k, d) + `<div class="below-scene">${gentle ? '' : trioRow(k) + bigAction(k, d)}${miniTiles(k, d)}${k === keyOf(today()) ? enoughCard(d) : ''}</div>` + yarnCard(k, d) + wrappedCard() + finishedCard();
+  h += cycleTodayCard(k);
   h += fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, true) + gpLine(k, d), !d.sleep && nowMin() < 720);
   if (gentle) {
     const mealStatusG = `${eaten} of ${meals.length}`;

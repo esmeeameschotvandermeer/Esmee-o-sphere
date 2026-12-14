@@ -890,3 +890,17 @@ details.flat>summary{display:none}
 
 .sl-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.sl-times label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
 .sl-sum{margin:8px 0 0}.sl-h{margin:18px 0 6px;font-size:1rem}
+
+.cy-top{display:flex;gap:14px;align-items:center}.cy-top h2{margin:0}.cy-ring{flex:none;color:var(--ink,currentColor)}
+.cy-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.78rem;opacity:.85}.cy-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}.cy-legend .on{font-weight:700}
+.cy-exp-h{margin:12px 0 4px;font-weight:600;font-size:.9rem}.cy-exp{margin:0 0 10px;padding-left:18px}.cy-exp li{margin:3px 0}.cy-exp li.w::marker{color:#e8590c}.cy-exp li.b::marker{color:#2f9e44}
+.cy-chips{margin-top:4px}
+.cy-table{border-collapse:collapse;font-size:.82rem;width:100%;margin:8px 0}.cy-table th,.cy-table td{padding:5px 6px;text-align:center;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}.cy-table td:first-child{text-align:left}
+.cy-table td.w{background:color-mix(in srgb,#e8590c 18%,transparent)}.cy-table td.b{background:color-mix(in srgb,#2f9e44 18%,transparent)}.cy-table .mu{opacity:.6}
+.cyc-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0}.cyc-cal .h{text-align:center;font-size:.72rem;opacity:.6}
+.cyc-d{position:relative;border-radius:8px;padding:4px 0 8px;text-align:center;line-height:1.1;min-height:38px}.cyc-d b{display:block;font-size:.85rem}.cyc-d small{font-size:.66rem;opacity:.65}.cyc-d.today{outline:2px solid currentColor}
+.cyc-d i{position:absolute;left:18%;right:18%;bottom:3px;height:0;border-radius:2px}.cyc-d i.bl1{height:2px;background:#d6336c}.cyc-d i.bl2{height:4px;background:#d6336c}.cyc-d i.bl3{height:6px;background:#c2255c}.cyc-d i.no{height:2px;background:#adb5bd}
+.cyy-r{display:grid;grid-template-columns:52px 1fr 74px;gap:8px;align-items:center;margin:6px 0;font-size:.8rem}.cyy-bar{display:flex;height:12px;border-radius:4px;overflow:hidden}.cyy-bar i{display:block;height:100%;border-right:1px solid var(--surface,#fff)}
+.cyy-n{font-weight:600}.cyy-n small{display:block;font-weight:400;opacity:.65;font-size:.7rem}
+.cy-top.stack{flex-direction:column;align-items:stretch}.cy-top.stack .cy-ring{align-self:center}
+.cy-table{font-size:.74rem}.cy-table th,.cy-table td{padding:4px 3px}
