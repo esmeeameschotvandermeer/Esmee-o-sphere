@@ -883,3 +883,7 @@ details.flat>summary{display:none}
 
 .story-txt p{margin:8px 0 0;line-height:1.6}.bedtime .act-row{margin-top:10px}
 .story-h{margin:4px 0 0;font-size:1.1rem}
+
+.cy-scroll{overflow-x:auto;margin:8px 0}.cy-svg{width:100%;height:auto;display:block}
+.cy-lines{margin:6px 0;padding-left:18px}.cy-lines li{margin:3px 0}
+@media print{.cy-svg{min-width:0;max-width:100%}}

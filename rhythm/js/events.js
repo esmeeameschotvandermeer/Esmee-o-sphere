@@ -109,6 +109,9 @@ document.addEventListener('click', e => {
     case 'gp-days': ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
+    case 'cy-open': openSheet({ kind: 'cycle' }); break;
+    case 'cy-toggle': S.cycle = S.cycle === false; save(); render(); toast(S.cycle ? '🩸 Cycle on' : 'Cycle off. What you noted stays.'); break;
+    case 'cy-set': { const k = keyOf(today()), d = dayOf(k, true), v = Number(t.dataset.v); if (d.period === v) delete d.period; else d.period = v; cleanDay(k); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'story-read': if (!t.closest('details').open) storyRead(keyOf(today())); break;
     case 'story-open': storyRead(keyOf(today())); ui.storyI = null; openSheet({ kind: 'story' }); break;
     case 'story-go': ui.storyI = Number(t.dataset.v); renderSheet(); break;
