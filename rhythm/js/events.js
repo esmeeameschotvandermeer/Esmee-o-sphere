@@ -13,7 +13,7 @@ document.addEventListener('click', e => {
   if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
     case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; if (v === 'food') ui.date = today(); ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
-    case 'jr-jump': jrScroll(t.dataset.to); break;
+    case 'jr-tab': case 'jr-jump': jrScroll(t.dataset.to); break;
     case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); render(); break;
     case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); render(); break;
@@ -108,7 +108,7 @@ document.addEventListener('click', e => {
     case 'gp-days': ui.gpFrom = null; ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
-    case 'cy-open': if (sheet) closeSheet(); ui.view = 'journey'; render(); jrScroll('cycle'); break;
+    case 'cy-open': if (sheet) closeSheet(); ui.view = 'journey'; jrScroll('cycle'); break;
     case 'cy-toggle': S.cycle = S.cycle === false; save(); render(); toast(S.cycle ? '🩸 Cycle on' : 'Cycle off. What you noted stays.'); break;
     case 'cy-set': { const k = t.dataset.k || keyOf(today()), d = dayOf(k, true), v = Number(t.dataset.v); if (d.period === v) delete d.period; else d.period = v; cleanDay(k); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'cy-day': ui.cyK = t.dataset.k; sheet.keepScroll = true; renderSheet(); break;

@@ -923,3 +923,7 @@ details.flat>summary{display:none}
 .fr.open{border-color:var(--accent,#7048e8)}
 .ing-pick{padding:8px 10px 10px;border-radius:0 0 10px 10px;margin-top:-6px;background:color-mix(in srgb,var(--accent,#7048e8) 7%,transparent)}
 .ing-pick .chips{margin-bottom:8px}.ing-g{display:flex;align-items:center;gap:6px}.ing-g .input{flex:1;min-width:0;margin:0}
+
+.jr-tabs{position:sticky;top:56px;z-index:5;display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--surface-2);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.jr-tab{flex:1;border:0;border-radius:10px;padding:9px 4px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.jr-tab.on{background:var(--surface,#fff);color:var(--text,inherit);box-shadow:0 1px 4px rgba(0,0,0,.1)}
