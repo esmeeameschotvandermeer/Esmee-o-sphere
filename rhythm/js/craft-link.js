@@ -392,6 +392,7 @@ function daySoFar(k, d) {
   if (wk && state.letterSeen !== wk) h += row('✉️', pomOn() ? `A letter from ${esc(pomName())}` : 'Your week', 'three things noticed about your week', `data-act="letter" data-k="${wk}"`, true);
   if (isT) { const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length, eve = new Date().getHours() >= 12 || new Date().getHours() < 4;
     h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span><button class="rt-pill ${!eve ? 'hot' : ''}" data-act="morning">Morning ${m}/${S.routine.morn.length}</button><button class="rt-pill ${eve ? 'hot' : ''}" data-act="evening">Evening ${w}/${S.routine.wind.length}</button></div>`; }
+  if (isT) { const q = sleepQuick(); if (q) h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${sleepingNow() ? '😴' : awakeDue() ? '🌅' : '🛏️'}</span><span class="dsf-t"><b>Sleep</b></span>${q}</div>`; }
   const cyl = isT && cycleActive() ? (() => { const ci = cyInfo(k); return ci.n ? `🩸 day ${ci.n}` : ''; })() : '';
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body, cyl].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);

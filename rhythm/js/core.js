@@ -378,6 +378,7 @@ function normalize(raw) {
   if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
   if (isKey(raw.backupSnooze)) out.backupSnooze = raw.backupSnooze;
   if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
+  if (raw.bedNow && isKey(raw.bedNow.k) && isHM(raw.bedNow.at)) out.bedNow = { k: raw.bedNow.k, at: raw.bedNow.at, wake: clampInt(raw.bedNow.wake, 0, 20) || 0 };
   if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
   if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);

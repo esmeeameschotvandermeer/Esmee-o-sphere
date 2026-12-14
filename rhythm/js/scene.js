@@ -57,7 +57,7 @@ function plusScores() {
 }
 function plusRing() {
   const cur = cb ? currentProject() : null;
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
+  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ...(sleepingNow() || awakeDue() ? [['awake-now', '🌅', 'I\'m awake']] : bedDue() ? [['sleep-now', '🌙', 'Going to sleep']] : []), ['gp-open', '😴', 'Sleep & body'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
   return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
 }
@@ -234,7 +234,7 @@ function storySheet() {
     const done = d.wind || [];
     return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
       <p class="hint">Your wind-down window starts ${state.settings.windDown.win} minutes before bed. Tomorrow you get up at ${S.windDown.wake}, whatever happens tonight.</p>
-      ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>`,
+      ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${sleepingNow() ? '' : '<button class="btn block" data-act="sleep-now" style="margin-top:10px">🌙 I\'m going to sleep now</button>'}`,
       '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
   }
   const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
@@ -271,7 +271,7 @@ function morningSheet() {
   }
   if (st === 'alldone') return ['🌅 Good morning', '<p class="lead">Everything for this morning is already done. Have a gentle day. 💛</p>', '<span class="spacer"></span><button class="btn primary" data-act="close">Thanks</button>'];
   if (st === 'backup') return ['💾 Weekly backup', `<p class="lead" style="margin-top:0">It's been a week. One tap saves a copy of everything (photos too). Choose Files, iCloud Drive or Google Drive in the share menu.</p><button class="btn primary" data-act="backup-share">💾 Save backup</button>${dots}`, next];
-  if (st === 'body') { const tk = keyOf(today()); return ['😴 Sleep & body', `<p class="lead" style="margin-top:0">Last night, and how your body feels now. Skip anything.</p>${sleepCompact(tk)}${gpActive() ? `<h3 class="sl-h">🩺 This morning</h3>${gpForm(state.days[tk] || {}, 'am')}` : ''}${dots}`, next]; }
+  if (st === 'body') { const tk = keyOf(today()); return ['😴 Sleep & body', `<p class="lead" style="margin-top:0">Last night, and how your body feels now. Skip anything.</p>${awakeDue() ? '<button class="btn primary block" data-act="awake-now" style="margin-bottom:10px">🌅 I just woke up</button>' : ''}${sleepCompact(tk)}${gpActive() ? `<h3 class="sl-h">🩺 This morning</h3>${gpForm(state.days[tk] || {}, 'am')}` : ''}${dots}`, next]; }
   const k = keyOf(today()), it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean);
   return ['🧵 Today\'s trio', `<p class="lead">Three small things for today. Do all three and you spin a golden thread, which means a rare find tonight. Missing them costs nothing.</p><div class="trio-row big">${it.map(i => `<div class="trio-i ${i.done ? 'on' : ''}"><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></div>`).join('')}</div>${dots}`, next];
 }
@@ -298,6 +298,33 @@ function sleepSet(k, f, v) {
   s.h = sleepHours(s.bed, s.up, s.wk ? s.aw : 0); if (s.h == null) return;
   if (!s.wk) { delete s.wk; delete s.aw; }
   d.sleep = s; save();
+}
+// One tap: "Going to sleep" remembers the time for tonight; "I'm awake" fills in the night with it.
+const sleepNightKey = () => keyOf(new Date().getHours() >= 12 ? addDays(today(), 1) : today());
+const sleepingNow = () => !!(state.bedNow && state.bedNow.k === sleepNightKey() && !((state.days[state.bedNow.k] || {}).sleep || {}).up);
+const awakeDue = () => { const h = new Date().getHours(), s = (state.days[keyOf(today())] || {}).sleep; return h >= 4 && h < 14 && !(s && s.up && s.bed); };
+const bedDue = () => { const h = new Date().getHours(), bed = toMin(state.settings.windDown.bed) ?? 1380, now = nowMin(); return !sleepingNow() && (now >= bed - 150 || h < 4); };
+function sleepNow() {
+  const prev = state.bedNow ? { ...state.bedNow } : null;
+  state.bedNow = { k: sleepNightKey(), at: nowHM(), wake: 0 }; save();
+  toast(`🌙 Sleep well. In bed at ${state.bedNow.at}`, { label: 'Undo', fn: () => { state.bedNow = prev; save(); render(); } });
+}
+function awakeNow() {
+  const k = keyOf(today()), d0 = state.days[k], before = d0 && d0.sleep ? { ...d0.sleep } : null, b = state.bedNow && state.bedNow.k === k ? state.bedNow : null;
+  if (b) sleepSet(k, 'bed', b.at);
+  sleepSet(k, 'up', nowHM());
+  if (b && b.wake) { sleepSet(k, 'wk', Math.min(3, b.wake)); }
+  const s = (state.days[k] || {}).sleep;
+  toast(s ? `🌅 Good morning. About ${fmtH(s.h)} of sleep` : '🌅 Good morning', { label: 'Undo', fn: () => { const dd = dayOf(k, true); if (before) dd.sleep = before; else delete dd.sleep; cleanDay(k); save(); render(); } });
+}
+function wokeInNight() { if (!state.bedNow) return; state.bedNow.wake = (state.bedNow.wake || 0) + 1; save(); toast(`Noted: awake ${state.bedNow.wake === 1 ? 'once' : state.bedNow.wake + ' times'}. Calm breaths, back to sleep 💜`); }
+// The right button for the time of day, for Today and the routines.
+function sleepQuick(big) {
+  const cls = big ? 'btn primary block' : 'rt-pill hot';
+  if (sleepingNow()) return `<button class="${big ? 'btn block' : 'rt-pill'}" data-act="woke-night">😴 In bed since ${esc(state.bedNow.at)} · woke up?</button>${new Date().getHours() < 14 && new Date().getHours() >= 4 ? `<button class="${cls}" data-act="awake-now">🌅 I'm awake</button>` : ''}`;
+  if (awakeDue()) return `<button class="${cls}" data-act="awake-now">🌅 I'm awake</button>`;
+  if (bedDue()) return `<button class="${cls}" data-act="sleep-now">🌙 Going to sleep</button>`;
+  return '';
 }
 const wokeAt = d => (d.sleep && d.sleep.up) || (d.gp && d.gp.wake) || null;
 function sleepForm(k) {
