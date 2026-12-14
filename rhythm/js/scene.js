@@ -88,7 +88,7 @@ function kindCounts0(pre, title) {
 }
 function renderJourney() {
   // Tabs: only the open tab is built, so Journey opens fast.
-  const tabs = [['week', 'Week', () => renderWeek()], ['month', 'Month', () => kindCounts() + renderMonth()], ['year', 'Year', () => yearBar() + kindCounts(String(ui.year)) + yearBlocksCard(ui.year) + renderYear(true) + craftStreamCard(ui.year) + cycleRowsCard(ui.year) + cycleHeatCard(ui.year)]];
+  const tabs = [['week', 'Week', () => renderWeek()], ['month', 'Month', () => kindCounts() + renderMonth()], ['year', 'Year', () => yearBar() + kindCounts(String(ui.year)) + yearBlocksCard(ui.year) + renderYear(true)]];
   if (!tabs.some(x => x[0] === ui.jrTab)) ui.jrTab = 'week';
   const cur = tabs.find(x => x[0] === ui.jrTab);
   return `<div class="jr-tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.jrTab ? 'on' : ''}" aria-selected="${id === ui.jrTab}" data-act="jr-tab" data-to="${id}">${l}</button>`).join('')}</div>` + (ui.jrTab === 'week' && gpActive() ? '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></section>' : '') +

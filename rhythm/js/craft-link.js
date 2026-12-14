@@ -277,23 +277,26 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
-function lensBar() { return `<div class="ylens2" role="group">${[...LENSES.slice(0, 3), ['moods', '🌈 Moods']].map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
+const PIC_TABS = () => [['moods', '🌈 Moods'], ...(cb && cb.days ? [['craftflow', '🎨 Crafting']] : []), ...(cycleActive() ? [['cycles', '🩸 Cycles'], ['body', '🌡️ Body']] : []), ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns']];
+function lensBar() { return `<div class="ylens2" role="group">${PIC_TABS().map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 // Year navigation sits at the top of the Year tab; the pictures below follow it.
 const yearBar = () => `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${ui.year}</strong><small>your year</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${ui.year >= today().getFullYear() ? 'disabled' : ''}>›</button></div>`;
 function renderYear(inTab) {
   if (inTab) { // pictures only: block-per-day views now live in the small-blocks card
-    if (!['garden', 'spiral', 'patterns', 'moods'].includes(ui.lens)) ui.lens = 'garden';
+    if (!PIC_TABS().some(x => x[0] === ui.lens)) ui.lens = 'moods';
     ui.noYrBar = true; let h; try { h = renderYear(); } finally { ui.noYrBar = false; }
     return `<h3 class="jr-sub" style="margin-top:18px">Pictures of your year</h3>` + h;
   }
-  if (ui.lens === 'diary') ui.lens = 'garden';
+  if (ui.lens === 'diary' || ui.lens === 'garden') ui.lens = 'moods';
   if (ui.lens === 'palette') ui.lens = 'overall';
   if (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3) { const l0 = ui.lens; ui.lens = 'overall'; try { return renderYear(); } finally { ui.lens = l0; } }
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
   let h = (ui.noYrBar ? '' : `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>`) + `
     ${lensBar()}`;
   if (ui.lens === 'moods') return h + moodStreamCard(y);
-  if (ui.lens === 'garden') return h + gardenSection(y);
+  if (ui.lens === 'craftflow') return h + craftStreamCard(y);
+  if (ui.lens === 'cycles') return h + cycleRowsCard(y);
+  if (ui.lens === 'body') return h + cycleHeatCard(y);
   if (ui.lens === 'spiral') return h + spiralSection(y);
   if (ui.lens === 'patterns') return h + patternSection(y);
   if (ui.lens === 'palette') return h + paletteSection(y);
