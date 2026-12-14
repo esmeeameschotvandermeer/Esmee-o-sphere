@@ -104,7 +104,9 @@ document.addEventListener('click', e => {
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
-    case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'ev-wind': sheet.step = sheet.step === 'catch' && gpActive() ? 'body' : 'wind'; renderSheet(); break;
+    case 'sl-set': { sleepSet(t.dataset.k, t.dataset.f, Number(t.dataset.v)); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
+    case 'sl-ok': { sleepSet(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
     case 'gp-days': ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
@@ -235,6 +237,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, S = state.settings;
   if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.sl) { if (isHM(t.value)) { sleepSet(t.dataset.k, t.dataset.sl, t.value); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } return; }
   if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }
   if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
   if (t.dataset.shareFood !== undefined) { S.share.food = t.checked; save(); makeShareImage(); return; }

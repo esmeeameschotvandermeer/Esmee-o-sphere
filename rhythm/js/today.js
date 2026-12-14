@@ -61,16 +61,9 @@ function importOfferCard() {
 }
 function sleepCard(k, d, isToday) {
   if (k > keyOf(today())) return '';
-  if (!d.sleep || ui.editSleep === k) {
-    const cur = d.sleep && d.sleep.r;
-    return `<section class="card"><h2>How did you sleep${isToday ? ' last night' : ''}?</h2>
-      <div class="sleep-row"><button class="step" data-act="sl-h" data-d="-0.5" aria-label="Less sleep">−</button><b class="num" aria-live="polite">${fmtH(ui.sleepH)}</b><button class="step" data-act="sl-h" data-d="0.5" aria-label="More sleep">+</button></div>
-      <div class="rested">${[1, 2, 3, 4, 5].map(r => `<button class="face ${cur === r ? 'on' : ''}" data-act="sl-save" data-r="${r}"><span aria-hidden="true">${FACES[r]}</span><small>${RESTED[r]}</small></button>`).join('')}</div>
-      <p class="hint">Set the hours, then tap how rested you feel to save.</p></section>`;
-  }
+  let h = `<section class="card"><h2>${isToday ? 'Last night' : 'That night'}</h2>${sleepForm(k)}`;
   const s = d.sleep;
-  let h = `<section class="card"><button class="row-btn" data-act="sl-edit"><span aria-hidden="true">😴</span><span><b>${fmtH(s.h)}</b> sleep${s.r ? ` · ${FACES[s.r]} ${RESTED[s.r]}` : ''}</span><span class="muted">Edit</span></button>`;
-  if (isShort(s) && isToday) h += `<div class="short-night"><b>Short night, so today may feel harder.</b> After little sleep, food looks more rewarding and the brake is weaker, especially in the evening. That's biology, not weakness.
+  if (s && isShort(s) && isToday) h += `<div class="short-night"><b>Short night, so today may feel harder.</b> After little sleep, food looks more rewarding and the brake is weaker, especially in the evening. That's biology, not weakness.
     <ul><li>Have a proper breakfast</li><li>Don't skip your afternoon snack</li><li>Expect stronger urges tonight. Pause is there for you</li><li>Aim for an earlier night if you can</li></ul></div>`;
   return h + '</section>';
 }

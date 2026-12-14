@@ -887,3 +887,6 @@ details.flat>summary{display:none}
 .cy-scroll{overflow-x:auto;margin:8px 0}.cy-svg{width:100%;height:auto;display:block}
 .cy-lines{margin:6px 0;padding-left:18px}.cy-lines li{margin:3px 0}
 @media print{.cy-svg{min-width:0;max-width:100%}}
+
+.sl-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.sl-times label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+.sl-sum{margin:8px 0 0}.sl-h{margin:18px 0 6px;font-size:1rem}

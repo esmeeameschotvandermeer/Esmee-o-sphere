@@ -345,7 +345,7 @@ function normalize(raw) {
     const dd = days[k], o = {};
     if (dd.sleep && typeof dd.sleep === 'object') {
       const h = Number(dd.sleep.h), r = clampInt(dd.sleep.r, 1, 5);
-      if (Number.isFinite(h) && h >= 0 && h <= 16) o.sleep = { h: Math.round(h * 2) / 2, r };
+      if (Number.isFinite(h) && h >= 0 && h <= 16) { o.sleep = { h: Math.round(h * 2) / 2 }; if (r) o.sleep.r = r; if (isHM(dd.sleep.bed) && isHM(dd.sleep.up)) { o.sleep.bed = dd.sleep.bed; o.sleep.up = dd.sleep.up; const wk = clampInt(dd.sleep.wk, 1, 3), aw = clampInt(dd.sleep.aw, 0, 600); if (wk) { o.sleep.wk = wk; o.sleep.aw = aw || 0; } } }
     }
     const meals = {};
     for (const slot of SLOT_IDS) { const e = dd.meals && normEat(dd.meals[slot]); if (e) meals[slot] = e; }
