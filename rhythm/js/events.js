@@ -163,6 +163,7 @@ document.addEventListener('click', e => {
     case 'ing-g': { const v = ($('#ing-g') || {}).value; if (ingAdd(t.dataset.id, v)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } else toast('Type an amount, like 120'); break; }
     case 'fdb-keep': { const x = ingGet(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingK(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'kc-toggle': ui.kcOpen = !t.closest('details').open; break;
     case 'fd-tab': ui.fdTab = t.dataset.to; render(); window.scrollTo(0, 0); break;
     case 'fd-day': ui.date = parseKey(t.dataset.k); render(); break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;

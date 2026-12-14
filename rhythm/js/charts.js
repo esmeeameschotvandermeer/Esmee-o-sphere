@@ -124,7 +124,7 @@ function yearBlocksCard(y) {
   if (!window.d3) return `<section class="card"><h2>${T}</h2>${chips}<p class="muted">Drawing…</p></section>`;
   return memo('yb' + y + L, () => {
     const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7, tk = keyOf(today()), n = Math.round((new Date(y, 11, 31) - jan1) / 864e5) + 1;
-    const cs = 6, g = 0.8, X0 = 16, Y0 = 12, W = X0 + 53 * (cs + g) + 2, H = Y0 + 7 * (cs + g) + 4;
+    const cs = 6, g = 0.6, X0 = 9, Y0 = 9, W = X0 + 53 * (cs + g) + 2, H = Y0 + 7 * (cs + g) + 4;
     const mcol = d3.scaleSequential([0, 90], d3.interpolateRgb('#bfe6e3', '#11616b')).clamp(true);
     let cells = '', days = 0, mins = 0, sl = [], moods = {}; const perM = Array(12).fill(0);
     const MN = Array.from({ length: 12 }, (_, m) => dfmt(new Date(y, m, 1), { month: 'short' })); // date names once, not per square
@@ -137,7 +137,7 @@ function yearBlocksCard(y) {
         if (L === 'mood') { const q = dayMood(d, k); if (q) { moods[q] = (moods[q] || 0) + 1; tip = QUAD[q][1].toLowerCase(); } } }
       cells += `<rect x="${(X0 + w * (cs + g)).toFixed(1)}" y="${(Y0 + dw * (cs + g)).toFixed(1)}" width="${cs}" height="${cs}" rx="1.4" style="fill:${fill || 'var(--surface-2)'}" data-act="goto-day" data-k="${k}"><title>${dt.getDate()} ${esc(MN[dt.getMonth()])}${tip ? ': ' + esc(tip) : ''}</title></rect>`;
     }
-    const months = d3.range(12).map(m => { const w = Math.floor((kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) + off) / 7); return `<text x="${X0 + w * (cs + g)}" y="8" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`; }).join('');
+    const months = d3.range(12).map(m => { const w = Math.floor((kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) + off) / 7); return `<text x="${X0 + w * (cs + g)}" y="6.5" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`; }).join('');
     const wd = ['M', '', 'W', '', 'F', '', 'S'].map((l, i) => l ? `<text x="0" y="${Y0 + i * (cs + g) + cs - .5}" class="ch-lab ch-sm">${l}</text>` : '').join('');
     const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
     const lg = { move: [['#bfe6e3', 'a little'], [mcol(45), '45 min'], ['#11616b', '90 min or more']], sleep: [[mix('var(--calm)', 25), 'short night'], ['var(--calm)', '8 hours or more']], mood: QUADS.map(q => [q[2], q[1].toLowerCase()]),
@@ -150,7 +150,7 @@ function yearBlocksCard(y) {
       mood: `Feelings named on <b>${days}</b> days.${topMood ? ` The colour you saw most: ${esc(QUAD[topMood[0]][1].toLowerCase())}.` : ''}`,
       meals: `Meals looked after on <b>${days}</b> days.`, craft: `Crafting or a rest day on <b>${days}</b> days. ${bm} was your craftiest month.`, overall: `Something kind logged on <b>${days}</b> days.`,
     }[L];
-    return `<section class="card chart"><h2>${T}</h2>${chips}<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(YB.find(x => x[0] === L)[1])} in ${y}">${months}${wd}${cells}</svg>
+    return `<section class="card chart"><h2>${T}</h2>${chips}<svg class="yb-svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(YB.find(x => x[0] === L)[1])} in ${y}">${months}${wd}${cells}</svg>
       <div class="ylegend ch-legend">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}<span><i style="background:var(--surface-2)"></i>nothing logged</span></div>
       <p class="hint">${line} Tap a square to open that day.</p></section>`;
   });

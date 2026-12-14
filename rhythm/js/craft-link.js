@@ -252,7 +252,7 @@ async function makeFinishedImage() {
 function markProjectShared(id) { state.sharedProjects = [...new Set([...(state.sharedProjects || []), id])].slice(-200); save(); }
 
 /* ---------- Year: one block per day ---------- */
-const LENSES = [['garden', '🌸 Garden'], ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns'], ['palette', '🧶 Palettes'], ['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting'], ['diary', 'Craft diary']];
+const LENSES = [['garden', '🌸 Garden'], ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns'], ['palette', '🧶 Palettes'], ['overall', 'Everything'], ['meals', 'Meals'], ['sleep', 'Sleep'], ['mood', 'Mood'], ['move', 'Movement'], ['craft', 'Crafting']];
 function dayMood(d, k) {
   const c = {};
   for (const ci of d.checkins || []) ci.emotions.forEach(w => { if (EMO[w]) c[EMO[w]] = (c[EMO[w]] || 0) + 2; });
@@ -277,16 +277,16 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
-function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">More</span>${LENSES.slice(10).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
+function lensBar() { return `<div class="ylens2" role="group">${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
 // Year navigation sits at the top of the Year tab; the pictures below follow it.
 const yearBar = () => `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${ui.year}</strong><small>your year</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${ui.year >= today().getFullYear() ? 'disabled' : ''}>›</button></div>`;
 function renderYear(inTab) {
   if (inTab) { // pictures only: block-per-day views now live in the small-blocks card
-    if (!['garden', 'spiral', 'patterns', 'diary'].includes(ui.lens)) ui.lens = 'garden';
+    if (!['garden', 'spiral', 'patterns'].includes(ui.lens)) ui.lens = 'garden';
     ui.noYrBar = true; let h; try { h = renderYear(); } finally { ui.noYrBar = false; }
     return `<h3 class="jr-sub" style="margin-top:18px">Pictures of your year</h3>` + h;
   }
-  if (ui.lens === 'diary') return renderDiary();
+  if (ui.lens === 'diary') ui.lens = 'garden';
   if (ui.lens === 'palette') ui.lens = 'overall';
   if (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3) { const l0 = ui.lens; ui.lens = 'overall'; try { return renderYear(); } finally { ui.lens = l0; } }
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();

@@ -959,3 +959,5 @@ details.flat>summary{display:none}
 .scene.paused *,.scene.paused *::before,.scene.paused *::after{animation-play-state:paused!important}
 .jr-part>.card,.jr-part>section{content-visibility:auto;contain-intrinsic-size:auto 320px}
 @media (prefers-reduced-motion: reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}
+.yb-svg{width:calc(100% + 16px)!important;margin:0 -8px}
+.kc-fold summary{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;list-style:none}.kc-fold summary::-webkit-details-marker{display:none}.kc-fold summary small{color:var(--muted)}.kc-fold[open] summary{margin-bottom:8px}
