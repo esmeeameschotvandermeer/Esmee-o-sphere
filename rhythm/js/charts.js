@@ -155,3 +155,92 @@ function yearBlocksCard(y) {
       <p class="hint">${line} Tap a square to open that day.</p></section>`;
   });
 }
+
+// Cycle rows: one row per cycle in the year, lined up on day 1, one square per day.
+function cycleRowsCard(y) {
+  if (!cycleActive()) return '';
+  return memo('cyr' + y, () => {
+    const ci = cyInfo(), tk = keyOf(today()), rows = [];
+    ci.starts.forEach((s, i) => { const next = ci.starts[i + 1], end = next ? keyOf(addDays(parseKey(next), -1)) : tk;
+      if (s.slice(0, 4) !== String(y) && end.slice(0, 4) !== String(y)) return;
+      const len = kDiff(s, end) + 1; if (len > 90) return;
+      rows.push({ s, len, open: !next, P: bleedLen(s) }); });
+    if (!rows.length) return `<section class="card"><h2>🩸 Your cycles in ${y}</h2><p class="muted">Mark bleeding days in Sleep & body and your cycles show up here, one row each.</p></section>`;
+    const max = Math.max(35, ...rows.map(r => r.len)), cs = 7, g = 1.4, X0 = 34, RH = cs + 4, W = X0 + max * (cs + g) + 26, H = rows.length * RH + 12;
+    const bleed = ['', '#f3a6c4', '#e64980', '#a61e4d'];
+    let svg = '';
+    rows.forEach((r, i) => { const yy = i * RH;
+      svg += `<text x="0" y="${yy + cs}" class="ch-lab ch-sm">${esc(dfmt(parseKey(r.s), { day: 'numeric', month: 'short' }))}</text>`;
+      for (let n = 1; n <= r.len; n++) { const k = keyOf(addDays(parseKey(r.s), n - 1)), p = (state.days[k] || {}).period || 0, ph = phaseOf(n, r.open ? Math.max(ci.L, n) : r.len, r.P);
+        svg += `<rect x="${(X0 + (n - 1) * (cs + g)).toFixed(1)}" y="${yy}" width="${cs}" height="${cs}" rx="1.5" style="fill:${p ? bleed[p] : PH[ph].c};opacity:${p ? 1 : .5}" data-act="goto-day" data-k="${k}"><title>${esc(dfmt(parseKey(k), { day: 'numeric', month: 'short' }))}: day ${n}${p ? ', ' + PERIOD[p].toLowerCase() : ''}</title></rect>`; }
+      svg += `<text x="${X0 + r.len * (cs + g) + 3}" y="${yy + cs}" class="ch-lab ch-sm" style="font-weight:700;fill:currentColor">${r.open ? '…' + r.len : r.len + 'd'}${r.len > 35 && !r.open ? ' ⚠️' : ''}</text>`; });
+    svg += [1, 14, 28].map(n => `<text x="${X0 + (n - 1) * (cs + g) + cs / 2}" y="${H - 1}" text-anchor="middle" class="ch-lab ch-sm">day ${n}</text>`).join('');
+    const done = rows.filter(r => !r.open).map(r => r.len), avgL = done.length ? Math.round(done.reduce((a, b) => a + b, 0) / done.length) : null;
+    return `<section class="card chart"><h2>🩸 Your cycles in ${y} <small>${plural(rows.length, 'cycle')}${avgL ? ` · about ${avgL} days` : ''}</small></h2><svg viewBox="0 0 ${W.toFixed(0)} ${H}" role="img" aria-label="Cycles in ${y}, one row per cycle">${svg}</svg>
+      <div class="ylegend ch-legend">${PHASES.map(p => `<span><i style="background:${p.c};opacity:${p.id === 'men' ? 1 : .5}"></i>${esc(p.name)}</span>`).join('')}<span><i style="background:#a61e4d"></i>heavy</span></div>
+      <p class="hint">One row per cycle, lined up on day 1. Darker red is heavier bleeding. Phases are an estimate. Tap a square to open that day.</p></section>`;
+  });
+}
+// Cycle heatmap: for each cycle day, is a symptom worse or better than your usual? Red is worse, green is better.
+const CY_HEAT = ['fog', 'dizzy', 'sleepH', 'low', 'tense', 'crave'];
+function cycleHeatCard(y) {
+  if (!cycleActive()) return '';
+  return memo('cyh' + y, () => {
+    const ci = cyInfo(), ds = cyDays().filter(x => x.k.slice(0, 4) === String(y)), N = Math.min(35, Math.max(28, ci.L + 2));
+    const T = `🌡️ Your body across the cycle`;
+    if (ds.length < 20) return `<section class="card"><h2>${T}</h2><p class="muted">After a cycle or two with body notes, this shows which cycle days tend to be harder for you.</p></section>`;
+    const ms = CY_HEAT.map(id => CY_METRICS.find(m => m.id === id)).filter(Boolean);
+    const val = (m, x) => { const any = hasData(x.d); return m.v(x.d, any, x.k); };
+    const cells = [], X0 = 64, cs = (300 - X0) / N, RH = 15;
+    let svg = '', rowsShown = 0;
+    for (const m of ms) {
+      const all = ds.map(x => val(m, x)).filter(v => v != null); if (all.length < 10) continue;
+      const mu = all.reduce((a, b) => a + b, 0) / all.length, sd = Math.sqrt(all.reduce((a, b) => a + (b - mu) ** 2, 0) / all.length); if (!sd) continue;
+      const yy = 12 + rowsShown * RH;
+      svg += `<text x="0" y="${yy + RH / 2 + 2}" class="ch-lab ch-sm">${esc(m.l)}</text>`;
+      for (let n = 1; n <= N; n++) { const vs = ds.filter(x => x.n === n).map(x => val(m, x)).filter(v => v != null);
+        let fill = 'var(--surface-2)', tip = 'not enough notes';
+        if (vs.length >= 2) { const a = vs.reduce((p, q) => p + q, 0) / vs.length, z = Math.max(-1, Math.min(1, (a - mu) / sd * m.worse));
+          fill = Math.abs(z) < .15 ? 'color-mix(in srgb, var(--surface-2) 70%, #fff)' : z > 0 ? `color-mix(in srgb, #c2255c ${Math.round(25 + 75 * z)}%, var(--surface-2))` : `color-mix(in srgb, #2f9e6f ${Math.round(25 - 75 * z)}%, var(--surface-2))`;
+          tip = `${m.f(a)} (usual ${m.f(mu)})`; }
+        svg += `<rect x="${(X0 + (n - 1) * cs).toFixed(1)}" y="${yy}" width="${(cs - .8).toFixed(1)}" height="${RH - 2}" rx="1.5" style="fill:${fill}"><title>${esc(m.l)}, cycle day ${n}: ${esc(tip)}</title></rect>`; }
+      rowsShown++;
+    }
+    if (!rowsShown) return `<section class="card"><h2>${T}</h2><p class="muted">After a cycle or two with body notes, this shows which cycle days tend to be harder for you.</p></section>`;
+    // phase band on top, from your average cycle
+    let band = ''; for (let n = 1; n <= N; n++) band += `<rect x="${(X0 + (n - 1) * cs).toFixed(1)}" y="2" width="${(cs - .8).toFixed(1)}" height="6" rx="1.5" style="fill:${PH[phaseOf(n, Math.max(ci.L, n), ci.P)].c}"/>`;
+    const H = 12 + rowsShown * RH + 12;
+    const ticks = [1, 7, 14, 21, 28].filter(n => n <= N).map(n => `<text x="${X0 + (n - .5) * cs}" y="${H - 2}" text-anchor="middle" class="ch-lab ch-sm">${n}</text>`).join('');
+    return `<section class="card chart"><h2>${T} <small>${y}</small></h2><svg viewBox="0 0 300 ${H}" role="img" aria-label="Symptoms by cycle day">${band}${svg}${ticks}</svg>
+      <div class="ylegend ch-legend"><span><i style="background:#2f9e6f"></i>better than usual</span><span><i style="background:color-mix(in srgb, var(--surface-2) 70%, #fff);border:1px solid var(--border)"></i>usual</span><span><i style="background:#c2255c"></i>worse than usual</span></div>
+      <p class="hint">Columns are cycle days, the coloured band on top shows the phases. Each square compares that cycle day with your usual for the whole year. Hover or long-press a square for the numbers.</p></section>`;
+  });
+}
+// Crafting as a flowing yarn stream: week by week, one strand per kind of craft.
+function craftStreamCard(y) {
+  if (!cb || !cb.days) return '';
+  const T = `🌈 Your crafting flow in ${y}`;
+  if (!window.d3) return chartWait(T);
+  return memo('cst' + y + Object.keys(cb.days).length, () => {
+    const jan1 = new Date(y, 0, 1), weeks = 53, per = Array.from({ length: weeks }, () => ({})), disc = {};
+    for (const [k, e] of Object.entries(cb.days)) { if (k.slice(0, 4) !== String(y)) continue;
+      const w = Math.min(weeks - 1, Math.floor(kDiff(keyOf(jan1), k) / 7));
+      for (const id of e.projects || []) { const p = cbProject(id); if (!p) continue; const di = cbDisc(p.disciplineId) || { id: 'other', name: 'Other', emoji: '✨', color: '#8a7f86' };
+        disc[di.id] = di; per[w][di.id] = (per[w][di.id] || 0) + 1; } }
+    const keys = Object.keys(disc).sort((a, b) => per.reduce((s, x) => s + (x[b] || 0), 0) - per.reduce((s, x) => s + (x[a] || 0), 0));
+    if (!keys.length) return `<section class="card"><h2>${T}</h2><p class="muted">Tick off crafting in Craft and your year turns into a stream of colour here.</p></section>`;
+    const last = keyOf(today()).slice(0, 4) === String(y) ? Math.floor(kDiff(keyOf(jan1), keyOf(today())) / 7) : weeks - 1;
+    const data = per.slice(0, last + 1).map(o => Object.fromEntries(keys.map(k => [k, o[k] || 0])));
+    const st = d3.stack().keys(keys).offset(d3.stackOffsetWiggle).order(d3.stackOrderInsideOut)(data);
+    const W = 300, H = 130, x = d3.scaleLinear().domain([0, weeks - 1]).range([2, W - 2]);
+    const lo = d3.min(st, l => d3.min(l, d => d[0])), hi = d3.max(st, l => d3.max(l, d => d[1])), yS = d3.scaleLinear().domain([lo, Math.max(hi, lo + 3)]).range([H - 14, 4]);
+    const area = d3.area().curve(d3.curveBasis).x((d, i) => x(i)).y0(d => yS(d[0])).y1(d => yS(d[1]));
+    const col = k => /^#[0-9a-f]{6}$/i.test(disc[k].color || '') ? disc[k].color : '#b8466e';
+    const paths = st.map(l => `<path d="${area(l)}" style="fill:${col(l.key)}" opacity=".92" stroke="var(--surface)" stroke-width=".6"><title>${esc(disc[l.key].name)}</title></path>`).join('');
+    const months = d3.range(12).map(m => `<text x="${x(kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) / 7) + 2}" y="${H - 2}" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`).join('');
+    const tot = keys.map(k => [k, per.reduce((s, o) => s + (o[k] || 0), 0)]);
+    return `<section class="card chart"><h2>${T} <small>week by week</small></h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Crafting per week by kind of craft">${paths}${months}</svg>
+      <div class="ylegend ch-legend">${tot.map(([k, n]) => `<span><i style="background:${col(k)}"></i>${esc((disc[k].emoji ? disc[k].emoji + ' ' : '') + disc[k].name)} <small class="muted">${n}</small></span>`).join('')}</div>
+      <p class="hint">The wider the stream, the more you crafted that week. Each strand is one kind of craft, numbers are crafting days.</p></section>`;
+  });
+}
