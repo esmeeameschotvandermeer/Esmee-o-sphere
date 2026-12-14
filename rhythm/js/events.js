@@ -157,6 +157,10 @@ document.addEventListener('click', e => {
       else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
+    case 'ing-open': { ui.ingOpen = ui.ingOpen === t.dataset.id ? null : t.dataset.id; const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); if (ui.ingOpen) { const g = $('#ing-g'); if (g) g.closest('.ing-pick').scrollIntoView({ block: 'nearest' }); } break; }
+    case 'ing-por': if (ingAdd(t.dataset.id, t.dataset.g, t.dataset.l)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } break;
+    case 'ing-g': { const v = ($('#ing-g') || {}).value; if (ingAdd(t.dataset.id, v)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } else toast('Type an amount, like 120'); break; }
+    case 'fdb-keep': { const x = ingredientById(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingKcal(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
     case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
@@ -244,6 +248,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
   if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (t.id === 'fdb-q') { ui.fdbQ = t.value; const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); return; }
   if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
   if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
@@ -293,6 +298,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) closeSheet();
   if (e.key === 'Enter' && e.target.id === 'm-item') { e.preventDefault(); addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const i = $('#m-item'); if (i) i.focus(); }
+  if (e.key === 'Enter' && e.target.id === 'ing-g') { e.preventDefault(); const b = document.querySelector('[data-act="ing-g"]'); if (b) b.click(); }
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.

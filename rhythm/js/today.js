@@ -404,6 +404,7 @@ function renderSettings() {
     <p>For ongoing trouble sleeping, the standard treatment is CBT for insomnia (CBT-I), which your GP can also arrange. Asking for help is a practical step, not a sign that something is wrong with you.</p>
     <p><a href="https://www.thuisarts.nl" target="_blank" rel="noopener">Thuisarts.nl</a></p>
   </section>
+  <section class="card"><h2>Sources and credits</h2><p class="hint" style="margin:0">Food database: ${esc(NEVO_CREDIT)} (NEVO, RIVM). Extra foods from USDA FoodData Central, SR Legacy (public domain). Health information links to Thuisarts.nl.</p></section>
   <section class="card"><h2>Delete all data</h2>
     <button class="btn danger-btn" data-act="wipe">${ui.delArmed ? 'Tap again to delete everything' : 'Delete all Rhythm data'}</button>
     <p class="hint">Only removes Rhythm's data. The Calorie tracker is not touched.</p></section>`;

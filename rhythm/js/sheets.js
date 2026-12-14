@@ -134,10 +134,12 @@ function foodResults(q) {
   q = String(q || '').trim(); if (q.length < 2) return '';
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
   const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
-  const db = foodSearch(q, 10).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
+  const db = foodSearch(q, 4).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
+  const ing = searchIngredients(q).slice(0, 12);
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
   let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
   h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
+  if (ing.length) h += `<p class="fr-head">From the NEVO food database</p>` + ing.map(x => ingRow(x, showK)).join('');
   const off = ui.offQ === lq ? ui.offRes : null;
   if (off === 'loading') h += '<p class="hint">Searching online…</p>';
   else if (off === 'error') h += '<p class="hint">Online search didn\'t work. Are you offline?</p>';
@@ -145,6 +147,22 @@ function foodResults(q) {
   else h += `<button type="button" class="linkbtn" data-act="food-online">🔎 Search shop products online for “${esc(q)}”</button>`;
   h += `<button type="button" class="linkbtn" data-act="item-add">＋ Add “${esc(q)}” as you typed it</button>`;
   return h;
+}
+// One food from the big NEVO + USDA database. Tap it to choose a portion or type grams.
+function ingRow(x, showK) {
+  const p0 = x.portions[0], u = x.ml ? 'ml' : 'g', open = ui.ingOpen === x.id;
+  const sub = `${x.nl && x.src === 'nevo' ? x.nl + ' · ' : ''}${p0 ? p0.l : '100 ' + u}`;
+  let h = `<button type="button" class="fr ${open ? 'open' : ''}" data-act="ing-open" data-id="${esc(x.id)}" aria-expanded="${open}"><span><b>${esc(x.name)}</b><small>${esc(sub)}</small></span>${showK ? `<em>${fmt(p0 ? ingKcal(x, p0.g) : x.kcal)} kcal</em>` : ''}<i>${open ? '−' : '＋'}</i></button>`;
+  if (open) {
+    const pors = [...x.portions, { l: '100 ' + u, g: 100 }];
+    h += `<div class="ing-pick"><div class="chips">${pors.map(p => `<button type="button" class="chip" data-act="ing-por" data-id="${esc(x.id)}" data-g="${p.g}" data-l="${esc(p.l)}">${esc(p.l)}${showK ? ` · ${fmt(ingKcal(x, p.g))}` : ''}</button>`).join('')}</div>
+      <div class="ing-g"><input class="input" id="ing-g" inputmode="decimal" placeholder="Or type the amount" aria-label="Amount in ${u}"><span>${u}</span><button type="button" class="btn sm primary" data-act="ing-g" data-id="${esc(x.id)}">Add</button></div></div>`;
+  }
+  return h;
+}
+function ingAdd(id, g, label) {
+  const x = ingredientById(id); g = Number(String(g).replace(',', '.')); if (!x || !(g > 0) || g > 5000) return false;
+  addItem(x.name, ingKcal(x, g), 1, label || `${Math.round(g)} ${x.ml ? 'ml' : 'g'}`); ui.ingOpen = null; return true;
 }
 function foodOnline(q) {
   const lq = q.toLowerCase(); ui.offQ = lq; ui.offRes = 'loading';
@@ -182,7 +200,7 @@ function saveMeal() {
   if (sheet.slot === 'extra') { d.extra = d.extra || []; const i = d.extra.findIndex(x => x.id === f.id); if (i >= 0) d.extra[i] = f; else d.extra.push(f); }
   else { d.meals = d.meals || {}; d.meals[sheet.slot] = f; }
   // Remember new foods as dishes so they're quick to pick next time.
-  for (const it of f.items) if (!state.dishes.some(x => x.name.toLowerCase() === it.name.toLowerCase())) state.dishes.push({ id: uid(), name: it.name, kcal: it.kcal, slots: sheet.slot === 'extra' ? [] : [sheet.slot] });
+  for (const it of f.items) if (!state.dishes.some(x => x.name.toLowerCase() === it.name.toLowerCase())) state.dishes.push({ id: uid(), name: it.name, kcal: it.kcal, slots: sheet.slot === 'extra' ? [] : [sheet.slot], ...(it.p ? { p: it.p } : {}) });
   save(); closeSheet(); render(); toast('Saved');
 }
 

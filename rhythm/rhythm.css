@@ -918,3 +918,8 @@ details.flat>summary{display:none}
 .sc-prev{background:rgba(255,255,255,.35);border:0;border-radius:50%;width:24px;height:24px;margin-right:6px;font:inherit;font-weight:700;color:inherit;cursor:pointer}
 .dsf-rt .dsf-t{flex:1 0 auto}.dsf-rt{gap:6px}.rt-pill{padding:5px 8px;font-size:.78rem}
 .dsf-rt{flex-wrap:nowrap}.dsf-rt .dsf-t{flex:1 1 auto;min-width:0}.rt-pill{white-space:nowrap;flex:none}
+
+.fr-head{margin:8px 2px 2px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.6}
+.fr.open{border-color:var(--accent,#7048e8)}
+.ing-pick{padding:8px 10px 10px;border-radius:0 0 10px 10px;margin-top:-6px;background:color-mix(in srgb,var(--accent,#7048e8) 7%,transparent)}
+.ing-pick .chips{margin-bottom:8px}.ing-g{display:flex;align-items:center;gap:6px}.ing-g .input{flex:1;min-width:0;margin:0}
