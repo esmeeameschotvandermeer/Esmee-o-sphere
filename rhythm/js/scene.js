@@ -87,7 +87,7 @@ function kindCounts0(pre, title) {
 }
 function renderJourney() {
   // Tabs: only the open tab is built, so Journey opens fast.
-  const tabs = [['week', 'Week', () => renderWeek()], ['month', 'Month', () => kindCounts() + renderMonth()], ...(cycleActive() ? [['cycle', 'Cycle', () => renderCycle()]] : []), ['year', 'Year', () => kindCounts(String(ui.year)) + renderYear() + moodStreamCard(ui.year) + moveHeatCard(ui.year) + cycleYearCard()]];
+  const tabs = [['week', 'Week', () => renderWeek()], ['month', 'Month', () => kindCounts() + renderMonth()], ['year', 'Year', () => yearBar() + kindCounts(String(ui.year)) + yearBlocksCard(ui.year) + moodStreamCard(ui.year) + renderYear(true) + cycleYearCard()]];
   if (!tabs.some(x => x[0] === ui.jrTab)) ui.jrTab = 'week';
   const cur = tabs.find(x => x[0] === ui.jrTab);
   return `<div class="jr-tabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.jrTab ? 'on' : ''}" aria-selected="${id === ui.jrTab}" data-act="jr-tab" data-to="${id}">${l}</button>`).join('')}</div>` + (ui.jrTab === 'week' && gpActive() ? '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button>' + (cycleActive() ? '<button class="btn sm" data-act="cy-open">🩸 Cycle</button>' : '') + '</div></section>' : '') +
@@ -406,8 +406,14 @@ function gpSummaryText() {
 function gpQsEditor() {
   return `<div class="gp-qs"><b>❓ Questions for your GP</b>${gpQs().length ? `<ul>${gpQs().map(q => `<li><span>${esc(q.t)}</span><button class="linkbtn" data-act="gpq-del" data-id="${esc(q.id)}" aria-label="Remove question">×</button></li>`).join('')}</ul>` : '<p class="hint" style="margin:4px 0">Write them down whenever they come up. They print at the top.</p>'}<div class="inline"><input class="input" id="gpq-in" maxlength="300" placeholder="e.g. Could my iron be low?"><button class="btn" data-act="gpq-add">Add</button></div></div>`;
 }
+// The cycle lives inside Sleep & body: a fold with where you are, the phases and how they change you.
+function cycleFold() {
+  const ci = cyInfo();
+  return `<details class="cy-fold" id="cy-fold" ${ui.cyFold ? 'open' : ''}><summary><span>🩸 Cycle</span><small>${ci.n ? `day ${ci.n} · ${PH[ci.phase].name.toLowerCase()} phase${ci.late ? ` · ${ci.late} days later than usual` : ''}` : 'log bleeding days to start'}</small></summary>
+    <div class="act-row" style="margin:8px 0"><button class="btn sm" data-act="cy-log">Log bleeding days</button></div>${renderCycle()}</details>`;
+}
 function gpSheet() {
-  if (sheet.kind === 'gplog') { const d = state.days[keyOf(today())] || {}; return ['😴 Sleep & body · today', `<p class="lead">A few taps, only what you remember. Skip anything.</p>${sleepForm(keyOf(today()))}<h3 class="sl-h">🩺 Body</h3>${gpForm(d)}${gpQsEditor()}${gpSources()}`, '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>']; }
+  if (sheet.kind === 'gplog') { const d = state.days[keyOf(today())] || {}; return ['😴 Sleep & body · today', `<p class="lead">A few taps, only what you remember. Skip anything.</p>${sleepForm(keyOf(today()))}<h3 class="sl-h">🩺 Body</h3>${gpForm(d)}${cycleActive() ? cycleFold() : ''}${gpQsEditor()}${gpSources()}`, '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>']; }
   const { html } = gpSummaryHtml();
   return ['🩺 For your huisarts', `<div class="chips" style="margin-bottom:6px">${[14, 30, 60].map(n => `<button class="chip ${!ui.gpFrom && (ui.gpDays || 14) === n ? 'on' : ''}" data-act="gp-days" data-v="${n}">Last ${n} days</button>`).join('')}</div><label class="gp-from">Or from <input class="input" type="date" data-gpfrom="1" max="${keyOf(today())}" value="${esc(ui.gpFrom || '')}"></label>${gpQsEditor()}${html}<p class="hint">Tip: write down your questions too, and bring a list of anything you take (medicines, supplements, caffeine).</p>`,
     '<button class="btn" data-act="gp-copy">Copy as text</button><span class="spacer"></span><button class="btn primary" data-act="gp-print">Print or save PDF</button>'];

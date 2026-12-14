@@ -149,7 +149,7 @@ async function addCraftPhoto(file, pid) {
 function renderDiary() {
   const y = ui.year, cy = today().getFullYear(), entries = [];
   for (const k of Object.keys(state.days).filter(k => k.startsWith(String(y))).sort().reverse()) for (const id of state.days[k].craftPhotos || []) entries.push([k, id]);
-  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>craft diary</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
+  let h = (ui.noYrBar ? '' : `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>craft diary</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>`) + `
     ${lensBar()}`;
   if (!entries.length) return h + `<section class="card"><p>No photos yet. After you tap "I crafted" on Today, you can add a photo of what you made that day. They collect here, month by month.</p></section>`;
   let month = '';
@@ -277,13 +277,20 @@ function cellColor(k, lens) {
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
   return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
 }
-function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">Block per day</span>${LENSES.slice(4).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
-function renderYear() {
+function lensBar() { return `<div class="ylens2" role="group"><span class="lg">Pictures</span>${LENSES.slice(0, 4).filter(([id]) => id !== 'palette').map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}<span class="lg">More</span>${LENSES.slice(10).map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
+// Year navigation sits at the top of the Year tab; the pictures below follow it.
+const yearBar = () => `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${ui.year}</strong><small>your year</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${ui.year >= today().getFullYear() ? 'disabled' : ''}>›</button></div>`;
+function renderYear(inTab) {
+  if (inTab) { // pictures only: block-per-day views now live in the small-blocks card
+    if (!['garden', 'spiral', 'patterns', 'diary'].includes(ui.lens)) ui.lens = 'garden';
+    ui.noYrBar = true; let h; try { h = renderYear(); } finally { ui.noYrBar = false; }
+    return `<h3 class="jr-sub" style="margin-top:18px">Pictures of your year</h3>` + h;
+  }
   if (ui.lens === 'diary') return renderDiary();
   if (ui.lens === 'palette') ui.lens = 'overall';
   if (['garden', 'spiral', 'patterns'].includes(ui.lens) && !window.d3) { const l0 = ui.lens; ui.lens = 'overall'; try { return renderYear(); } finally { ui.lens = l0; } }
   const y = ui.year, tk = keyOf(today()), cy = today().getFullYear();
-  let h = `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>
+  let h = (ui.noYrBar ? '' : `<div class="periodbar"><button class="navbtn" data-act="yr" data-d="-1" aria-label="Previous year">‹</button><div class="period-label"><strong>${y}</strong><small>${ui.lens === 'garden' ? 'one flower per day' : 'one block per day'}</small></div><button class="navbtn" data-act="yr" data-d="1" aria-label="Next year" ${y >= cy ? 'disabled' : ''}>›</button></div>`) + `
     ${lensBar()}`;
   if (ui.lens === 'garden') return h + gardenSection(y);
   if (ui.lens === 'spiral') return h + spiralSection(y);
@@ -381,8 +388,8 @@ function daySoFar(k, d) {
   if (wk && state.letterSeen !== wk) h += row('✉️', pomOn() ? `A letter from ${esc(pomName())}` : 'Your week', 'three things noticed about your week', `data-act="letter" data-k="${wk}"`, true);
   if (isT) { const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length, eve = new Date().getHours() >= 12 || new Date().getHours() < 4;
     h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span><button class="rt-pill ${!eve ? 'hot' : ''}" data-act="morning">Morning ${m}/${S.routine.morn.length}</button><button class="rt-pill ${eve ? 'hot' : ''}" data-act="evening">Evening ${w}/${S.routine.wind.length}</button></div>`; }
-  h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
-  if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
+  const cyl = isT && cycleActive() ? (() => { const ci = cyInfo(k); return ci.n ? `🩸 day ${ci.n}` : ''; })() : '';
+  h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body, cyl].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
   h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', 'data-act="nav" data-view="move"', mv.length);

@@ -87,6 +87,7 @@ document.addEventListener('click', e => {
       state.weights.push({ d, kg: Math.round(kg * 10) / 10 }); state.weights.sort((a, b) => a.d.localeCompare(b.d)); save(); render(); toast('Added to your monthly trend'); break;
     }
     case 'lens': ui.lens = t.dataset.v; render(); break;
+    case 'yb': ui.yb = t.dataset.v; render(); break;
     case 'wrapped': openWrapped(t.dataset.mk); break;
     case 'finished': openFinished(t.dataset.id); break;
     case 'finished-skip': markProjectShared(t.dataset.id); render(); break;
@@ -108,7 +109,7 @@ document.addEventListener('click', e => {
     case 'gp-days': ui.gpFrom = null; ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
-    case 'cy-open': if (sheet) closeSheet(); ui.view = 'journey'; jrScroll('cycle'); break;
+    case 'cy-open': ui.cyFold = true; if (sheet && sheet.kind === 'gplog') { sheet.keepScroll = true; renderSheet(); } else { if (sheet) closeSheet(); openSheet({ kind: 'gplog' }); } setTimeout(() => { const f = document.getElementById('cy-fold'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); break;
     case 'cy-toggle': S.cycle = S.cycle === false; save(); render(); toast(S.cycle ? '🩸 Cycle on' : 'Cycle off. What you noted stays.'); break;
     case 'cy-set': { const k = t.dataset.k || keyOf(today()), d = dayOf(k, true), v = Number(t.dataset.v); if (d.period === v) delete d.period; else d.period = v; cleanDay(k); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'cy-day': ui.cyK = t.dataset.k; sheet.keepScroll = true; renderSheet(); break;
@@ -312,7 +313,7 @@ window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().the
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 readLoveHash();
-document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; }, true);
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);

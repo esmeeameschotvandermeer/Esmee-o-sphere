@@ -116,27 +116,41 @@ function moodStreamCard(y) {
   });
 }
 
-// 5. Movement calendar: one square per day, darker for more minutes.
-function moveHeatCard(y) {
-  const T = '🏃 Moving through the year';
-  if (!window.d3) return chartWait(T);
-  return memo('mh' + y, () => {
-    const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7, tk = keyOf(today()), n = (new Date(y, 11, 31) - jan1) / 864e5 + 1;
+// 5. The year in small blocks: one square per day, for moving, sleep, mood, meals or crafting.
+const YB = [['move', '🏃 Moving'], ['sleep', '😴 Sleep'], ['mood', '💭 Mood'], ['meals', '🍽️ Meals'], ['craft', '🧶 Crafting'], ['overall', '✨ Everything']];
+function yearBlocksCard(y) {
+  const L = YB.some(x => x[0] === ui.yb) ? ui.yb : 'move', T = '🟩 Your year, day by day';
+  const chips = `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
+  if (!window.d3) return `<section class="card"><h2>${T}</h2>${chips}<p class="muted">Drawing…</p></section>`;
+  return memo('yb' + y + L, () => {
+    const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7, tk = keyOf(today()), n = Math.round((new Date(y, 11, 31) - jan1) / 864e5) + 1;
     const cs = 6, g = 0.8, X0 = 16, Y0 = 12, W = X0 + 53 * (cs + g) + 2, H = Y0 + 7 * (cs + g) + 4;
-    const col = d3.scaleSequential([0, 90], d3.interpolateRgb('#bfe6e3', '#11616b')).clamp(true);
-    let cells = '', days = 0, mins = 0; const perM = Array(12).fill(0);
+    const mcol = d3.scaleSequential([0, 90], d3.interpolateRgb('#bfe6e3', '#11616b')).clamp(true);
+    let cells = '', days = 0, mins = 0, sl = [], moods = {}; const perM = Array(12).fill(0);
     for (let i = 0; i < n; i++) {
       const dt = addDays(jan1, i), k = keyOf(dt); if (k > tk) break;
-      const mv = (state.days[k] || {}).moves || [], m = mv.reduce((a, x) => a + (x.mins || 0), 0), w = Math.floor((i + off) / 7), dw = (i + off) % 7;
-      if (mv.length) { days++; mins += m; perM[dt.getMonth()]++; }
-      cells += `<rect x="${(X0 + w * (cs + g)).toFixed(1)}" y="${(Y0 + dw * (cs + g)).toFixed(1)}" width="${cs}" height="${cs}" rx="1.4" ${mv.length ? `fill="${m ? col(m) : '#bfe6e3'}"` : 'style="fill:var(--surface-2)"'} data-act="goto-day" data-k="${k}"><title>${esc(dfmt(dt, { day: 'numeric', month: 'short' }))}${mv.length ? `: ${m ? m + ' min' : 'moved'}` : ''}</title></rect>`;
+      const d = state.days[k] || {}, w = Math.floor((i + off) / 7), dw = (i + off) % 7; let fill = null, tip = '';
+      if (L === 'move') { const mv = d.moves || [], m = mv.reduce((a, x) => a + (x.mins || 0), 0); if (mv.length) { days++; mins += m; perM[dt.getMonth()]++; fill = m ? mcol(m) : '#bfe6e3'; tip = m ? m + ' min' : 'moved'; } }
+      else { fill = cellColor(k, L); if (fill) { days++; perM[dt.getMonth()]++; }
+        if (L === 'sleep' && d.sleep && d.sleep.h) { sl.push(d.sleep.h); tip = fmtH(d.sleep.h); }
+        if (L === 'mood') { const q = dayMood(d, k); if (q) { moods[q] = (moods[q] || 0) + 1; tip = QUAD[q][1].toLowerCase(); } } }
+      cells += `<rect x="${(X0 + w * (cs + g)).toFixed(1)}" y="${(Y0 + dw * (cs + g)).toFixed(1)}" width="${cs}" height="${cs}" rx="1.4" style="fill:${fill || 'var(--surface-2)'}" data-act="goto-day" data-k="${k}"><title>${esc(dfmt(dt, { day: 'numeric', month: 'short' }))}${tip ? ': ' + esc(tip) : ''}</title></rect>`;
     }
-    if (!days) return `<section class="card"><h2>${T}</h2><p class="muted">Each time you log a walk, sport or small steps, a square fills in here.</p></section>`;
     const months = d3.range(12).map(m => { const w = Math.floor((kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) + off) / 7); return `<text x="${X0 + w * (cs + g)}" y="8" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`; }).join('');
     const wd = ['M', '', 'W', '', 'F', '', 'S'].map((l, i) => l ? `<text x="0" y="${Y0 + i * (cs + g) + cs - .5}" class="ch-lab ch-sm">${l}</text>` : '').join('');
-    const best = perM.indexOf(Math.max(...perM));
-    return `<section class="card chart"><h2>${T}</h2><svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Days you moved in ${y}">${months}${wd}${cells}</svg>
-      <div class="ylegend ch-legend"><span><i style="background:#bfe6e3"></i>a little</span><span><i style="background:${col(45)}"></i>45 min</span><span><i style="background:#11616b"></i>90 min or more</span></div>
-      <p class="hint">You moved on <b>${days}</b> days, about <b>${fmt(Math.round(mins / 60))}</b> hours in total. ${dfmt(new Date(y, best, 1), { month: 'long' })} had the most moving days. Rest days count too.</p></section>`;
+    const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
+    const lg = { move: [['#bfe6e3', 'a little'], [mcol(45), '45 min'], ['#11616b', '90 min or more']], sleep: [[mix('var(--calm)', 25), 'short night'], ['var(--calm)', '8 hours or more']], mood: QUADS.map(q => [q[2], q[1].toLowerCase()]),
+      meals: [[mix('var(--accent)', 40), 'some meals'], ['var(--accent)', 'all your meals']], craft: [['#b8466e', 'crafted (project colour)'], [mix('#b8466e', 20), 'rest day']], overall: [[mix('var(--accent)', 30), 'a few kind things'], ['var(--accent)', 'lots of kind things']] }[L];
+    const best = perM.indexOf(Math.max(...perM)), bm = dfmt(new Date(y, best, 1), { month: 'long' });
+    const topMood = Object.entries(moods).sort((a, b) => b[1] - a[1])[0];
+    const line = !days ? 'Nothing logged for this yet. Squares fill in as you go.' : {
+      move: `You moved on <b>${days}</b> days, about <b>${fmt(Math.round(mins / 60))}</b> hours in total. ${bm} had the most moving days. Rest days count too.`,
+      sleep: `<b>${days}</b> nights logged${sl.length ? `, about <b>${fmtH(Math.round(sl.reduce((a, b) => a + b, 0) / sl.length * 2) / 2)}</b> on an average night` : ''}.`,
+      mood: `Feelings named on <b>${days}</b> days.${topMood ? ` The colour you saw most: ${esc(QUAD[topMood[0]][1].toLowerCase())}.` : ''}`,
+      meals: `Meals looked after on <b>${days}</b> days.`, craft: `Crafting or a rest day on <b>${days}</b> days. ${bm} was your craftiest month.`, overall: `Something kind logged on <b>${days}</b> days.`,
+    }[L];
+    return `<section class="card chart"><h2>${T}</h2>${chips}<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(YB.find(x => x[0] === L)[1])} in ${y}">${months}${wd}${cells}</svg>
+      <div class="ylegend ch-legend">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}<span><i style="background:var(--surface-2)"></i>nothing logged</span></div>
+      <p class="hint">${line} Tap a square to open that day.</p></section>`;
   });
 }
