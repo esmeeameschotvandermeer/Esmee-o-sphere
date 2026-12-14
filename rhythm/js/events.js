@@ -12,7 +12,7 @@ document.addEventListener('click', e => {
   const undoSnap = act in UNDO && UNDO[act] ? JSON.stringify(state.days) : null;
   if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
-    case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
+    case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; if (v === 'food') ui.date = today(); ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
     case 'jr-jump': jrScroll(t.dataset.to); break;
     case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); render(); break;
@@ -305,7 +305,7 @@ document.addEventListener('toggle', e => { const f = e.target; if (f.matches && 
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
-{ const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
+{ const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 render();
 if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
 else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
