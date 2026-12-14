@@ -961,3 +961,4 @@ details.flat>summary{display:none}
 @media (prefers-reduced-motion: reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}
 .yb-svg{width:calc(100% + 16px)!important;margin:0 -8px}
 .kc-fold summary{display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer;list-style:none}.kc-fold summary::-webkit-details-marker{display:none}.kc-fold summary small{color:var(--muted)}.kc-fold[open] summary{margin-bottom:8px}
+.mb-grid{max-width:330px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.mb-h{text-align:center;font-size:.7rem;color:var(--muted);font-weight:700}.mb-c{aspect-ratio:1;border:0;border-radius:7px;background:var(--surface-2);color:inherit;font:inherit;padding:3px;display:flex;align-items:flex-start;justify-content:flex-start;cursor:pointer}.mb-c small{font-size:.65rem;opacity:.7}.mb-c.today{outline:2px solid var(--calm);outline-offset:1px}.mb-c:disabled{opacity:.45;cursor:default}

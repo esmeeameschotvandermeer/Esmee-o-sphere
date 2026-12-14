@@ -87,6 +87,7 @@ document.addEventListener('click', e => {
       state.weights.push({ d, kg: Math.round(kg * 10) / 10 }); state.weights.sort((a, b) => a.d.localeCompare(b.d)); save(); render(); toast('Added to your monthly trend'); break;
     }
     case 'lens': ui.lens = t.dataset.v; render(); break;
+    case 'mlens': ui.mlens = t.dataset.v; render(); break;
     case 'yb': ui.yb = t.dataset.v; render(); break;
     case 'wrapped': openWrapped(t.dataset.mk); break;
     case 'finished': openFinished(t.dataset.id); break;

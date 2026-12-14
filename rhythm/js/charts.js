@@ -244,3 +244,41 @@ function craftStreamCard(y) {
       <p class="hint">The wider the stream, the more you crafted that week. Each strand is one kind of craft, numbers are crafting days.</p></section>`;
   });
 }
+
+/* ---------- Month tab, built like Year: counts (folded), the month day by day, and pictures in tabs ---------- */
+const monthBar = mk => { const [y, m] = mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
+  return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${mk >= cur ? 'disabled' : ''}>›</button></div>`; };
+// One folded card with everything that was counted, instead of two lists.
+function monthCountsCard(mk) {
+  const r = monthStats(mk), name = dfmt(parseKey(mk + '-01'), { month: 'long' });
+  const t = [[r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : null, '🍽️', 'regular meals and snacks'], [r.checkins || null, '💭', 'times you checked in with yourself'],
+    [r.sleeps.length ? fmtH(Math.round(avg(r.sleeps) * 2) / 2) : null, '😴', 'sleep on an average night'], [r.sport || null, '🏋️', 'sport sessions'], [r.walks || null, '🚶', r.walks === 1 ? 'walk' : 'walks'],
+    [r.steps || null, '🪜', 'small steps ticked'], [r.bingoN ? `${r.bingoN}/9` : null, '🎯', `bingo${r.bingo ? ` · ${r.bingo === 8 ? 'full card' : plural(r.bingo, 'line')}` : ''}`],
+    [r.pauses || null, '🌊', `${r.pauses === 1 ? 'pause' : 'pauses'} for an urge${r.drops.length ? `, urge down ${avg(r.drops).toFixed(0)} on average` : ''}`], [r.resets || null, '💛', r.resets === 1 ? 'kind reset' : 'kind resets'], [r.crafted || null, '🧶', r.crafted === 1 ? 'day crafting' : 'days crafting']].filter(x => x[0] != null);
+  return `<details class="card kind-counts kc-fold" ${ui.kcOpen ? 'open' : ''}><summary data-act="kc-toggle"><b>🌷 ${esc(name)}, gently counted</b><small>${t.length ? plural(t.length, 'count') + ' · tap to open' : 'nothing yet'}</small></summary>${t.length ? t.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${esc(l)}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first counts appear as soon as you log something this month.</p>'}</details>`;
+}
+// The month day by day: the same blocks and colours as the year, as a calendar.
+function monthBlocksCard(mk) {
+  const L = YB.some(x => x[0] === ui.yb) ? ui.yb : 'move', [y, m] = mk.split('-').map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7, tk = keyOf(today());
+  const chips = `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
+  const mcol = mn => `color-mix(in srgb, #11616b ${Math.round(25 + 75 * Math.min(1, mn / 90))}%, #bfe6e3)`;
+  let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="mb-h">${d}</span>`).join('') + '<span></span>'.repeat(off), days = 0;
+  for (let i = 1; i <= n; i++) { const k = `${mk}-${pad(i)}`, d = state.days[k] || {}; let fill = null;
+    if (k <= tk) { if (L === 'move') { const mv = d.moves || [], mn = mv.reduce((a, x) => a + (x.mins || 0), 0); if (mv.length) fill = mn ? mcol(mn) : '#bfe6e3'; } else fill = cellColor(k, L); }
+    if (fill) days++;
+    cells += `<button class="mb-c ${k === tk ? 'today' : ''}" ${fill ? `style="background:${fill}"` : ''} ${k > tk ? 'disabled' : `data-act="goto-day" data-k="${k}"`}><small>${i}</small></button>`; }
+  return `<section class="card"><h2>🟩 Your month, day by day <small>${days ? plural(days, 'day') : ''}</small></h2>${chips}<div class="mb-grid">${cells}</div><p class="hint">Same colours as the year view. Tap a day to open it.</p></section>`;
+}
+function monthMoodCard(mk) {
+  const r = monthStats(mk), qTot = Object.values(r.quads).reduce((a, b) => a + b, 0), topWords = Object.entries(r.words).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!qTot) return `<section class="card"><h2>💭 Your moods</h2><p class="muted">Check in with how you feel and your month's colours show up here.</p></section>`;
+  return `<section class="card"><h2>💭 Your moods <small>${plural(r.checkins, 'check-in')}</small></h2><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin-bottom:8px">${QUADS.map(q => r.quads[q[0]] ? `<i style="width:${r.quads[q[0]] / qTot * 100}%;background:${q[2]}"></i>` : '').join('')}</div>
+    ${topWords.length ? `<p style="font-size:14px">Most often: ${topWords.map(([w, n]) => `<b>${esc(emoLabel(w))}</b> (${n})`).join(', ')}</p>` : ''}</section>`;
+}
+const MPIC_TABS = () => [['moods', '💭 Moods'], ['nights', '🌙 Nights'], ['eating', '🕰️ Eating'], ...(cycleActive() ? [['cycle', '🩸 Cycle']] : []), ['patterns', '🔎 Patterns']];
+function monthPictures(mk) {
+  const tabs = MPIC_TABS(); if (!tabs.some(x => x[0] === ui.mlens)) ui.mlens = 'moods';
+  const bar = `<div class="ylens2" role="group">${tabs.map(([id, l]) => `<button class="chip ${ui.mlens === id ? 'on' : ''}" data-act="mlens" data-v="${id}">${l}</button>`).join('')}</div>`;
+  const body = ui.mlens === 'nights' ? sleepBandCard(mk) : ui.mlens === 'eating' ? mealClockCard(mk) : ui.mlens === 'cycle' ? (cycleMonthCard(mk) || '<section class="card"><p class="muted">Mark bleeding days in Sleep & body and your cycle shows up here.</p></section>') : ui.mlens === 'patterns' ? patternsSection() : monthMoodCard(mk);
+  return `<h3 class="jr-sub" style="margin-top:18px">Pictures of your month</h3>${bar}${body}`;
+}
