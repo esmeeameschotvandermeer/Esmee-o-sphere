@@ -49,7 +49,6 @@ const TRIGGERS = [
 ];
 const TRIGGER = Object.fromEntries(TRIGGERS);
 const NEEDS = [['rest', 'Rest'], ['comfort', 'Comfort'], ['break', 'A break'], ['connection', 'Connection'], ['fun', 'Fun or reward'], ['food', 'Real food, I was hungry'], ['unsure', 'Not sure']];
-const NEED = Object.fromEntries(NEEDS);
 const KIND_NEXT = ['Have my next meal as normal', 'Drink some water and rest', 'Go to bed a bit earlier', 'A short walk outside', 'Talk to someone I like'];
 const DEFAULT_ALTS = ['Short walk outside', 'Cup of tea', 'Shower or bath', 'Text or call someone', 'Go to bed early', 'Five minutes of tidying', 'Music and a stretch'];
 const WIND = ['Put the phone away', 'Dim the lights', 'Something calming: read, stretch or shower', 'Into bed only when you feel sleepy', 'Awake for a long time? Get up for something calm, then try again'];
@@ -267,23 +266,6 @@ function pomSvg(size, mood, opt = {}) {
   </svg>`;
 }
 let pomLastGlow = null;
-function companionCard() {
-  if (!pomOn()) return '';
-  const C = state.companion, n = esc(pomName()), tk = keyOf(today()), { g } = dayGlow(tk);
-  const unseen = C.stories.filter(s => !s.seen), hr = new Date().getHours();
-  const grew = pomLastGlow !== null && g > pomLastGlow; pomLastGlow = g;
-  const mood = unseen.length || grew || g >= GLOW_FULL ? 'joy' : hr >= 23 || hr < 6 ? 'sleep' : '';
-  const sparks = Array.from({ length: GLOW_FULL }, (_, i) => `<i class="${i < g ? 'on' : ''}" style="--i:${i}"></i>`).join('');
-  const lastRest = !unseen.length && C.last && C.last === keyOf(addDays(today(), -1)) && !C.stories.some(s => s.k === C.last);
-  const say = unseen.length ? `I went on ${unseen.length > 1 ? unseen.length + ' adventures' : 'an adventure'} while you slept! Want to hear?`
-    : g >= GLOW_FULL ? 'I\'m glowing all over. Thank you for taking such good care of you.'
-    : g >= GLOW_ADV ? 'I have enough glow for an adventure tonight ✨'
-    : lastRest ? 'I rested yesterday and watched the stars. Ready when you are.'
-    : hr < 12 ? 'Good morning! Every little thing you log gives me glow.' : 'Every little thing you log gives me glow, even a pause or a kind reset.';
-  return `<section class="card pom-card"><div class="pom-row"><button class="pom-sprite ${grew ? 'hop' : ''}" data-act="pom-nook" aria-label="Open ${n}'s nook">${pomSvg(84, mood)}</button>
-    <div class="pom-txt"><b>${n}</b><p class="pom-say">${esc(say)}</p><div class="pom-glow" title="Today's glow">${sparks}${C.placed.length ? `<span class="pom-mini">${C.placed.map(id => POM_ITEM[id] ? POM_ITEM[id][1] : '').join('')}</span>` : ''}</div></div></div>
-    <div class="btn-row" style="margin-top:10px">${unseen.length ? `<button class="btn primary sm" data-act="pom-story">🌙 Hear the story</button>` : ''}<button class="btn sm" data-act="pom-nook">🏡 ${n}'s nook <small class="muted">${C.found.length}</small></button></div></section>`;
-}
 function pomStorySheet() {
   const C = state.companion, s = C.stories.find(x => !x.seen) || C.stories[C.stories.length - 1];
   if (!s) return ['Stories', '<p class="muted">No adventures yet.</p>', ''];
@@ -328,6 +310,7 @@ function normalize(raw) {
   S.companion = s.companion !== false;
   S.body = s.body !== false;
   S.cycle = s.cycle !== false;
+  { const p = s.parts || {}; S.parts = {}; for (const k of ['craft', 'challenges', 'bingo', 'story']) if (p[k] === false) S.parts[k] = false; if (Array.isArray(p.chSaved)) S.parts.chSaved = normIds(p.chSaved, CHALLENGES.map(c => c.id)).slice(0, 3); }
   if (s.story && Number.isFinite(+s.story.ep)) S.story = { ep: Math.max(0, Math.min(200, Math.floor(+s.story.ep))), readOn: /^\d{4}-\d{2}-\d{2}$/.test(s.story.readOn) ? s.story.readOn : null };
   S.weather = s.weather && Number.isFinite(+s.weather.lat) && Number.isFinite(+s.weather.lon) ? { name: str(s.weather.name, 60) || 'My town', country: str(s.weather.country, 4), lat: Math.round(+s.weather.lat * 10) / 10, lon: Math.round(+s.weather.lon * 10) / 10, here: !!s.weather.here } : null;
   S.share.reply = !(s.share && s.share.reply === false);
@@ -392,6 +375,8 @@ function normalize(raw) {
   if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
   if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
   if (isKey(raw.backupSnooze)) out.backupSnooze = raw.backupSnooze;
+  if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
+  if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
   if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
   out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);

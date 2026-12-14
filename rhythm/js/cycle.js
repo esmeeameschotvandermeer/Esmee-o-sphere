@@ -97,14 +97,6 @@ function expectList(ph) {
   if (mine.length) return `<p class="cy-exp-h">From your own notes, in this phase:</p><ul class="cy-exp">${mine.map(x => `<li class="${x.worse ? 'w' : 'b'}">${esc(x.t)}</li>`).join('')}</ul>`;
   return `<p class="cy-exp-h">What many people notice in this phase:</p><ul class="cy-exp">${PHASE_GENERAL[ph].map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="hint">After 2 to 3 cycles this switches to what your own notes show.</p>`;
 }
-function cycleTodayCard(k) {
-  if (!cycleActive() || k !== keyOf(today())) return '';
-  const ci = cyInfo(k);
-  if (!ci.starts.length) return `<section class="card cy-card"><h2>🩸 Your cycle</h2><p class="hint" style="margin:0 0 8px">Tap on bleeding days (and "None" whenever you like). After your first period you'll see where you are in your cycle.</p>${periodChips(k)}</section>`;
-  const ph = ci.phase, nextTxt = ci.late ? `Your period is ${ci.late} days later than usual.` : ci.next ? `Next period likely around ${dfmt(ci.next, { weekday: 'short', day: 'numeric', month: 'short' })}.` : '';
-  return `<section class="card cy-card"><div class="cy-top">${cycleRing(ci, 132)}<div><h2>${PH[ph].e} ${PH[ph].name} phase</h2><p class="hint" style="margin:2px 0 6px">${esc(nextTxt)}</p><div class="cy-legend">${PHASES.map(p => `<span class="${p.id === ph ? 'on' : ''}"><i style="background:${p.c}"></i>${p.name}</span>`).join('')}</div></div></div>
-    ${expectList(ph)}<span class="lab">Bleeding today?</span>${periodChips(k)}<div class="act-row" style="margin-top:8px"><button class="btn sm" data-act="cy-log">Fix another day</button><button class="btn sm" data-act="cy-open">All cycle charts ›</button></div></section>`;
-}
 function cycleLogSheet() {
   const t = today(), k = ui.cyK || keyOf(t);
   return ['🩸 Period', `<p class="lead" style="margin-top:0">Pick a day, then how much you bled.</p><div class="chips" style="margin-bottom:12px">${Array.from({ length: 14 }, (_, i) => { const kk = keyOf(addDays(t, -i)), d = state.days[kk] || {}; return `<button class="chip ${kk === k ? 'on' : ''}" data-act="cy-day" data-k="${kk}">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : esc(dfmt(parseKey(kk), { weekday: 'short', day: 'numeric' }))}${d.period >= 1 ? ' 🩸' : d.period === 0 ? ' ○' : ''}</button>`; }).join('')}</div>${periodChips(k)}`,

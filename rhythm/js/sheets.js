@@ -196,8 +196,32 @@ function helpedBox() {
 const sundayOf = dt => addDays(dt, (7 - dt.getDay()) % 7);
 function letterWeek() { const t = today(), dow = t.getDay(); if (dow === 0 && new Date().getHours() >= 12) return keyOf(t); if (dow === 1) return keyOf(addDays(t, -1)); return null; }
 function letterCard() {
-  if (!pomOn()) return ''; const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
-  return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>A letter from ${esc(pomName())}</small><b>${esc(pomName())} wrote you a note about your week</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
+  const wk = letterWeek(); if (!wk || state.letterSeen === wk) return '';
+  return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week'}</small><b>${pomOn() ? `${esc(pomName())} noticed three things about your week` : 'Three things I noticed about your week'}</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
+}
+// Links between things in your week. Only says something when the difference is clear.
+function letterLinks(endK) {
+  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, out = [];
+  const crave = d => (d.pauses || []).length + (d.resets || []).length, fog = d => { const g = d.gp || {}; return Math.max(g.fogAM || 0, g.fogPM || 0) || null; }, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  // Short nights and the day after
+  const pairs = keys.map(k => [D(keyOf(addDays(parseKey(k), 0))).sleep, D(k)]).filter(([s]) => s);
+  const shortD = pairs.filter(([s]) => s.h < 6.5).map(x => x[1]), okD = pairs.filter(([s]) => s.h >= 6.5).map(x => x[1]);
+  if (shortD.length >= 2 && okD.length >= 2) {
+    const cs = mean(shortD.map(crave)), co = mean(okD.map(crave)), fs = mean(shortD.map(fog).filter(Boolean)), fo = mean(okD.map(fog).filter(Boolean));
+    if (cs - co >= 0.5) out.push(['😴', `After your ${shortD.length} short nights you had more cravings that day (${cs.toFixed(1)} against ${co.toFixed(1)} after better nights).`]);
+    else if (fs && fo && fs - fo >= 0.7) out.push(['😴', `Your ${shortD.length} short nights came with foggier days (fog ${fs.toFixed(1)} against ${fo.toFixed(1)}).`]);
+  }
+  // Regular meals and evening cravings
+  const reg = keys.filter(k => eatsOf(D(k)).length >= 3), irr = keys.filter(k => hasData(D(k)) && eatsOf(D(k)).length < 3);
+  if (reg.length >= 2 && irr.length >= 2) { const a = mean(reg.map(k => crave(D(k)))), b = mean(irr.map(k => crave(D(k)))); if (b - a >= 0.5) out.push(['🍽️', `On days with 3 or more meals you had fewer cravings (${a.toFixed(1)} against ${b.toFixed(1)}). Regular meals are doing their work.`]); }
+  // Cycle
+  if (cycleActive() && cycleStarts().length) { const ph = keys.map(k => { const n = cycleDayOf(k); const ci = cyInfo(k); return n ? phaseOf(n, Math.max(ci.L, n), ci.P) : null; }).filter(Boolean), main = Object.entries(ph.reduce((o, p) => (o[p] = (o[p] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1])[0];
+    if (main) { const l = phaseLines(main[0]); out.push(['🩸', `This was mostly your ${PH[main[0]].name.toLowerCase()} phase${l.length ? `, when your notes usually show: ${l[0].t.charAt(0).toLowerCase() + l[0].t.slice(1)}` : ''}.`]); } }
+  // Moving and mood
+  const mv = keys.filter(k => (D(k).moves || []).length && (D(k).checkins || []).length), nm = keys.filter(k => !(D(k).moves || []).length && (D(k).checkins || []).length);
+  const good = k => (D(k).checkins || []).some(c => c.emotions.some(w => EMO[w] === 'green' || EMO[w] === 'yellow')) ? 1 : 0;
+  if (mv.length >= 2 && nm.length >= 2) { const a = mean(mv.map(good)), b = mean(nm.map(good)); if (a - b >= 0.3) out.push(['🏃', `Days you moved had a good feeling more often (${Math.round(a * 100)}% against ${Math.round(b * 100)}%).`]); }
+  return out;
 }
 function letterNotes(endK) {
   const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
@@ -220,9 +244,9 @@ function letterNotes(endK) {
   return out;
 }
 function letterSheet() {
-  const k = sheet.k, notes = letterNotes(k), pick = notes.slice(0, 3), ins = insights(k), tip = ins.list && ins.list[0] && ins.list[0][0] !== '🌱' ? ins.list[0] : null;
+  const k = sheet.k, notes = [...letterLinks(k), ...letterNotes(k)], pick = notes.slice(0, 3), ins = insights(k), tip = ins.list && ins.list[0] && ins.list[0][0] !== '🌱' ? ins.list[0] : null;
   const end = parseKey(k), start = addDays(end, -6);
-  return [`💌 A letter from ${esc(pomName())}`, `<div class="letter"><div class="letter-pom">${pomSvg(70, 'joy')}</div>
+  return [`💌 A letter from ${esc(pomName())}`, `<div class="letter">${pomOn() ? `<div class="letter-pom">${pomSvg(70, 'joy')}</div>` : ''}
     <p class="letter-hi">Dear you,</p>
     <p>I looked back at your week (${esc(dfmt(start, { day: 'numeric', month: 'short' }))} to ${esc(dfmt(end, { day: 'numeric', month: 'short' }))}) and here's what I noticed:</p>
     ${pick.length ? `<ul class="letter-list">${pick.map(([e, t]) => `<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul>` : '<p>It was a quiet week in the app, and that is completely okay. Being here now counts.</p>'}
@@ -481,8 +505,8 @@ function renderMove() {
     <button class="btn sm" data-act="ch-pick" style="margin-top:8px">Choose small steps</button></section>`;
 
   const mk = tk.slice(0, 7), b = state.bingo[mk] || {}, sq = bingoSquares(mk), lines = bingoLines(b);
-  h += `<details class="card set-more mv-more"${ui.mvMore ? ' open' : ''}><summary>Bingo and weight</summary>`;
-  h += `<section class="card"><h2>${esc(dfmt(today(), { month: 'long' }))} bingo <small>${lines ? (lines === 8 ? 'full card 🎉' : plural(lines, 'line')) : `${Object.keys(b).length} of 9`}</small></h2>
+  h += `<details class="card set-more mv-more"${ui.mvMore ? ' open' : ''}><summary>${partOn('bingo') ? 'Bingo and weight' : 'Weight'}</summary>`;
+  if (partOn('bingo'))   h += `<section class="card"><h2>${esc(dfmt(today(), { month: 'long' }))} bingo <small>${lines ? (lines === 8 ? 'full card 🎉' : plural(lines, 'line')) : `${Object.keys(b).length} of 9`}</small></h2>
     <div class="bingo">${sq.map((t, i) => `<button class="${b[i] ? 'on' : ''}" data-act="bingo" data-i="${i}" aria-pressed="${!!b[i]}">${esc(t)}</button>`).join('')}</div>
     <p class="hint">A new card every month. Nothing to lose: whatever you tick is a win.</p></section>`;
 

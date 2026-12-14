@@ -15,8 +15,8 @@ document.addEventListener('click', e => {
     case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
     case 'jr-jump': jrScroll(t.dataset.to); break;
     case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
-    case 'day-prev': ui.date = addDays(ui.date, -1); ui.editSleep = null; render(); break;
-    case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); ui.editSleep = null; render(); break;
+    case 'day-prev': ui.date = addDays(ui.date, -1); render(); break;
+    case 'day-next': if (keyOf(ui.date) < keyOf(today())) ui.date = addDays(ui.date, 1); render(); break;
     case 'day-today': ui.date = today(); render(); break;
     case 'goto-day': ui.date = parseKey(t.dataset.k); ui.view = 'day'; render(); window.scrollTo(0, 0); break;
     case 'wk-prev': ui.weekOf = addDays(ui.weekOf, -7); render(); break;
@@ -25,9 +25,6 @@ document.addEventListener('click', e => {
     case 'intro-ok': S.introSeen = true; save(); render(); break;
     case 'import-dismiss': S.importOffer = 'dismissed'; save(); render(); break;
     case 'import-cal': { const o = readCalorieLocal(); if (o) doImportCalorie(o); else toast('No Calorie tracker data found in this browser.'); break; }
-    case 'sl-h': ui.sleepH = Math.max(0, Math.min(14, ui.sleepH + Number(t.dataset.d))); render(); break;
-    case 'sl-save': { const k = keyOf(ui.date); dayOf(k, true).sleep = { h: ui.sleepH, r: Number(t.dataset.r) }; ui.editSleep = null; ui.fold.sleep = false; save(); render(); break; }
-    case 'sl-edit': { const s = state.days[keyOf(ui.date)].sleep; ui.sleepH = s.h; ui.editSleep = keyOf(ui.date); render(); break; }
     case 'log': openMeal(t.dataset.slot); break;
     case 'extra': openMeal('extra'); break;
     case 'extra-edit': openMeal('extra', t.dataset.id); break;
@@ -104,11 +101,11 @@ document.addEventListener('click', e => {
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
-    case 'ev-wind': sheet.step = sheet.step === 'catch' && gpActive() ? 'body' : 'wind'; renderSheet(); break;
+    case 'ev-wind': sheet.step = sheet.step === 'catch' && eveBodyMissing() ? 'body' : 'wind'; renderSheet(); break;
     case 'sl-set': { sleepSet(t.dataset.k, t.dataset.f, Number(t.dataset.v)); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'sl-ok': { sleepSet(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
-    case 'gp-days': ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
+    case 'gp-days': ui.gpFrom = null; ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;
     case 'gp-open': openSheet({ kind: 'gplog' }); break;
     case 'cy-open': if (sheet) closeSheet(); ui.view = 'journey'; render(); jrScroll('cycle'); break;
@@ -146,11 +143,18 @@ document.addEventListener('click', e => {
     case 'wx-geo': linkWeatherHere(); break;
     case 'mo': { const [yy, mm] = (ui.mk || keyOf(today()).slice(0, 7)).split('-').map(Number), dt = new Date(yy, mm - 1 + Number(t.dataset.d), 1); ui.mk = keyOf(dt).slice(0, 7); render(); break; }
     case 'm-next': if (sheet.i < sheet.steps.length - 1) { if (sheet.steps[sheet.i] === 'story') { state.companion.stories.forEach(x => { x.seen = true; }); save(); } sheet.i++; renderSheet(); } else { if (sheet.steps.includes('story')) { state.companion.stories.forEach(x => { x.seen = true; }); save(); } closeSheet(); render(); } break;
-    case 'm-h': ui.sleepH = Number(t.dataset.h); renderSheet(); break;
-    case 'm-sleep': { dayOf(keyOf(today()), true).sleep = { h: ui.sleepH, r: Number(t.dataset.r) }; save(); render(); if (sheet.i < sheet.steps.length - 1) { sheet.i++; renderSheet(); } else { closeSheet(); render(); } break; }
     case 'craft-done': dayOf(keyOf(today()), true).craftDone = true; save(); render(); break;
     case 'craft-edit': { const d0 = state.days[keyOf(today())]; if (d0) { delete d0.craftDone; cleanDay(keyOf(today())); } save(); render(); break; }
-    case 'fold-open': ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'pom-toggle': S.companion = !S.companion; save(); render(); break;
+    case 'share-toggle': S.share.on = !S.share.on; save(); render(); break;
+    case 'sl-change': ui.slEdit = t.dataset.k; sheet.keepScroll = true; renderSheet(); break;
+    case 'cy-ask': ui.cyAsk = true; if (sheet) { sheet.keepScroll = true; renderSheet(); } else render(); break;
+    case 'note-show': ui.noteShow = true; sheet.keepScroll = true; renderSheet(); break;
+    case 'gpq-add': { const inp = $('#gpq-in'), v = inp ? str(inp.value, 300) : ''; if (v) { state.gpQs = state.gpQs || []; state.gpQs.push({ id: uid(), t: v, at: keyOf(today()) }); save(); toast('❓ Saved for your GP'); } sheet.keepScroll = true; renderSheet(); break; }
+    case 'gpq-del': state.gpQs = (state.gpQs || []).filter(q => q.id !== t.dataset.id); save(); sheet.keepScroll = true; renderSheet(); break;
+    case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
+    case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
+    case 'fold-open': ui.editOpen = true; ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
     case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
@@ -240,6 +244,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, S = state.settings;
   if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.gpfrom) { ui.gpFrom = isKey(t.value) ? t.value : null; sheet.keepScroll = true; renderSheet(); return; }
   if (t.dataset.sl) { if (isHM(t.value)) { sleepSet(t.dataset.k, t.dataset.sl, t.value); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } return; }
   if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }
   if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
