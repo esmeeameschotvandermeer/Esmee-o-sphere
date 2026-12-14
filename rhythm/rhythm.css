@@ -327,7 +327,7 @@ textarea.input{min-height:72px;resize:vertical}
 
 
 /* mood sky, constellation, backup card, presets */
-.scene .mood-tint{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--mt) 55%,transparent) 0%,color-mix(in srgb,var(--mt) 22%,transparent) 55%,transparent 85%);mix-blend-mode:multiply;opacity:.55;pointer-events:none;animation:tintin 1.6s ease both}
+.scene .mood-tint{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--mt) 55%,transparent) 0%,color-mix(in srgb,var(--mt) 22%,transparent) 55%,transparent 85%);opacity:.4;pointer-events:none;animation:tintin 1.6s ease both}
 .scene.night .mood-tint{mix-blend-mode:screen;opacity:.35}
 @keyframes tintin{from{opacity:0}}
 .constel .csky{width:100%;height:auto;border-radius:18px;background:radial-gradient(120% 90% at 30% 0%,#3b2a78,#141033 70%);display:block}
@@ -495,7 +495,9 @@ textarea.input{min-height:72px;resize:vertical}
 .scene.dusk{background:linear-gradient(180deg,#5b4aa0 0%,#e7739a 55%,#ffb37a 100%)}
 .scene.night{background:linear-gradient(180deg,#141033 0%,#2e2466 55%,#5a3f95 100%)}
 .scene.cloud.day,.scene.rain.day,.scene.storm.day,.scene.fog.day{background:linear-gradient(180deg,#b7c3d3 0%,#dfe3ec 70%,#f1eee9 100%)}
-.scene .sun{position:absolute;right:36px;top:46px;width:52px;height:52px;border-radius:50%;background:#fff2b0;box-shadow:0 0 40px 18px rgba(255,236,150,.7);animation:sunpulse 6s ease-in-out infinite}
+.scene .sun{position:absolute;right:36px;top:46px;width:52px;height:52px;border-radius:50%;background:#fff2b0;box-shadow:0 0 40px 18px rgba(255,236,150,.7)}
+.scene .sun::after{content:'';position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.55),transparent 65%);animation:sunglow 6s ease-in-out infinite}
+@keyframes sunglow{50%{opacity:.35;transform:scale(1.12)}}
 .scene.dusk .sun{top:120px;background:#ffd27a}
 .scene.dawn .sun{top:110px;right:60px}
 .scene.cloud .sun,.scene.rain .sun,.scene.storm .sun,.scene.fog .sun{opacity:.35}
@@ -820,7 +822,7 @@ textarea.input{min-height:72px;resize:vertical}
 @keyframes sglint{0%,100%{transform:translateY(60px);opacity:0}50%{transform:translateY(120px);opacity:.9}}
 .scene.s-winter .h1{background:linear-gradient(#f4f8ff 0 22px,#a8d8a0 22px)}.scene.s-winter.night .h1{background:linear-gradient(#d9e2f5 0 22px,#2f4a3a 22px)}
 .scene.s-autumn .h1{background:#c9b27a}.scene.s-autumn .h2{background:#b9985e}
-.sc-pom{position:absolute}.pom-outfit{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:26px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}
+.sc-pom{position:absolute}.pom-outfit{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:26px;line-height:1}
 @media (prefers-reduced-motion: reduce){.scene .season i{animation:none;display:none}}
 /* Partner high-five */
 .sc-five{position:absolute;right:-30px;top:0;font-size:24px;animation:five 1.6s ease-in-out infinite}
@@ -841,7 +843,7 @@ details.flat>summary{display:none}
 /* Always a rainbow: size, height, strength and softness come from the weather and season */
 .scene .rbow{left:calc((100% - var(--rb-w,130%)) / 2)!important;width:var(--rb-w,130%)!important;top:var(--rb-top,90px)!important;height:calc(var(--rb-w,130%) * 0)!important;aspect-ratio:2/1;height:auto!important;opacity:var(--rb-op,.32)!important;filter:blur(var(--rb-blur,0));z-index:0}
 .scene .rbow.twin{transform:scale(1.22);transform-origin:50% 100%;opacity:calc(var(--rb-op,.5) * .45)!important}
-.scene.night .rbow{filter:blur(1px) saturate(.6)}
+.scene.night .rbow{opacity:.22!important}
 .scene .sc-ring{display:none}
 
 /* GP log */
@@ -951,3 +953,9 @@ details.flat>summary{display:none}
 .cy-fold>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;font-weight:800}
 .cy-fold>summary small{font-weight:600;color:var(--muted)}.cy-fold>summary::-webkit-details-marker{display:none}
 .cy-fold .card{box-shadow:none;margin-left:-4px;margin-right:-4px}
+
+/* Smoother Today on phones: the scene repaints on its own, and its animations pause when it is out of view. */
+.scene{contain:layout paint}
+.scene.paused *,.scene.paused *::before,.scene.paused *::after{animation-play-state:paused!important}
+.jr-part>.card,.jr-part>section{content-visibility:auto;contain-intrinsic-size:auto 320px}
+@media (prefers-reduced-motion: reduce){.scene *,.scene *::before,.scene *::after{animation:none!important}}

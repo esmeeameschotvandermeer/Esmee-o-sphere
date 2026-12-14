@@ -57,7 +57,7 @@ function plusScores() {
 }
 function plusRing() {
   const cur = cb ? currentProject() : null;
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'], ...(cycleActive() ? [['cy-log', '🩸', 'Period']] : []), ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
+  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ['gp-open', '😴', 'Sleep & body'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
   return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = Math.PI * (1 + i / (items.length - 1)); return `<button class="ri ${a === 'pause' ? 'calm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(146 * Math.cos(ang))}px - 35px);top:${Math.round(152 + 146 * Math.sin(ang))}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}</div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
 }
@@ -211,14 +211,16 @@ function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ k
 const eveBodyMissing = () => { const d = state.days[keyOf(today())] || {}; return gpActive() && !(d.gp && d.gp.fogPM); };
 // One long serial (js/story.js). The next episode unlocks on a new day, once the last one was opened.
 function storyState() { return state.settings.story || { ep: 0, readOn: null }; }
-function storyEp(k) { const s = storyState(); return Math.min(STORY.length - 1, s.readOn && s.readOn < k ? s.ep + 1 : s.ep); }
-function storyRead(k) { const ep = storyEp(k); state.settings.story = { ep, readOn: k }; save(); }
+function storyEp(k) { const s = storyState(); if (!storyReady()) return s.ep; return Math.min(STORY.length - 1, s.readOn && s.readOn < k ? s.ep + 1 : s.ep); }
+function storyRead(k) { if (!storyReady()) { loadScript('js/story.js', () => storyRead(k)); return; } const ep = storyEp(k); state.settings.story = { ep, readOn: k }; save(); }
 const storyParas = t => t.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
 function storyBlock(k) {
+  if (!storyReady()) return storyWait();
   const ep = storyEp(k), [t, body] = STORY[ep];
   return `<details class="bedtime"><summary data-act="story-read">📖 ${esc(pomName())} reads: episode ${ep + 1} · ${esc(t)}</summary><div class="story-txt">${storyParas(body)}</div><div class="act-row"><button class="btn sm" data-act="story-open">All episodes</button></div></details>`;
 }
 function storySheet() {
+  if (!storyReady()) return ['📖 Bedtime story', storyWait(), ''];
   const max = Math.max(storyState().ep, 0), i = Math.min(ui.storyI != null ? ui.storyI : max, max), [t, body] = STORY[i];
   return [`📖 ${STORY_TITLE}`, `<p class="hint">Episode ${i + 1} of ${STORY.length} · a new one each evening</p><h3 class="story-h">${esc(t)}</h3><div class="story-txt">${storyParas(body)}</div>${i === STORY.length - 1 ? '<p class="hint">That was the last one. You can read it all again any time.</p>' : ''}`,
     `<button class="btn" data-act="story-go" data-v="${i - 1}" ${i ? '' : 'disabled'}>‹ Earlier</button><span class="spacer"></span><button class="btn" data-act="story-go" data-v="${i + 1}" ${i < max ? '' : 'disabled'}>Later ›</button>`];

@@ -1,17 +1,19 @@
-// Minimal service worker: it makes the app installable (Chrome requires an
-// active worker with a fetch handler) and lets the app shell load offline.
-// Network-first for same-origin GETs, so updates show up without bumping a
-// cache version; the cache is only a fallback when offline. All user data
-// lives in localStorage and never passes through here.
+// Service worker: makes the app installable and opens it instantly.
+// - Pages open from the cache right away, while a fresh copy is fetched in the background.
+//   If that copy differs, open pages are told, so they can offer a refresh. The next open
+//   always uses the fresh copy, so an update is never more than one open behind.
+// - Files with ?v= in their address never change, so they come straight from the cache.
+// - Everything else: cache first, refreshed in the background.
+// All user data stays in the browser's storage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v62';
-const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/today.js', './js/fooddata.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/visuals.js', './js/share.js', './js/events.js',
+const CACHE_NAME = 'rhythm-shell-v63';
+const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/today.js', './js/fooddata.js', './js/food-worker.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/visuals.js', './js/share.js', './js/events.js',
   './craft.html', './couple.html', './manifest.json', './icon-v2-192.png', './icon-v2-512.png', './icon-v2-maskable-512.png', './d3.min.js',
   './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -23,21 +25,46 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const fresh = (req) => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+async function store(req, res) { if (res && res.ok) { const c = await caches.open(CACHE_NAME); await c.put(req, res.clone()); } return res; }
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cached = await caches.match(req, { ignoreSearch: true });
+      const oldText = cached ? cached.clone().text() : Promise.resolve(null); // read before the page uses the body
+      const update = fresh(req).then(async (res) => {
+        if (!res || !res.ok) return res;
+        const [a, b] = [await res.clone().text(), await oldText];
+        await store(req, res.clone());
+        if (cached && a !== b) {
+          // tell open pages, including the one that is opening right now
+          const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+          const ids = new Set(all.map((c) => c.id)); if (event.resultingClientId && !ids.has(event.resultingClientId)) { const c = await self.clients.get(event.resultingClientId); if (c) all.push(c); }
+          all.forEach((c) => c.postMessage({ type: 'rhythm-update' }));
         }
         return res;
-      })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./rhythm.html') : undefined)))
-  );
+      }).catch(() => null);
+      if (cached) { event.waitUntil(update); return cached; }
+      return (await update) || (await caches.match('./rhythm.html')) || Response.error();
+    })());
+    return;
+  }
+
+  if (url.searchParams.has('v')) { // versioned: never changes
+    event.respondWith(caches.match(req).then((hit) => hit || fresh(req).then((res) => store(req, res)).catch(() => caches.match(req, { ignoreSearch: true }))));
+    return;
+  }
+
+  event.respondWith((async () => {
+    const hit = await caches.match(req);
+    const update = fresh(req).then((res) => store(req, res)).catch(() => null);
+    if (hit) { event.waitUntil(update); return hit; }
+    return (await update) || (await caches.match(req, { ignoreSearch: true })) || Response.error();
+  })());
 });

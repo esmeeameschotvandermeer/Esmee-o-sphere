@@ -121,7 +121,9 @@ const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d
 const toMin = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const fmt = n => Math.round(n).toLocaleString('en-GB');
-const dfmt = (d, o) => d.toLocaleDateString('en-GB', o);
+// Date formatters are slow to create, so each style is made once and reused.
+const DFMT = new Map();
+const dfmt = (d, o) => { const k = o ? JSON.stringify(o) : ''; let f = DFMT.get(k); if (!f) { f = new Intl.DateTimeFormat('en-GB', o); DFMT.set(k, f); } return f.format(d); };
 const isHM = v => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) && toMin(v) < 1440 && +v.slice(3) < 60;
 const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && keyOf(parseKey(k)) === k;
 const clampInt = (v, min, max) => { if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null; const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
@@ -403,19 +405,91 @@ let memoV = 0; const memoC = new Map();
 function memo(key, fn) { const k = `${key}|${memoV}|${keyOf(today())}`; if (!memoC.has(k)) { if (memoC.size > 300) memoC.clear(); memoC.set(k, fn()); } return memoC.get(k); }
 const memoReset = () => { memoV++; memoC.clear(); };
 // Scripts that are only needed later: the food database and d3 for the charts.
-const lazyJs = {};
+const lazyJs = {}, APP_V = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\w+)/)) || [])[1] || '';
 function loadScript(src, then) {
   let L = lazyJs[src];
-  if (!L) { L = lazyJs[src] = { done: false, cbs: [] }; const s = document.createElement('script'); s.src = src; s.async = true;
+  if (!L) { L = lazyJs[src] = { done: false, cbs: [] }; const s = document.createElement('script'); s.src = APP_V ? `${src}?v=${APP_V}` : src; s.async = true;
     s.onload = () => { L.done = true; L.cbs.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
     s.onerror = () => { delete lazyJs[src]; }; document.head.appendChild(s); }
   if (L.done) { if (then) then(); } else if (then) L.cbs.push(then);
 }
 const fdReady = () => typeof searchIngredients === 'function';
+// Food database search runs in a worker. Results arrive a moment later and are remembered.
+const ingK = (x, g) => Math.round((x.kcal * g) / 100);
+let fdW = null; const fdRes = new Map(), ingSeen = new Map(), fdWait = {};
+function fdSearch(q, n, then) {
+  const key = `${n}|${String(q).toLowerCase().trim()}`; if (fdRes.has(key)) return fdRes.get(key);
+  const keep = (k, res) => { res.forEach(x => ingSeen.set(x.id, x)); fdRes.set(k, res); if (fdRes.size > 150) fdRes.delete(fdRes.keys().next().value); };
+  if (fdW === null) { try { fdW = new Worker(`js/food-worker.js${APP_V ? '?v=' + APP_V : ''}`);
+      fdW.onmessage = e => { const { key: k, res } = e.data; keep(k, res); const cb = fdWait[k]; delete fdWait[k]; if (cb) cb(); };
+      fdW.onerror = () => { fdW = false; Object.keys(fdWait).forEach(k => { const cb = fdWait[k]; delete fdWait[k]; if (cb) cb(); }); };
+    } catch (_) { fdW = false; } }
+  if (fdW === false) { // no worker: search here instead
+    if (!fdReady()) { loadScript('js/fooddata.js', then); return null; }
+    const res = searchIngredients(q).slice(0, n); keep(key, res); return res; }
+  const first = !(key in fdWait); fdWait[key] = then; if (first) fdW.postMessage({ key, q, n }); return null;
+}
+const ingGet = id => ingSeen.get(id) || (fdReady() ? ingredientById(id) : null);
+const storyReady = () => typeof STORY !== 'undefined';
+const storyWait = () => { loadScript('js/story.js', () => { if (sheet) { sheet.keepScroll = true; renderSheet(); } }); return '<p class="muted">Opening the story…</p>'; };
+/* ---------- Where your days are kept ----------
+   Settings and other small things stay in localStorage (other pages read them too).
+   Your days live in the browser's database (IndexedDB), one record per month, so a save only
+   writes the months that changed and there is no size limit after years of use.
+   Moving over is careful: the days are first written to the database and read back, and only
+   then does localStorage drop its copy of them. A copy of the old data is kept under
+   "rhythm.v1.before-db" as an extra safety net. If the database isn't available, nothing moves. */
+const IDB_NAME = 'rhythm-data', IDB_STORE = 'months', PRE_DB_KEY = 'rhythm.v1.before-db';
+let idb = null, idbReady = false, booted = false; const monthsSaved = new Map();
+function idbOpen() {
+  return new Promise((res, rej) => { let r; try { r = indexedDB.open(IDB_NAME, 1); } catch (e) { return rej(e); }
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
+}
+function idbMonths() {
+  return new Promise((res, rej) => { const out = {}, c = idb.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).openCursor();
+    c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; c.onerror = () => rej(c.error); });
+}
+// Runs once at start: opens the database and returns the full saved data if the days live there.
+async function bootStore() {
+  let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+  try { idb = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]); } catch (_) { idb = null; return null; }
+  let months; try { months = await idbMonths(); } catch (_) { idb = null; return null; }
+  monthsSaved.clear(); for (const [mk, js] of Object.entries(months)) monthsSaved.set(mk, js);
+  if (obj && obj.daysIn === 'idb') { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } idbReady = true; return { ...obj, days }; }
+  return null; // still the old single-block format (or a new user): the first save moves the days over
+}
+function daysByMonth() { const by = {}; for (const [k, d] of Object.entries(state.days)) (by[k.slice(0, 7)] = by[k.slice(0, 7)] || {})[k] = d; return by; }
+function saveMeta(full) {
+  if (full) { localStorage.setItem(STORE, JSON.stringify(state)); return; }
+  const { days, ...meta } = state; localStorage.setItem(STORE, JSON.stringify({ ...meta, daysIn: 'idb' }));
+}
+function saveDays() {
+  const by = daysByMonth(), put = [], del = [];
+  for (const [mk, o] of Object.entries(by)) { const js = JSON.stringify(o); if (monthsSaved.get(mk) !== js) put.push([mk, js]); }
+  for (const mk of monthsSaved.keys()) if (!by[mk]) del.push(mk);
+  if (!put.length && !del.length) { if (!idbReady) switchToDb(); return; }
+  let tx; try { tx = idb.transaction(IDB_STORE, 'readwrite'); } catch (_) { dbFailed(); return; }
+  const st = tx.objectStore(IDB_STORE); put.forEach(([mk, js]) => st.put(js, mk)); del.forEach(mk => st.delete(mk));
+  tx.oncomplete = () => { put.forEach(([mk, js]) => monthsSaved.set(mk, js)); del.forEach(mk => monthsSaved.delete(mk)); if (!idbReady) switchToDb(); };
+  tx.onerror = tx.onabort = () => dbFailed();
+}
+// First move: check that every day is in the database before localStorage lets go of them.
+function switchToDb() {
+  idbMonths().then(m => {
+    let n = 0; for (const js of Object.values(m)) { try { n += Object.keys(JSON.parse(js)).length; } catch (_) {} }
+    if (n !== Object.keys(state.days).length) return;
+    try { const old = localStorage.getItem(STORE); if (old && !JSON.parse(old).daysIn && !localStorage.getItem(PRE_DB_KEY)) localStorage.setItem(PRE_DB_KEY, old); } catch (_) {}
+    try { idbReady = true; saveMeta(false); } catch (_) {}
+  }).catch(() => {});
+}
+// If the database ever fails, everything goes back into localStorage, so nothing is lost.
+function dbFailed() { idb = null; idbReady = false; try { saveMeta(true); } catch (_) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); } }
 function save() {
   memoReset();
-  try { localStorage.setItem(STORE, JSON.stringify(state)); return true; }
-  catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
+  try {
+    if (idb) { saveDays(); saveMeta(!idbReady); } else saveMeta(true);
+    return true;
+  } catch (e) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); return false; }
 }
 let state = null; // loaded in events.js, once every file is in
 const ui = { fold: {}, lens: 'garden', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };

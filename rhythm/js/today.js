@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- Rendering: Today ---------- */
 function render() {
+  if (!booted) return;
   applyTheme();
   document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
@@ -9,6 +10,7 @@ function render() {
     (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings()));
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
+  watchScene();
   if (ui.view === 'pom') drawPomMap();
   if (ui.view === 'settings') settingsTabs();
   if (viz.mood) drawMoodMap(viz.mood);
@@ -34,6 +36,14 @@ function patchMain(el, html) {
   }
   mainPrev = { view: ui.view, nodes: [...el.childNodes], strs };
 }
+// Pause the scene's animations when it is scrolled away or the app is in the background.
+let sceneObs = null;
+function watchScene() {
+  const sc = document.querySelector('#main .scene'); if (!sc || !('IntersectionObserver' in window)) return;
+  if (!sceneObs) sceneObs = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused', !e.isIntersecting)));
+  sceneObs.disconnect(); sceneObs.observe(sc);
+}
+document.addEventListener('visibilitychange', () => { const sc = document.querySelector('#main .scene'); if (sc) sc.classList.toggle('paused', document.hidden); });
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
 function renderDay() {

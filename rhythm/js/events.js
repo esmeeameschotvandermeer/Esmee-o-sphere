@@ -161,7 +161,7 @@ document.addEventListener('click', e => {
     case 'ing-open': { ui.ingOpen = ui.ingOpen === t.dataset.id ? null : t.dataset.id; const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); if (ui.ingOpen) { const g = $('#ing-g'); if (g) g.closest('.ing-pick').scrollIntoView({ block: 'nearest' }); } break; }
     case 'ing-por': if (ingAdd(t.dataset.id, t.dataset.g, t.dataset.l)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } break;
     case 'ing-g': { const v = ($('#ing-g') || {}).value; if (ingAdd(t.dataset.id, v)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } else toast('Type an amount, like 120'); break; }
-    case 'fdb-keep': { const x = ingredientById(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingKcal(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
+    case 'fdb-keep': { const x = ingGet(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingK(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
     case 'fd-tab': ui.fdTab = t.dataset.to; render(); window.scrollTo(0, 0); break;
     case 'fd-day': ui.date = parseKey(t.dataset.k); render(); break;
@@ -242,7 +242,7 @@ document.addEventListener('click', e => {
     case 'preset': { const P = PRESETS[t.dataset.v]; if (P) { P.set(S); save(); const inPlus = !!t.closest('#plus-root'); if (inPlus) closePlus(); render(); toast(`${P.label} mode: ${P.hint}`); } break; }
     case 'wipe':
       if (!ui.delArmed) { ui.delArmed = true; render(); setTimeout(() => { ui.delArmed = false; if (ui.view === 'settings') render(); }, 5000); break; }
-      { const prev = JSON.stringify(state); state = defaultState(); state.settings.introSeen = true; ui.delArmed = false; save(); render();
+      { const prev = JSON.stringify(state); try { localStorage.removeItem(PRE_DB_KEY); } catch (_) {} state = defaultState(); state.settings.introSeen = true; ui.delArmed = false; save(); render();
         toast('All Rhythm data deleted', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } }); }
       break;
   }
@@ -305,7 +305,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.
-window.addEventListener('storage', e => { if (e.key === STORE && !sheet) { state = load(); memoReset(); render(); } });
+window.addEventListener('storage', e => { if (e.key === STORE && !sheet) setTimeout(() => bootStore().then(o => { try { state = o ? normalize(o) : load(); } catch (_) {} memoReset(); render(); }), 300); });
 // d3 is only needed for pictures: fetch it after the first screen is up, then draw them.
 setTimeout(() => loadScript('d3.min.js', () => { if (!sheet) render(); }), 30);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
@@ -316,12 +316,20 @@ readLoveHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
 window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
-setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
+
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
-render();
-if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
-else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
+// Start: fetch your days from the browser's database, then draw the first screen.
+bootStore().then(o => {
+  if (o) { try { state = normalize(o); } catch (e) { console.error(e); } }
+  booted = true; memoReset(); render();
+  if (idb && !idbReady) save(); // moves days saved the old way into the database
+  if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
+  else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
+  setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
+});
 readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+// A newer Rhythm was fetched in the background: offer it, without interrupting anything.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'rhythm-update') toast('✨ A new version of Rhythm is ready', { label: 'Refresh', fn: () => location.reload() }); });

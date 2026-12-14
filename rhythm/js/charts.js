@@ -127,6 +127,7 @@ function yearBlocksCard(y) {
     const cs = 6, g = 0.8, X0 = 16, Y0 = 12, W = X0 + 53 * (cs + g) + 2, H = Y0 + 7 * (cs + g) + 4;
     const mcol = d3.scaleSequential([0, 90], d3.interpolateRgb('#bfe6e3', '#11616b')).clamp(true);
     let cells = '', days = 0, mins = 0, sl = [], moods = {}; const perM = Array(12).fill(0);
+    const MN = Array.from({ length: 12 }, (_, m) => dfmt(new Date(y, m, 1), { month: 'short' })); // date names once, not per square
     for (let i = 0; i < n; i++) {
       const dt = addDays(jan1, i), k = keyOf(dt); if (k > tk) break;
       const d = state.days[k] || {}, w = Math.floor((i + off) / 7), dw = (i + off) % 7; let fill = null, tip = '';
@@ -134,7 +135,7 @@ function yearBlocksCard(y) {
       else { fill = cellColor(k, L); if (fill) { days++; perM[dt.getMonth()]++; }
         if (L === 'sleep' && d.sleep && d.sleep.h) { sl.push(d.sleep.h); tip = fmtH(d.sleep.h); }
         if (L === 'mood') { const q = dayMood(d, k); if (q) { moods[q] = (moods[q] || 0) + 1; tip = QUAD[q][1].toLowerCase(); } } }
-      cells += `<rect x="${(X0 + w * (cs + g)).toFixed(1)}" y="${(Y0 + dw * (cs + g)).toFixed(1)}" width="${cs}" height="${cs}" rx="1.4" style="fill:${fill || 'var(--surface-2)'}" data-act="goto-day" data-k="${k}"><title>${esc(dfmt(dt, { day: 'numeric', month: 'short' }))}${tip ? ': ' + esc(tip) : ''}</title></rect>`;
+      cells += `<rect x="${(X0 + w * (cs + g)).toFixed(1)}" y="${(Y0 + dw * (cs + g)).toFixed(1)}" width="${cs}" height="${cs}" rx="1.4" style="fill:${fill || 'var(--surface-2)'}" data-act="goto-day" data-k="${k}"><title>${dt.getDate()} ${esc(MN[dt.getMonth()])}${tip ? ': ' + esc(tip) : ''}</title></rect>`;
     }
     const months = d3.range(12).map(m => { const w = Math.floor((kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) + off) / 7); return `<text x="${X0 + w * (cs + g)}" y="8" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`; }).join('');
     const wd = ['M', '', 'W', '', 'F', '', 'S'].map((l, i) => l ? `<text x="0" y="${Y0 + i * (cs + g) + cs - .5}" class="ch-lab ch-sm">${l}</text>` : '').join('');

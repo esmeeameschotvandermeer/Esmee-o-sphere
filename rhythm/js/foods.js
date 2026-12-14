@@ -362,11 +362,11 @@ function foodFindTab() {
 }
 function fdbList() {
   const q = (ui.fdbQ || '').trim(), S = state.settings; if (q.length < 2) return '';
-  if (!fdReady()) { loadScript('js/fooddata.js', () => { const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); }); return '<p class="muted">Opening the food database…</p>'; }
-  const res = searchIngredients(q).slice(0, 25);
+  const res = fdSearch(q, 25, () => { const el = $('#fdb-list'); if (el && (ui.fdbQ || '').trim() === q) el.innerHTML = fdbList(); });
+  if (!res) return '<p class="muted">Searching…</p>';
   if (!res.length) return '<p class="muted">Nothing found. Try another word, in English or Dutch.</p>';
   return res.map(x => { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }, have = state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase());
-    return `<div class="fd-row"><span><b>${esc(x.name)}</b><small>${x.src === 'nevo' && x.nl ? esc(x.nl) + ' · ' : ''}${esc(p.l)}${S.showCalories ? ` · ${fmt(ingKcal(x, p.g))} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fdb-keep" data-id="${esc(x.id)}" aria-label="Add ${esc(x.name)} to my foods">☆</button>`}</div>`; }).join('');
+    return `<div class="fd-row"><span><b>${esc(x.name)}</b><small>${x.src === 'nevo' && x.nl ? esc(x.nl) + ' · ' : ''}${esc(p.l)}${S.showCalories ? ` · ${fmt(ingK(x, p.g))} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fdb-keep" data-id="${esc(x.id)}" aria-label="Add ${esc(x.name)} to my foods">☆</button>`}</div>`; }).join('');
 }
 const NEVO_CREDIT = 'Gebaseerd op gegevens van NEVO-online versie 2025/9.0, RIVM, Bilthoven en andere gegevens';
 function myFoodsList() {
