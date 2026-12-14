@@ -7,7 +7,7 @@ function render() {
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
+    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   if (ui.view === 'pom') drawPomMap();
@@ -21,7 +21,7 @@ function applyTheme() { document.documentElement.dataset.look = state.settings.l
 function renderDay() {
   const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
   const d = state.days[k] || {};
-  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
+  let h = isToday ? '' : `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
     <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${state.wx && state.wx[k] ? ` · ${WX_ICON(state.wx[k].c)} ${state.wx[k].t}°` : ''}</small></div>
     <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
   if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;

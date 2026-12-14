@@ -5,7 +5,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const act = t.dataset.act, S = state.settings;
   if (act !== 'plus' && e.target.closest('#plus-root')) { closePlus(); if (act !== 'plus-close' && ui.view !== 'day' && ['fold-open'].includes(act)) { ui.view = 'day'; ui.date = today(); } }
-  if (act === 'fold-open' && ui.view !== 'day') { ui.view = 'day'; ui.date = today(); }
+  if (act === 'fold-open' && ui.view !== 'day' && ui.view !== 'dayedit') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
   // Undo for every tick: remember today before a tick-type action, and offer to put it back.
   const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine' };
@@ -165,7 +165,8 @@ document.addEventListener('click', e => {
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
-    case 'fold-open': ui.editOpen = true; ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'yarn-toggle': ui.yarnShut = !!t.closest('details').open; break;
+    case 'fold-open': if (keyOf(ui.date) === keyOf(today())) { ui.view = 'dayedit'; window.scrollTo(0, 0); } ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
     case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;

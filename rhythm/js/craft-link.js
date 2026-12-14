@@ -346,12 +346,15 @@ function fold(id, title, status, body, defOpen) {
   const open = ui.fold[id] ?? !!defOpen;
   return `<details class="card fold" data-fold="${id}" ${open ? 'open' : ''}><summary><span class="ft">${title}</span><small>${status}</small></summary><div class="fold-body">${body}</div></details>`;
 }
+// Today: the scene, the trio and one calm list. Everything else is one tap away.
 function todayBody(k, d) {
+  const gentle = modeOf() === 'gentle';
+  return loveCard() + sceneCard(k, d) + (gentle ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + wrappedCard() + finishedCard();
+}
+// The full editor for a day: every fold, on its own page.
+function dayEditBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
-  const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today());
-  const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = loveCard() + letterCard() + routinesCard(k, d) + sceneCard(k, d) + yarnCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + wrappedCard() + finishedCard();
-  // Everything to edit sits in one fold-out, so Today stays calm.
+  const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today()), gentle = modeOf() === 'gentle';
   let ed = fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, isT) + gpLine(k, d), false);
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
   ed += fold('meals', '🍽️ Meals', mealStatus, (gentle ? '' : nudgeCard(d)) + rhythmCard(d, true) + `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`);
@@ -359,28 +362,36 @@ function todayBody(k, d) {
   ed += fold('move', '🏃 Movement', `${mv.length ? mv.map(m => m.label).join(', ') : 'nothing yet'}${S.challenges.length ? ` · ${chs} of ${S.challenges.length} steps` : ''}`, moveTodayCard(k, d, true));
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0;
     ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
-  if (full) { const ps = (d.pauses || []).length + (d.resets || []).length;
-    ed += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard()); }
-  h += `<details class="edit-today" ${ui.editOpen ? 'open' : ''}><summary data-act="edit-toggle">✏️ Edit ${isT ? 'today' : 'this day'} <small>meals, feelings, movement${partOn('craft') ? ', crafting' : ''}</small></summary>${ed}</details>`;
-  return h;
+  const ps = (d.pauses || []).length + (d.resets || []).length;
+  ed += fold('more', '✨ Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard());
+  return `<div class="periodbar"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>✏️ ${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>everything to change or add</small></div><span class="navbtn" style="visibility:hidden"></span></div>${ed}`;
 }
 // One calm list of the day. Each row opens the place to change it.
 function partOn(p) { const P = state.settings.parts || {}; if (p === 'craft') return P.craft !== false && !!cb; return P[p] !== false; }
 function daySoFar(k, d) {
-  const isT = k === keyOf(today()), meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
+  const S = state.settings, isT = k === keyOf(today()), meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const items = eatsOf(d).flatMap(e => e.items || []).slice(0, 3).map(itemLabel).join(', ');
   const cis = d.checkins || [], mv = d.moves || [], g = d.gp || {};
-  const body = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}/5` : ''].filter(Boolean).join(', ');
+  const body = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}` : ''].filter(Boolean).join(', ');
   const row = (ico, l, st, attrs, on) => `<button class="dsf-r ${on ? 'on' : ''}" ${attrs}><span class="dsf-i">${ico}</span><span class="dsf-t"><b>${l}</b><small>${st}</small></span><span class="dsf-a">›</span></button>`;
   let h = '';
+  // Messages waiting for you
+  const wk = typeof letterWeek === 'function' ? letterWeek() : null;
+  if (wk && state.letterSeen !== wk) h += row('✉️', pomOn() ? `A letter from ${esc(pomName())}` : 'Your week', 'three things noticed about your week', `data-act="letter" data-k="${wk}"`, true);
+  if (isT) { const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length, eve = new Date().getHours() >= 12 || new Date().getHours() < 4;
+    h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span><button class="rt-pill ${!eve ? 'hot' : ''}" data-act="morning">Morning ${m}/${S.routine.morn.length}</button><button class="rt-pill ${eve ? 'hot' : ''}" data-act="evening">Evening ${w}/${S.routine.wind.length}</button></div>`; }
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
   h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="fold-open" data-fold="move"', mv.length);
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }
+  { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
   if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
-  return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}${isT ? `<div class="dsf-enough">${enoughCard(d)}</div>` : ''}</section>`;
+  const yarn = yarnCard(k, d);
+  if (yarn) h += `<details class="dsf-yarn" ${ui.yarnShut ? '' : 'open'}><summary data-act="yarn-toggle" class="dsf-r"><span class="dsf-i">🧶</span><span class="dsf-t"><b>${pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn'}</b><small>tap to ${ui.yarnShut ? 'open' : 'fold away'}</small></span><span class="dsf-a">›</span></summary>${yarn.replace(/^<section class="card">/, '<div class="dsf-yb">').replace(/<h2>.*?<\/h2>/, '').replace(/<\/section>$/, '</div>')}</details>`;
+  if (isT) h += d.enough ? `<button class="dsf-hard on" data-act="enough">💛 Getting through today counts. <u>Undo</u></button>` : `<button class="dsf-hard" data-act="enough">😮‍💨 Hard day? Tap to count today as a full day${pomOn() ? ` for ${esc(pomName())}` : ''}.</button>`;
+  return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}</section>`;
 }
 
 const hmMinus = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
