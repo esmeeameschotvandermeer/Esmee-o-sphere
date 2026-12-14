@@ -295,25 +295,68 @@ function foodSearch(q, limit) {
   return hits.sort((a, b) => a[0] - b[0]).slice(0, limit || 12).map(x => FOOD_DB[x[1]]);
 }
 
-// ---- Food module: the day's meals, your foods and the database ----
+// ---- Food module: tabs for the day (a timeline), your own foods, and finding foods ----
+const FD_TABS = [['day', '🍽️ Day'], ['mine', '⭐ My foods'], ['find', '🔍 Find']];
 function renderFood() {
-  const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today());
+  if (!FD_TABS.some(x => x[0] === ui.fdTab)) ui.fdTab = 'day';
+  const tabs = `<div class="jr-tabs fd-tabs" role="tablist">${FD_TABS.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.fdTab ? 'on' : ''}" aria-selected="${id === ui.fdTab}" data-act="fd-tab" data-to="${id}">${l}</button>`).join('')}</div>`;
+  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : foodDayTab());
+}
+// The day as a line from morning to night: what you ate, what's still to come, and a "now" marker.
+function foodDayTab() {
+  const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today()), now = nowMin();
   const meals = activeMeals(d).filter(m => m.on), all = eatsOf(d), kc = kcalOf(d), nItems = all.reduce((a, e) => a + e.items.reduce((x, i) => x + (i.n || 1), 0), 0);
   const itemsLine = e => e.items.length ? e.items.map(i => `${esc(itemLabel(i))}${S.showCalories && i.kcal ? ` <small class="muted">${fmt(itemKcal(i))}</small>` : ''}`).join(', ') : '<span class="muted">ticked off, no foods added</span>';
-  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button><div class="period-label"><strong>🍽️ Food</strong><small>${esc(isT ? 'today' : dfmt(ui.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div><button class="navbtn" data-act="day-next" aria-label="Next day" ${isT ? 'disabled' : ''}>›</button></div>`;
-  h += `<section class="card fd-day"><div class="fd-tot"><span><b>${all.length}</b> ${all.length === 1 ? 'moment' : 'moments'} · <b>${nItems}</b> foods${S.showCalories && kc ? ` · <b>≈ ${fmt(kc)}</b> kcal` : ''}</span><button class="linkbtn" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></div>`;
-  for (const m of meals) { const e = d.meals && d.meals[m.id];
-    h += `<div class="fd-meal ${e ? 'on' : ''}"><div class="fd-mh"><span>${m.ico} <b>${esc(m.name)}</b> <small class="muted">${e && e.at ? e.at : 'around ' + (isT ? usualTime(m.id) : m.time)}</small></span><button class="btn sm ${e ? '' : 'primary'}" data-act="log" data-slot="${m.id}">${e ? 'Edit' : '＋ Add'}</button></div>${e ? `<p class="fd-items">${itemsLine(e)}</p>` : ''}</div>`; }
-  for (const e of d.extra || []) h += `<div class="fd-meal on"><div class="fd-mh"><span>🍪 <b>In between</b> <small class="muted">${e.at || ''}</small></span><button class="btn sm" data-act="extra-edit" data-id="${esc(e.id)}">Edit</button></div><p class="fd-items">${itemsLine(e)}</p></div>`;
-  h += `<div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div></section>`;
+  // Build the line: eaten meals and in-between moments at the time they happened, open meals at their usual time.
+  const nodes = [];
+  for (const m of meals) { const e = d.meals && d.meals[m.id], t = e && e.at ? e.at : (isT ? usualTime(m.id) : m.time);
+    nodes.push({ t, min: toMin(t) ?? 0, e, m }); }
+  for (const e of d.extra || []) nodes.push({ t: e.at || '', min: toMin(e.at) ?? 0, e, extra: true });
+  nodes.sort((a, b) => a.min - b.min);
+  const last = lastAteMin(d), next = isT ? nodes.find(n => !n.e && n.min >= now - 60 && (last == null || n.min > last)) : null;
+  // Longest stretch without eating (for today, up to now).
+  const times = all.map(e => toMin(e.at)).filter(x => x != null).sort((a, b) => a - b);
+  if (isT && times.length && now > times[times.length - 1]) times.push(now);
+  let gap = 0; for (let i = 1; i < times.length; i++) gap = Math.max(gap, times[i] - times[i - 1]);
+  const gapTxt = gap >= 60 ? `longest gap ${Math.floor(gap / 60)}h${gap % 60 ? ` ${gap % 60}m` : ''}` : '';
+  const sub = [isT ? '' : esc(dfmt(ui.date, { day: 'numeric', month: 'long' })), gapTxt, plural(nItems, 'food'), S.showCalories && kc ? `≈ ${fmt(kc)} kcal` : ''].filter(Boolean).join(' · ');
+  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button><div class="period-label"><strong>${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${sub}</small></div><button class="navbtn" data-act="day-next" aria-label="Next day" ${isT ? 'disabled' : ''}>›</button></div>`;
+  let nowDone = !isT, tl = '';
+  const nowLine = () => `<div class="fd-now" aria-hidden="true">now ${nowHM()}</div>`;
+  for (const n of nodes) {
+    if (!nowDone && n.min > now) { tl += nowLine(); nowDone = true; }
+    const cls = n.e ? 'done' : n === next ? 'next' : 'open';
+    const name = n.extra ? '🍪 In between' : `${n.m.ico} ${esc(n.m.name)}`;
+    const when = n.e ? (n.t ? ` · ${n.t}` : '') : '';
+    let small;
+    if (n.e) small = itemsLine(n.e);
+    else { const due = n.min - now; small = `around ${n.t}${n === next && due > 0 && due < 180 ? ` · in ${due >= 60 ? `${Math.floor(due / 60)}h ` : ''}${due % 60 ? `${due % 60} min` : ''}` : ''}${!isT || (isT && due < -120) ? ' · not logged' : ''}`; }
+    const btn = n.e ? (n.extra ? `<button class="btn sm" data-act="extra-edit" data-id="${esc(n.e.id)}">Edit</button>` : `<button class="btn sm" data-act="log" data-slot="${n.m.id}">Edit</button>`)
+      : `<button class="btn sm ${n === next ? 'primary' : ''}" data-act="log" data-slot="${n.m.id}" aria-label="Add ${esc(n.m.name)}">＋${n === next ? ' Add' : ''}</button>`;
+    tl += `<div class="fd-n ${cls}"><div class="fd-nt"><b>${name}${when}</b><small>${small}</small></div>${btn}</div>`;
+  }
+  if (!nowDone) tl += nowLine();
+  h += `<section class="card"><div class="fd-tl">${tl || '<p class="muted">No meals in your rhythm. Turn some on in Settings.</p>'}</div>
+    <div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ In between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>
+    <button class="linkbtn fd-kc" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></section>`;
+  // This week: meals eaten per day, tap a day to open it.
+  const mon = mondayOf(ui.date), tk = keyOf(today());
+  const wk = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), kk = keyOf(dt), dd = state.days[kk] || {}, ms = activeMeals(dd).filter(m => m.on); return { dt, kk, n: eatsOf(dd).length, of: Math.max(ms.length, 1) }; });
+  const mx = Math.max(...wk.map(w => Math.max(w.n, w.of)));
+  h += `<section class="card"><h2>${keyOf(mon) === keyOf(mondayOf(today())) ? 'This week' : 'That week'} <small>moments eaten</small></h2><div class="fd-wk">${wk.map(w => { const fut = w.kk > tk;
+    return `<button class="fd-wb ${w.kk === k ? 'on' : ''}" ${fut ? 'disabled' : `data-act="fd-day" data-k="${w.kk}"`} aria-label="${esc(dfmt(w.dt, { weekday: 'long' }))}: ${w.n} eaten"><span class="fd-bar"><i style="height:${fut ? 0 : Math.max(6, Math.round(w.n / mx * 100))}%"></i></span><small>${esc(dfmt(w.dt, { weekday: 'narrow' }))}</small><em>${fut ? '' : w.n}</em></button>`; }).join('')}</div></section>`;
   // Most eaten this month
   const cnt = {}; const t0 = today(); for (let i = 0; i < 30; i++) for (const e of eatsOf(state.days[keyOf(addDays(t0, -i))] || {})) for (const it of e.items) cnt[it.name] = (cnt[it.name] || 0) + (it.n || 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  if (top.length) h += `<section class="card"><h2>📊 Most eaten, last 30 days</h2><div class="fd-top">${top.map(([n, c]) => `<span><b>${esc(n)}</b><small>${c}×</small></span>`).join('')}</div></section>`;
-  // My foods
-  h += `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
-  // Database
-  h += `<section class="card"><h2>📚 Food database <small>2,311 foods</small></h2><p class="hint" style="margin:0 0 8px">The same database as the Calorie tracker, in English and Dutch. Search it from any meal, or here, and tap ☆ to keep a food in your own list.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div><p class="hint">${esc(NEVO_CREDIT)}. Plus USDA FoodData Central (public domain). Calories are a guide rather than exact numbers.</p></section>`;
+  if (top.length) h += `<section class="card"><h2>Your usual <small>last 30 days</small></h2><div class="fd-top">${top.map(([n, c]) => `<span><b>${esc(n)}</b><small>${c}×</small></span>`).join('')}</div></section>`;
+  return h;
+}
+function foodMineTab() {
+  return `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><p class="hint" style="margin:0 0 6px">Foods you log are kept here. Starred ones come first when you add a meal.</p><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
+}
+function foodFindTab() {
+  const S = state.settings;
+  let h = `<section class="card"><h2>📚 Food database <small>2,311 foods</small></h2><p class="hint" style="margin:0 0 8px">In English and Dutch. Tap ☆ to keep a food in My foods. You can search it from any meal too.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div><p class="hint">${esc(NEVO_CREDIT)}. Plus USDA FoodData Central (public domain). Calories are a guide rather than exact numbers.</p></section>`;
   h += `<section class="card"><h2>🍝 Plates & takeaway <small>${FOOD_DB.length}</small></h2><p class="hint" style="margin:0 0 8px">Whole meals with a usual portion. These come up first when you search from a meal.</p><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => { const have = state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase()); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${S.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }).join('')}</div>` : ''}<p class="hint">Calories are rounded averages for a usual portion, a guide rather than exact numbers.</p></section>`;
   return h;
 }

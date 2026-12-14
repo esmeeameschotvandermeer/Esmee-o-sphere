@@ -162,6 +162,8 @@ document.addEventListener('click', e => {
     case 'ing-g': { const v = ($('#ing-g') || {}).value; if (ingAdd(t.dataset.id, v)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } else toast('Type an amount, like 120'); break; }
     case 'fdb-keep': { const x = ingredientById(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingKcal(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
     case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'fd-tab': ui.fdTab = t.dataset.to; render(); window.scrollTo(0, 0); break;
+    case 'fd-day': ui.date = parseKey(t.dataset.k); render(); break;
     case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
     case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
     case 'fd-fav': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) { if (x.fav) delete x.fav; else x.fav = true; save(); render(); } break; }

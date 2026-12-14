@@ -935,3 +935,14 @@ details.flat>summary{display:none}
 .ch-ring{fill:none;stroke:currentColor;opacity:.1}.ch-night{fill:var(--calm,#5b8fd6);opacity:.08}.ch-now{stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .ch-legend{margin-top:8px}.ch-legend small{opacity:.65}
 .chart [data-act]{cursor:pointer}
+
+.fd-tl{position:relative;padding-left:22px}.fd-tl:before{content:"";position:absolute;left:7px;top:14px;bottom:14px;width:3px;border-radius:3px;background:linear-gradient(#e46b5d,#e3ad2f,#4fa877,#5b8fd6,#8a6fc2)}
+.fd-n{position:relative;display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,currentColor 8%,transparent)}.fd-n:last-of-type{border-bottom:0}
+.fd-n:before{content:"";position:absolute;left:-21px;top:50%;margin-top:-7px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:3px solid var(--accent)}
+.fd-n.open:before{border-color:color-mix(in srgb,currentColor 22%,transparent)}.fd-n.next:before{border-color:var(--calm);box-shadow:0 0 0 4px var(--calm-soft)}
+.fd-nt{flex:1;min-width:0}.fd-nt b{display:block;font-weight:600}.fd-nt small{display:block;color:var(--muted);font-size:.82rem}.fd-n.open .fd-nt b{color:var(--muted);font-weight:500}
+.fd-now{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:.75rem;font-weight:700;color:var(--calm)}.fd-now:after{content:"";flex:1;height:2px;border-radius:2px;background:var(--calm)}
+.fd-now:before{content:"";position:absolute;left:4px;width:9px;height:9px;border-radius:50%;background:var(--calm)}.fd-kc{display:block;margin:8px auto 0;font-size:.82rem}
+.fd-wk{display:flex;gap:6px}.fd-wb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:4px 0;border-radius:10px;color:inherit;font:inherit;cursor:pointer}.fd-wb:disabled{cursor:default;opacity:.5}
+.fd-wb.on{background:var(--calm-soft)}.fd-bar{width:70%;height:56px;display:flex;align-items:flex-end;border-radius:6px;background:var(--surface-2);overflow:hidden}.fd-bar i{display:block;width:100%;background:var(--accent);border-radius:6px}
+.fd-wb.on .fd-bar i{background:var(--calm)}.fd-wb small{color:var(--muted);font-size:.72rem}.fd-wb em{font-style:normal;font-size:.75rem;font-weight:700;min-height:1em}
