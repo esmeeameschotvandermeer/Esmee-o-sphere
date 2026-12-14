@@ -901,3 +901,11 @@ details.flat>summary{display:none}
 .sl-done{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent);margin-bottom:8px}
 .gp-from{display:flex;align-items:center;gap:8px;font-size:.88rem;margin:0 0 10px}.gp-from .input{max-width:170px}
 .gp-qs{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,currentColor 5%,transparent)}.gp-qs ul{margin:6px 0;padding-left:18px}.gp-qs li{display:flex;justify-content:space-between;gap:8px;align-items:center}.gp-qs li .linkbtn{text-decoration:none;font-size:1.1rem}
+
+.trio-top{margin:10px 0}
+.food-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}.fr{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 10%,transparent);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer}
+.fr span{flex:1;min-width:0}.fr b{display:block;font-weight:600}.fr small{display:block;opacity:.65;font-size:.78rem}.fr em{font-style:normal;font-size:.8rem;opacity:.75;white-space:nowrap}.fr i{font-style:normal;font-weight:700;color:var(--accent,#7048e8)}
+.fd-tot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.fd-meal{padding:10px 0;border-bottom:1px solid color-mix(in srgb,currentColor 8%,transparent)}.fd-mh{display:flex;justify-content:space-between;align-items:center;gap:8px}.fd-items{margin:4px 0 0 28px;font-size:.9rem}
+.fd-top{display:flex;flex-wrap:wrap;gap:6px}.fd-top span{padding:6px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 6%,transparent);font-size:.85rem}.fd-top small{margin-left:4px;opacity:.6}
+.fd-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 7%,transparent)}.fd-row>span{flex:1;min-width:0}.fd-row b{display:block;font-weight:600}.fd-row small{display:block;opacity:.65;font-size:.78rem}.fd-row .kcal-in{width:80px}
+.fd-row .fav{background:none;border:0;font-size:1.1rem;cursor:pointer;padding:0 2px}#fd-q{margin:6px 0}.fd-db{margin-top:8px;max-height:420px;overflow:auto}

@@ -350,7 +350,7 @@ function todayBody(k, d) {
   const S = state.settings, meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const cis = d.checkins || [], mv = d.moves || [], chs = (d.ch || []).length, isT = k === keyOf(today());
   const mode = modeOf(), gentle = mode === 'gentle', full = mode === 'all';
-  let h = loveCard() + letterCard() + routinesCard(k, d) + sceneCard(k, d) + yarnCard(k, d) + daySoFar(k, d) + wrappedCard() + finishedCard();
+  let h = loveCard() + letterCard() + routinesCard(k, d) + sceneCard(k, d) + yarnCard(k, d) + (isT && !gentle ? `<div class="trio-top">${trioRow(k)}</div>` : '') + daySoFar(k, d) + wrappedCard() + finishedCard();
   // Everything to edit sits in one fold-out, so Today stays calm.
   let ed = fold('sleep', '😴 Sleep & body', sleepSummary(d.sleep), sleepCard(k, d, isT) + gpLine(k, d), false);
   const mealStatus = `${eaten} of ${meals.length}${(d.extra || []).length ? ` · ${(d.extra || []).length} in between` : ''}`;
@@ -361,7 +361,7 @@ function todayBody(k, d) {
     ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
   if (full) { const ps = (d.pauses || []).length + (d.resets || []).length;
     ed += fold('more', '✨ More for today', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard()); }
-  h += `<details class="edit-today" ${ui.editOpen ? 'open' : ''}><summary data-act="edit-toggle">✏️ Edit ${isT ? 'today' : 'this day'} <small>meals, feelings, movement${partOn('craft') ? ', crafting' : ''}</small></summary>${isT && !gentle ? trioRow(k) : ''}${ed}</details>`;
+  h += `<details class="edit-today" ${ui.editOpen ? 'open' : ''}><summary data-act="edit-toggle">✏️ Edit ${isT ? 'today' : 'this day'} <small>meals, feelings, movement${partOn('craft') ? ', crafting' : ''}</small></summary>${ed}</details>`;
   return h;
 }
 // One calm list of the day. Each row opens the place to change it.
@@ -375,7 +375,7 @@ function daySoFar(k, d) {
   let h = '';
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   if (isT && cycleActive()) { const ci = cyInfo(k); h += row('🩸', 'Cycle', ci.n ? `Day ${ci.n} · ${PH[ci.phase].name}${ci.late ? ` · ${ci.late} days later than usual` : ''}${d.period >= 1 ? ' · bleeding' : ''}` : 'tap on bleeding days', 'data-act="cy-open"', !!ci.n); }
-  h += row('🍽️', 'Meals', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
+  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
   h += row('🏃', 'Movement', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet', 'data-act="fold-open" data-fold="move"', mv.length);
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0; h += row('🎨', 'Crafting', n ? 'crafted ✓' : 'not yet', 'data-act="fold-open" data-fold="craft"', n); }

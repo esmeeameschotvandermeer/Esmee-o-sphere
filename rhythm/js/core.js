@@ -146,7 +146,7 @@ const normMoods = a => [...new Set((Array.isArray(a) ? a : []).filter(x => typeo
 const normTags = a => [...new Set((Array.isArray(a) ? a : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 12);
 const normIds = (a, ids) => (ids ? [...new Set((Array.isArray(a) ? a : []).filter(x => ids.includes(x)))] : []);
 function normItems(a) {
-  return (Array.isArray(a) ? a : []).slice(0, 40).map(x => { const o = { name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null }, n = x ? clampInt(x.n, 2, 50) : null; if (n) o.n = n; return o; }).filter(x => x.name);
+  return (Array.isArray(a) ? a : []).slice(0, 40).map(x => { const o = { name: str(x && x.name, 120), kcal: x ? clampInt(x.kcal, 0, 20000) : null }, n = x ? clampInt(x.n, 2, 50) : null, p = x ? str(x.p, 40) : ''; if (n) o.n = n; if (p) o.p = p; return o; }).filter(x => x.name);
 }
 function normEat(e) {
   if (!e || typeof e !== 'object') return null;
@@ -320,7 +320,7 @@ function normalize(raw) {
   for (const d of (Array.isArray(raw.dishes) ? raw.dishes : []).slice(0, 3000)) {
     const name = str(d && d.name, 120);
     if (!name) continue;
-    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}) });
+    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}), ...(str(d.p, 40) ? { p: str(d.p, 40) } : {}) });
   }
   const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
   for (const k of Object.keys(days)) {

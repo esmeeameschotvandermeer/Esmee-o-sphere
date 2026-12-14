@@ -7,7 +7,7 @@ function render() {
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   $('#main').innerHTML = (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
+    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings());
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   if (ui.view === 'pom') drawPomMap();

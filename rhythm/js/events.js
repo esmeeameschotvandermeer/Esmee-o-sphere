@@ -152,6 +152,17 @@ document.addEventListener('click', e => {
     case 'note-show': ui.noteShow = true; sheet.keepScroll = true; renderSheet(); break;
     case 'gpq-add': { const inp = $('#gpq-in'), v = inp ? str(inp.value, 300) : ''; if (v) { state.gpQs = state.gpQs || []; state.gpQs.push({ id: uid(), t: v, at: keyOf(today()) }); save(); toast('❓ Saved for your GP'); } sheet.keepScroll = true; renderSheet(); break; }
     case 'gpq-del': state.gpQs = (state.gpQs || []).filter(q => q.id !== t.dataset.id); save(); sheet.keepScroll = true; renderSheet(); break;
+    case 'food-pick': { const i = Number(t.dataset.i), src = t.dataset.src;
+      if (src === 'dish') { const x = state.dishes[i]; if (x) addItem(x.name, x.kcal, 1, x.p); }
+      else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
+      else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
+      sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
+    case 'food-online': foodOnline(sheet.input.trim()); { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'fd-cat': ui.fdCat = ui.fdCat === t.dataset.v ? null : t.dataset.v; render(); break;
+    case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
+    case 'fd-fav': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) { if (x.fav) delete x.fav; else x.fav = true; save(); render(); } break; }
+    case 'fd-del': { const i = state.dishes.findIndex(y => y.id === t.dataset.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
+    case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
     case 'fold-open': ui.editOpen = true; ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
@@ -231,7 +242,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
-  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; return; }
+  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
   if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
   if (t.dataset.week) {
@@ -244,6 +256,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, S = state.settings;
   if (t.dataset.file) return readFile(t, t.dataset.file);
+  if (t.dataset.fdkcal) { const x = state.dishes.find(y => y.id === t.dataset.fdkcal); if (x) { x.kcal = clampInt(t.value, 0, 20000); save(); } return; }
   if (t.dataset.gpfrom) { ui.gpFrom = isKey(t.value) ? t.value : null; sheet.keepScroll = true; renderSheet(); return; }
   if (t.dataset.sl) { if (isHM(t.value)) { sleepSet(t.dataset.k, t.dataset.sl, t.value); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } return; }
   if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }

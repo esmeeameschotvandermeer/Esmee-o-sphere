@@ -109,11 +109,11 @@ function mealSheet() {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
     b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
-      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
-      <div class="inline"><input class="input" id="m-item" list="dish-list" placeholder="e.g. 2 eggs, toast" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
+      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${it.p ? ` <small class="muted">${esc(it.p)}</small>` : ''}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
+      <div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="Search: egg, stamppot, yoghurt…" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
       ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
       <button type="button" class="btn" data-act="item-add">Add</button></div>
-      <datalist id="dish-list">${state.dishes.slice(0, 400).map(x => `<option value="${esc(x.name)}"></option>`).join('')}</datalist>
+      <div id="food-res" class="food-res">${foodResults(sheet.input)}</div>
       ${mealIdeas(sheet.slot, f)}
       ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => { const on = f.items.find(i => i.name.toLowerCase() === x.name.toLowerCase()); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}${on ? ` (${on.n || 1})` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
@@ -129,7 +129,32 @@ function mealSheet() {
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];
 }
-function addItem(name, kcal, n) {
+// Live search: your own foods first, then the food database, then (when online) Open Food Facts.
+function foodResults(q) {
+  q = String(q || '').trim(); if (q.length < 2) return '';
+  const lq = q.toLowerCase(), showK = state.settings.showCalories;
+  const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
+  const db = foodSearch(q, 10).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
+  const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
+  let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
+  h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
+  const off = ui.offQ === lq ? ui.offRes : null;
+  if (off === 'loading') h += '<p class="hint">Searching online…</p>';
+  else if (off === 'error') h += '<p class="hint">Online search didn\'t work. Are you offline?</p>';
+  else if (Array.isArray(off)) h += off.length ? off.map((o, i) => r('off', i, o.name, `${o.brand ? o.brand + ' · ' : ''}${o.p}`, o.kcal)).join('') : '<p class="hint">Nothing found online.</p>';
+  else h += `<button type="button" class="linkbtn" data-act="food-online">🔎 Search shop products online for “${esc(q)}”</button>`;
+  h += `<button type="button" class="linkbtn" data-act="item-add">＋ Add “${esc(q)}” as you typed it</button>`;
+  return h;
+}
+function foodOnline(q) {
+  const lq = q.toLowerCase(); ui.offQ = lq; ui.offRes = 'loading';
+  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=15&fields=product_name,product_name_nl,brands,nutriments,serving_size,quantity`;
+  fetch(url).then(r => r.json()).then(j => {
+    ui.offRes = (j.products || []).map(p => { const n = p.nutriments || {}, ks = n['energy-kcal_serving'], k100 = n['energy-kcal_100g']; const name = str(p.product_name_nl || p.product_name, 100); if (!name) return null;
+      return { name, brand: str((p.brands || '').split(',')[0], 40), kcal: ks ? Math.round(ks) : k100 ? Math.round(k100) : null, p: ks ? str(p.serving_size || '1 serving', 40) : '100 g' }; }).filter(Boolean).slice(0, 10);
+  }).catch(() => { ui.offRes = 'error'; }).finally(() => { if (ui.offQ === lq) { const el = $('#food-res'); if (el && sheet && sheet.kind === 'meal') el.innerHTML = foodResults(sheet.input); } });
+}
+function addItem(name, kcal, n, p) {
   name = str(name, 120); if (!name) return;
   // "2 eggs", "2x egg", "3 × crackers": a number in front is the amount. Several foods at once: "2 eggs, toast".
   if (name.includes(',') && n == null) { name.split(',').forEach(p => addItem(p, kcal)); return; }
@@ -140,8 +165,10 @@ function addItem(name, kcal, n) {
   if (dish) name = dish.name;
   const same = sheet.f.items.find(i => nm(i.name) === nm(name));
   if (same) { same.n = Math.min(50, (same.n || 1) + n); sheet.input = ''; sheet.kcal = ''; return; }
-  const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : null };
+  const db = !dish && FOOD_DB.find(f => f[0].toLowerCase() === name.toLowerCase());
+  const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : db ? db[4] : null };
   if (n > 1) it.n = n;
+  const pp = p || (dish && dish.p) || (db && db[3]); if (pp) it.p = pp;
   sheet.f.items.push(it);
   sheet.input = ''; sheet.kcal = '';
 }
