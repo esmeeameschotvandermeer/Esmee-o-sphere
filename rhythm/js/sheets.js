@@ -109,7 +109,7 @@ function mealSheet() {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
     b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
-      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${it.p ? ` <small class="muted">${esc(it.p)}</small>` : ''}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
+      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${sheet.editG === i ? `<span class="item-g"><input class="input" id="item-g-in" inputmode="decimal" value="${esc(itemGrams(it) || '')}" placeholder="amount" aria-label="Amount for ${esc(it.name)}"><select id="item-g-u" class="input" aria-label="Unit"><option ${itemUnit(it) === 'g' ? 'selected' : ''}>g</option><option ${itemUnit(it) === 'ml' ? 'selected' : ''}>ml</option></select><button type="button" class="btn sm primary" data-act="item-g-save" data-i="${i}">OK</button></span>` : ` <button type="button" class="item-p" data-act="item-g" data-i="${i}" aria-label="Change amount of ${esc(it.name)}">${it.p ? esc(it.p) : 'amount'} ✎</button>`}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
       <div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="Search: egg, stamppot, yoghurt…" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
       ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
       <button type="button" class="btn" data-act="item-add">Add</button></div>
@@ -150,7 +150,7 @@ function foodResults(q) {
   h += `<button type="button" class="linkbtn" data-act="item-add">＋ Add “${esc(q)}” as you typed it</button>`;
   return h;
 }
-// One food from the big NEVO + USDA database. Tap it to choose a portion or type grams.
+// One food from the big NEVO + USDA database. Tap it to add the usual portion; change the amount on the item.
 function ingRow(x, showK) {
   const p0 = x.portions[0], u = x.ml ? 'ml' : 'g', open = ui.ingOpen === x.id;
   const sub = `${x.nl && x.src === 'nevo' ? x.nl + ' · ' : ''}${p0 ? p0.l : '100 ' + u}`;
@@ -173,6 +173,15 @@ function foodOnline(q) {
     ui.offRes = (j.products || []).map(p => { const n = p.nutriments || {}, ks = n['energy-kcal_serving'], k100 = n['energy-kcal_100g']; const name = str(p.product_name_nl || p.product_name, 100); if (!name) return null;
       return { name, brand: str((p.brands || '').split(',')[0], 40), kcal: ks ? Math.round(ks) : k100 ? Math.round(k100) : null, p: ks ? str(p.serving_size || '1 serving', 40) : '100 g' }; }).filter(Boolean).slice(0, 10);
   }).catch(() => { ui.offRes = 'error'; }).finally(() => { if (ui.offQ === lq) { const el = $('#food-res'); if (el && sheet && sheet.kind === 'meal') el.innerHTML = foodResults(sheet.input); } });
+}
+// Amounts: read the grams from a portion label like "1 bowl (≈75 g)" or "65 g", and change them to any number.
+function itemGrams(it) { const m = String(it.p || '').match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b(?!.*\d\s*(?:g|ml)\b)/i); return m ? Number(m[1].replace(',', '.')) : null; }
+function itemUnit(it) { const m = String(it.p || '').match(/\d\s*(ml)\b/i); return m ? 'ml' : 'g'; }
+function setItemGrams(it, g, u) {
+  const old = itemGrams(it);
+  if (it.kcal != null && old) it.kcal = Math.round(it.kcal * g / old);
+  else if (fdReady()) { const x = (searchIngredients(it.name) || []).find(y => y.name.toLowerCase() === it.name.toLowerCase()); if (x) it.kcal = ingK(x, g); }
+  it.p = `${Math.round(g * 10) / 10} ${u}`; delete it.n;
 }
 function addItem(name, kcal, n, p) {
   name = str(name, 120); if (!name) return;

@@ -166,7 +166,9 @@ document.addEventListener('click', e => {
       else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
-    case 'ing-open': { ui.ingOpen = ui.ingOpen === t.dataset.id ? null : t.dataset.id; const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); if (ui.ingOpen) { const g = $('#ing-g'); if (g) g.closest('.ing-pick').scrollIntoView({ block: 'nearest' }); } break; }
+    case 'ing-open': { // add the usual portion straight away; the amount can be changed on the item (✎)
+      const x = ingGet(t.dataset.id); if (!x) break; const p0 = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 };
+      if (ingAdd(x.id, p0.g, p0.l)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); toast(`Added ${p0.l}. Tap the amount to change it.`); } break; }
     case 'ing-por': if (ingAdd(t.dataset.id, t.dataset.g, t.dataset.l)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } break;
     case 'ing-g': { const v = ($('#ing-g') || {}).value; if (ingAdd(t.dataset.id, v)) { sheet.input = ''; sheet.keepScroll = true; renderSheet(); } else toast('Type an amount, like 120'); break; }
     case 'fdb-keep': { const x = ingGet(t.dataset.id); if (x && !state.dishes.some(d => d.name.toLowerCase() === x.name.toLowerCase())) { const p = x.portions[0] || { l: `100 ${x.ml ? 'ml' : 'g'}`, g: 100 }; state.dishes.push({ id: uid(), name: x.name, kcal: ingK(x, p.g), slots: [], p: p.l, fav: true }); save(); toast(`⭐ ${x.name} added to your foods`); } const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); const ml = $('#fd-list'); if (ml) ml.innerHTML = myFoodsList(); break; }
@@ -203,6 +205,9 @@ document.addEventListener('click', e => {
     case 'idea-add': addItem(t.dataset.v, ''); sheet.keepScroll = true; renderSheet(); break;
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
     case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
+    case 'item-g': sheet.editG = Number(t.dataset.i); sheet.keepScroll = true; renderSheet(); { const el = $('#item-g-in'); if (el) { el.focus(); el.select(); } } break;
+    case 'item-g-save': { const it = sheet.f.items[Number(t.dataset.i)], g = Number(String(($('#item-g-in') || {}).value || '').replace(',', '.')), u = ($('#item-g-u') || {}).value || 'g';
+      if (!it || !(g > 0 && g <= 5000)) { toast('Type an amount, like 65'); break; } setItemGrams(it, g, u); sheet.editG = null; sheet.keepScroll = true; renderSheet(); break; }
     case 'item-n': { const it = sheet.f.items[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) sheet.f.items.splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
     case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) addItem(x.name, x.kcal, 1); sheet.keepScroll = true; renderSheet(); break; }
     case 'meal-save': saveMeal(); break;
@@ -310,6 +315,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sheet) closeSheet();
   if (e.key === 'Enter' && e.target.id === 'm-item') { e.preventDefault(); addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const i = $('#m-item'); if (i) i.focus(); }
+  if (e.key === 'Enter' && e.target.id === 'item-g-in') { e.preventDefault(); const b = document.querySelector('[data-act="item-g-save"]'); if (b) b.click(); }
   if (e.key === 'Enter' && e.target.id === 'ing-g') { e.preventDefault(); const b = document.querySelector('[data-act="ing-g"]'); if (b) b.click(); }
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
