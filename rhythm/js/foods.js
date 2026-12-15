@@ -352,7 +352,7 @@ function foodDayTab() {
   return h;
 }
 function foodMineTab() {
-  return `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><p class="hint" style="margin:0 0 6px">Foods you log are kept here. Starred ones come first when you add a meal.</p><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
+  return `<section class="card"><h2>⭐ My foods & meals <small>${state.dishes.length}</small></h2><p class="hint" style="margin:0 0 6px">Foods you log are kept here. Starred ones come first when you add a meal. Meals you build from ingredients show up here and in meal search.</p><div class="act-row" style="margin:0 0 8px"><button class="btn sm" data-act="rec-new">🍳 Create a meal from ingredients</button></div><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
 }
 function foodFindTab() {
   const S = state.settings;
@@ -373,5 +373,5 @@ function myFoodsList() {
   const q = (ui.fdQ || '').toLowerCase().trim(), S = state.settings;
   const list = state.dishes.filter(x => !q || x.name.toLowerCase().includes(q)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 60);
   if (!list.length) return `<p class="muted">${q ? 'No match.' : 'Foods you log are saved here automatically.'}</p>`;
-  return list.map(x => `<div class="fd-row"><button class="fav ${x.fav ? 'on' : ''}" data-act="fd-fav" data-id="${esc(x.id)}" aria-label="Favourite">${x.fav ? '⭐' : '☆'}</button><span><b>${esc(x.name)}</b>${x.p ? `<small>${esc(x.p)}</small>` : ''}</span>${S.showCalories ? `<input class="input kcal-in" inputmode="numeric" data-fdkcal="${esc(x.id)}" value="${x.kcal ?? ''}" placeholder="kcal" aria-label="Calories for ${esc(x.name)}">` : ''}<button class="linkbtn" data-act="fd-del" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">×</button></div>`).join('');
+  return list.map(x => `<div class="fd-row"><button class="fav ${x.fav ? 'on' : ''}" data-act="fd-fav" data-id="${esc(x.id)}" aria-label="Favourite">${x.fav ? '⭐' : '☆'}</button><span><b>${esc(x.name)}</b>${x.rec ? `<small>🍳 ${plural(x.rec.serv, 'serving')} · ${plural(x.rec.ing.length, 'ingredient')}${S.showCalories && x.kcal != null ? ` · ${fmt(x.kcal)} kcal per serving` : ''}</small>` : x.p ? `<small>${esc(x.p)}</small>` : ''}</span>${x.rec ? `<button class="btn sm" data-act="rec-edit" data-id="${esc(x.id)}">Edit</button>` : S.showCalories ? `<input class="input kcal-in" inputmode="numeric" data-fdkcal="${esc(x.id)}" value="${x.kcal ?? ''}" placeholder="kcal" aria-label="Calories for ${esc(x.name)}">` : ''}<button class="linkbtn" data-act="fd-del" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">×</button></div>`).join('');
 }

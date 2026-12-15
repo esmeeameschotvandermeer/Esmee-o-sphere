@@ -361,7 +361,8 @@ function fold(id, title, status, body, defOpen) {
 // Today: the scene, the trio and one calm list. Everything else is one tap away.
 function todayBody(k, d) {
   const gentle = modeOf() === 'gentle';
-  return loveCard() + sceneCard(k, d) + (gentle ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + wrappedCard() + finishedCard();
+  const isT = k === keyOf(today());
+  return (isT ? giftCard() : '') + sceneCard(k, d) + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
 }
 // The full editor for a day: every fold, on its own page.
 function dayEditBody(k, d) {
@@ -390,15 +391,17 @@ function daySoFar(k, d) {
   // Messages waiting for you
   const wk = typeof letterWeek === 'function' ? letterWeek() : null;
   if (wk && state.letterSeen !== wk) h += row('✉️', pomOn() ? `A letter from ${esc(pomName())}` : 'Your week', 'three things noticed about your week', `data-act="letter" data-k="${wk}"`, true);
+  const mlk = isT && typeof letterMonth === 'function' ? letterMonth() : null;
+  if (mlk && state.monthLetterSeen !== mlk) h += row('📜', pomOn() ? `A month letter from ${esc(pomName())}` : 'Your month in a letter', `a look back at ${esc(dfmt(parseKey(mlk + '-01'), { month: 'long' }))}`, `data-act="mletter" data-k="${mlk}"`, true);
   if (isT) { const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length, eve = new Date().getHours() >= 12 || new Date().getHours() < 4;
     h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span><button class="rt-pill ${!eve ? 'hot' : ''}" data-act="morning">Morning ${m}/${S.routine.morn.length}</button><button class="rt-pill ${eve ? 'hot' : ''}" data-act="evening">Evening ${w}/${S.routine.wind.length}</button></div>`; }
   if (isT) { const q = sleepQuick(); if (q) h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${sleepingNow() ? '😴' : awakeDue() ? '🌅' : '🛏️'}</span><span class="dsf-t"><b>Sleep</b></span>${q}</div>`; }
   const cyl = isT && cycleActive() ? (() => { const ci = cyInfo(k); return ci.n ? `🩸 day ${ci.n}` : ''; })() : '';
   h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body, cyl].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
-  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, 'data-act="nav" data-view="food"', meals.length && eaten >= meals.length);
+  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, isT ? 'data-act="nav" data-view="food"' : 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
-  h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', 'data-act="nav" data-view="move"', mv.length);
-  if ((S.parts || {}).craft !== false) { const ce = cb && cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, cur = cb ? currentProject() : null; h += row('🎨', 'Craft', n ? 'crafted today ✓' : cur ? esc(cur.p.title || 'your project') + ' · projects, patterns, photos' : 'projects, patterns, photos', 'data-act="go-craft"', n); }
+  h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
+  if ((S.parts || {}).craft !== false) { const ce = cb && cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, cur = cb ? currentProject() : null; h += row('🎨', 'Craft', n ? 'crafted today ✓' : cur ? esc(cur.p.title || 'your project') + ' · projects, patterns, photos' : 'projects, patterns, photos', isT ? 'data-act="go-craft"' : 'data-act="fold-open" data-fold="craft"', n); }
   { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
   if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
   const yarn = yarnCard(k, d);

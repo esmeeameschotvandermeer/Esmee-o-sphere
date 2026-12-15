@@ -351,20 +351,10 @@ function readLoveHash() {
   const m = /[#&]love=([^&]+)/.exec(location.hash), sh = /[#&]l=([^&]+)/.exec(location.hash); if (!m && !sh) return false;
   try {
     const o = sh ? unpackLove(sh[1]) : JSON.parse(decodeURIComponent(m[1])); if (!o || !LOVE[o.m]) return false;
-    const at = Number(o.at) || Date.now(), id = `${o.m}-${at}`;
-    state.love = state.love || [];
-    const fresh = !state.love.some(l => l.id === id);
-    if (fresh) state.love.push({ id, m: o.m, t: str(o.t, 140), at, seen: false });
-    if (fresh && o.c && VISITOR_PALS[o.c.p]) { const prev = state.visitor; state.visitor = { n: str(o.c.n, 20) || 'Friend', p: o.c.p, k: keyOf(today()), told: false, count: ((prev && prev.count) || 0) + 1 }; }
-    state.love = state.love.slice(-100); save();
+    const at = Number(o.at) || Date.now(), from = o.c && VISITOR_PALS[o.c.p] ? { name: giftCut(o.c.n, 24) || 'Friend', colours: VISITOR_PALS[o.c.p] } : null;
+    storeGift(giftClean(loveToGift(o.m, str(o.t, 140), at, false, from)));
   } catch (_) { return false; }
   history.replaceState(null, '', location.pathname); ui.view = 'day'; ui.date = today(); return true;
-}
-function loveCard() {
-  const L = (state.love || []).filter(l => !l.seen); if (!L.length) return '';
-  const l = L[L.length - 1], [ico, txt] = LOVE[l.m];
-  return `<section class="card love-card"><div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div><div class="love-row"><span class="love-ico">${ico}</span><div><small>From your partner${L.length > 1 ? ` · ${L.length} new` : ''}</small><b>${esc(txt)}</b>${l.t ? `<p>“${esc(l.t)}”</p>` : ''}</div></div>
-    <button class="btn primary sm" data-act="love-seen">💞 Aww, thanks</button></section>`;
 }
 // Short links: the partner page lives at /love/, replies come back as /hi/#w.tbx3k1.f.Bo.Text (see couple.html packLove).
 const coupleUrl = () => new URL('../love/', location.href).href;

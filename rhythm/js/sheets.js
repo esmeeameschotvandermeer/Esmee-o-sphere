@@ -5,14 +5,19 @@ function closeSheet() {
   if (sheet && sheet.kind === 'pause' && ['surf', 'choose'].includes(sheet.step) && !sheet.saved) savePause();
   const back = ui.evBack && sheet && sheet.kind !== 'evening';
   if (sheet && sheet.kind === 'evening') ui.evBack = false;
+  ui.rPick = null;
   stopTimer(); sheet = null; $('#sheet-root').innerHTML = ''; document.body.style.overflow = '';
   if (back) { ui.evBack = false; setTimeout(() => { if (!sheet) openSheet({ kind: 'evening', step: 'catch' }); }, 80); }
 }
 function renderSheet() {
   if (!sheet) return;
   let title = '', body = '', foot = '';
-  if (sheet.kind === 'meal') [title, body, foot] = mealSheet();
+  if (sheet.kind === 'meal') [title, body, foot] = sheet.rec ? recipeSheet() : mealSheet();
+  else if (sheet.kind === 'recipe') [title, body, foot] = recipeSheet();
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
+  else if (sheet.kind === 'gift-send') [title, body, foot] = giftSendSheet();
+  else if (sheet.kind === 'gift') [title, body, foot] = giftSheet();
+  else if (sheet.kind === 'gift-paste') [title, body, foot] = giftPasteSheet();
   else if (sheet.kind === 'gplog' || sheet.kind === 'gpsum') [title, body, foot] = gpSheet();
   else if (sheet.kind === 'cyclelog') [title, body, foot] = cycleLogSheet();
   else if (sheet.kind === 'cycle') [title, body, foot] = cycleSheet();
@@ -21,6 +26,7 @@ function renderSheet() {
   else if (sheet.kind === 'share') [title, body, foot] = shareSheet();
   else if (sheet.kind === 'pom-story') [title, body, foot] = pomStorySheet();
   else if (sheet.kind === 'letter') [title, body, foot] = letterSheet();
+  else if (sheet.kind === 'mletter') [title, body, foot] = monthLetterSheet();
   else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
   else if (sheet.kind === 'evening') [title, body, foot] = eveningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
@@ -101,6 +107,59 @@ function openMeal(slot, id) {
     f: e ? JSON.parse(JSON.stringify(e)) : { id: uid(), at: isToday ? nowHM() : (m ? m.time : '12:00'), items: [], hb: null, fa: null, moods: [], note: '' },
     input: '', kcal: '' });
 }
+function itemListHtml(items) {
+  const S = state.settings;
+  return items.length ? `<div class="item-list">${items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${sheet.editG === i ? `<span class="item-g"><input class="input" id="item-g-in" inputmode="decimal" value="${esc(itemGrams(it) || '')}" placeholder="amount" aria-label="Amount for ${esc(it.name)}"><select id="item-g-u" class="input" aria-label="Unit"><option ${itemUnit(it) === 'g' ? 'selected' : ''}>g</option><option ${itemUnit(it) === 'ml' ? 'selected' : ''}>ml</option></select><button type="button" class="btn sm primary" data-act="item-g-save" data-i="${i}">OK</button></span>` : ` <button type="button" class="item-p" data-act="item-g" data-i="${i}" aria-label="Change amount of ${esc(it.name)}">${it.p ? esc(it.p) : 'amount'} ✎</button>`}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : '';
+}
+// The items being edited: a meal's foods, or a recipe's ingredients while you build one.
+const curItems = () => (sheet.rec ? sheet.rec.items : sheet.f.items);
+function foodSearchBox(ph) {
+  return `<div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="${esc(ph)}" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
+      ${state.settings.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
+      <button type="button" class="btn" data-act="item-add">Add</button></div>
+      <div id="food-res" class="food-res">${foodResults(sheet.input)}</div>`;
+}
+// ---- Meals built from ingredients (saved with your foods, logged as one item per serving) ----
+function openRecipe(id) {
+  const d = id && state.dishes.find(x => x.id === id && x.rec);
+  const rec = d ? { id: d.id, name: d.name, serv: d.rec.serv, items: JSON.parse(JSON.stringify(d.rec.ing)) } : { id: null, name: '', serv: 1, items: [] };
+  openSheet({ kind: 'recipe', rec, input: '', kcal: '' });
+}
+function recipeSheet() {
+  const r = sheet.rec, S = state.settings, tot = r.items.reduce((a, i) => a + itemKcal(i), 0), inMeal = sheet.kind === 'meal';
+  const title = r.id ? '🍳 Edit meal' : '🍳 Create a meal';
+  const b = `<div class="field"><label for="r-name">Name</label><input class="input" id="r-name" maxlength="80" placeholder="e.g. Pasta pesto" value="${esc(r.name)}" data-bind-rec="name" autocomplete="off"></div>
+    <div class="field"><span class="lab">Servings</span><div class="r-serv"><button type="button" class="btn sm" data-act="rec-serv" data-d="-1" aria-label="Fewer servings" ${r.serv <= 1 ? 'disabled' : ''}>−</button><b>${r.serv}</b><button type="button" class="btn sm" data-act="rec-serv" data-d="1" aria-label="More servings" ${r.serv >= 20 ? 'disabled' : ''}>＋</button><small class="muted">${r.serv === 1 ? 'the whole recipe is one serving' : `the recipe makes ${r.serv} servings`}</small></div></div>
+    <div class="field"><span class="lab">Ingredients</span>${itemListHtml(r.items)}
+      ${foodSearchBox('Search an ingredient: pasta, pesto, kaas…')}
+      ${r.items.length ? '' : '<p class="hint">Add everything that goes in, for the whole recipe. Foods from the database come in with their usual portion; tap the amount to change it.</p>'}</div>
+    ${S.showCalories && tot ? `<p class="r-tot">≈ <b>${fmt(tot)}</b> kcal in total${r.serv > 1 ? ` · <b>${fmt(Math.round(tot / r.serv))}</b> per serving` : ''}</p>` : ''}`;
+  const foot = `${r.id ? '<button class="btn" data-act="rec-del">Delete</button>' : ''}<span class="spacer"></span>${inMeal ? '<button class="btn" data-act="rec-cancel">Back</button>' : ''}<button class="btn primary" data-act="rec-save">${inMeal ? 'Save & add' : 'Save meal'}</button>`;
+  return [title, b, foot];
+}
+function saveRecipe() {
+  const r = sheet.rec;
+  if (sheet.input.trim()) addItem(sheet.input, sheet.kcal);
+  const name = str(r.name, 80);
+  if (!name) { toast('Give your meal a name'); sheet.keepScroll = true; renderSheet(); const i = $('#r-name'); if (i) i.focus(); return null; }
+  if (!r.items.length) { toast('Add at least one ingredient'); sheet.keepScroll = true; renderSheet(); return null; }
+  const clash = state.dishes.find(d => d.name.toLowerCase() === name.toLowerCase() && d.id !== r.id);
+  if (clash && clash.rec) { toast(`You already have a meal called ${name}`); return null; }
+  const tot = r.items.reduce((a, i) => a + itemKcal(i), 0), rec = recipeClean({ serv: r.serv, ing: r.items });
+  const kcal = r.items.some(i => i.kcal != null) ? Math.round(tot / r.serv) : null;
+  // A plain food with the same name (say, logged before) becomes this meal.
+  let d = state.dishes.find(x => x.id === (r.id || (clash && clash.id)));
+  if (d) Object.assign(d, { name, kcal, p: '1 serving', rec }); else state.dishes.push(d = { id: uid(), name, kcal, slots: [], p: '1 serving', fav: true, rec });
+  save(); return d;
+}
+const SERVINGS = [[0.5, '½'], [1, '1'], [1.5, '1½'], [2, '2'], [3, '3']];
+const servLabel = s => `${(SERVINGS.find(x => x[0] === s) || [0, String(s)])[1]} serving${s > 1 ? 's' : ''}`;
+// Logging a meal you built: how many servings you had.
+function servPicker(x) {
+  const showK = state.settings.showCalories && x.kcal != null;
+  return `<div class="xpick"><div class="xp-h"><span><b>🍳 ${esc(x.name)}</b><small>${plural(x.rec.serv, 'serving')} · ${plural(x.rec.ing.length, 'ingredient')}${showK ? ` · ${fmt(x.kcal)} kcal per serving` : ''}</small></span><button type="button" class="linkbtn" data-act="rpick-back">‹ Back</button></div>
+    <div class="xp-por">${SERVINGS.map(([s]) => `<button type="button" class="chip" data-act="rpick-add" data-s="${s}">${servLabel(s)}${showK ? ` <small>${fmt(Math.round(x.kcal * s))} kcal</small>` : ''}</button>`).join('')}</div></div>`;
+}
 function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
@@ -109,11 +168,9 @@ function mealSheet() {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
     b += `<div class="field"><span class="lab">What did you eat? <span style="font-weight:400">(optional)</span></span>
-      ${f.items.length ? `<div class="item-list">${f.items.map((it, i) => `<span class="item"><button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="-1" aria-label="One less ${esc(it.name)}">−</button><b class="qn">${it.n || 1}×</b> ${esc(it.name)}${sheet.editG === i ? `<span class="item-g"><input class="input" id="item-g-in" inputmode="decimal" value="${esc(itemGrams(it) || '')}" placeholder="amount" aria-label="Amount for ${esc(it.name)}"><select id="item-g-u" class="input" aria-label="Unit"><option ${itemUnit(it) === 'g' ? 'selected' : ''}>g</option><option ${itemUnit(it) === 'ml' ? 'selected' : ''}>ml</option></select><button type="button" class="btn sm primary" data-act="item-g-save" data-i="${i}">OK</button></span>` : ` <button type="button" class="item-p" data-act="item-g" data-i="${i}" aria-label="Change amount of ${esc(it.name)}">${it.p ? esc(it.p) : 'amount'} ✎</button>`}${S.showCalories && it.kcal ? ` <small class="muted">${fmt(itemKcal(it))}</small>` : ''}<button type="button" class="qty" data-act="item-n" data-i="${i}" data-d="1" aria-label="One more ${esc(it.name)}">＋</button><button type="button" data-act="item-del" data-i="${i}" aria-label="Remove ${esc(it.name)}">×</button></span>`).join('')}</div>` : ''}
-      <div class="inline"><input class="input" id="m-item" autocomplete="off" placeholder="Search: egg, stamppot, yoghurt…" maxlength="120" value="${esc(sheet.input)}" data-bind-sheet="input" enterkeyhint="done">
-      ${S.showCalories ? `<input class="input kcal-in" type="number" inputmode="numeric" min="0" max="20000" placeholder="kcal" value="${esc(sheet.kcal)}" data-bind-sheet="kcal" aria-label="Calories (optional)">` : ''}
-      <button type="button" class="btn" data-act="item-add">Add</button></div>
-      <div id="food-res" class="food-res">${foodResults(sheet.input)}</div>
+      ${itemListHtml(f.items)}
+      ${foodSearchBox('Search: egg, stamppot, yoghurt…')}
+      <button type="button" class="linkbtn r-new" data-act="rec-new">🍳 Create a meal from ingredients</button>
       ${mealIdeas(sheet.slot, f)}
       ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => { const on = f.items.find(i => i.name.toLowerCase() === x.name.toLowerCase()); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}${on ? ` (${on.n || 1})` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
@@ -131,14 +188,15 @@ function mealSheet() {
 }
 // Live search: your own foods first, then the food database, then (when online) Open Food Facts.
 function foodResults(q) {
+  { const rp = ui.rPick && state.dishes.find(d => d.id === ui.rPick && d.rec); if (rp) return servPicker(rp); }
   q = String(q || '').trim(); if (q.length < 2) return '';
   const lq = q.toLowerCase(), showK = state.settings.showCalories;
-  const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
+  const mine = state.dishes.filter(d => d.name.toLowerCase().includes(lq) && !(sheet && sheet.rec && d.id === sheet.rec.id)).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).slice(0, 5);
   const db = foodSearch(q, 4).filter(f => !mine.some(d => d.name.toLowerCase() === f[0].toLowerCase()));
-  const ingR = fdSearch(q, 12, () => { const el = $('#food-res'); if (el && sheet && sheet.kind === 'meal' && String(sheet.input || '').trim() === q) el.innerHTML = foodResults(sheet.input); });
+  const ingR = fdSearch(q, 12, () => { const el = $('#food-res'); if (el && sheet && (sheet.kind === 'meal' || sheet.kind === 'recipe') && String(sheet.input || '').trim() === q) el.innerHTML = foodResults(sheet.input); });
   const ing = ingR || [];
   const r = (src, i, name, sub, k) => `<button type="button" class="fr" data-act="food-pick" data-src="${src}" data-i="${i}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${showK && k ? `<em>${fmt(k)} kcal</em>` : ''}<i>＋</i></button>`;
-  let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
+  let h = mine.map(d => r('dish', state.dishes.indexOf(d), d.name, d.rec ? `🍳 your meal · ${plural(d.rec.serv, 'serving')}${sheet && sheet.rec ? '' : ', pick how much'}` : `${d.fav ? '⭐ ' : ''}your food${d.p ? ' · ' + d.p : ''}`, d.kcal)).join('');
   h += db.map(f => r('db', FOOD_DB.indexOf(f), f[0], f[3], f[4])).join('');
   if (!ingR) h += '<p class="hint">Searching the food database…</p>';
   if (ing.length) h += `<p class="fr-head">From the NEVO food database</p>` + ing.map(x => ingRow(x, showK)).join('');
@@ -172,7 +230,7 @@ function foodOnline(q) {
   fetch(url).then(r => r.json()).then(j => {
     ui.offRes = (j.products || []).map(p => { const n = p.nutriments || {}, ks = n['energy-kcal_serving'], k100 = n['energy-kcal_100g']; const name = str(p.product_name_nl || p.product_name, 100); if (!name) return null;
       return { name, brand: str((p.brands || '').split(',')[0], 40), kcal: ks ? Math.round(ks) : k100 ? Math.round(k100) : null, p: ks ? str(p.serving_size || '1 serving', 40) : '100 g' }; }).filter(Boolean).slice(0, 10);
-  }).catch(() => { ui.offRes = 'error'; }).finally(() => { if (ui.offQ === lq) { const el = $('#food-res'); if (el && sheet && sheet.kind === 'meal') el.innerHTML = foodResults(sheet.input); } });
+  }).catch(() => { ui.offRes = 'error'; }).finally(() => { if (ui.offQ === lq) { const el = $('#food-res'); if (el && sheet && (sheet.kind === 'meal' || sheet.kind === 'recipe')) el.innerHTML = foodResults(sheet.input); } });
 }
 // Amounts: read the grams from a portion label like "1 bowl (≈75 g)" or "65 g", and change them to any number.
 function itemGrams(it) { const m = String(it.p || '').match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b(?!.*\d\s*(?:g|ml)\b)/i); return m ? Number(m[1].replace(',', '.')) : null; }
@@ -192,13 +250,13 @@ function addItem(name, kcal, n, p) {
   n = Math.max(1, Math.min(50, n || 1));
   const nm = x => x.toLowerCase().trim().replace(/(?<=\w\w)(es|s)$/, ''), dish = state.dishes.find(x => nm(x.name) === nm(name));
   if (dish) name = dish.name;
-  const same = sheet.f.items.find(i => nm(i.name) === nm(name));
+  const same = curItems().find(i => nm(i.name) === nm(name) && (!p || (i.p || '') === p));
   if (same) { same.n = Math.min(50, (same.n || 1) + n); sheet.input = ''; sheet.kcal = ''; return; }
   const db = !dish && FOOD_DB.find(f => f[0].toLowerCase() === name.toLowerCase());
   const k = clampInt(kcal, 0, 20000), it = { name, kcal: k != null ? k : dish ? dish.kcal : db ? db[4] : null };
   if (n > 1) it.n = n;
   const pp = p || (dish && dish.p) || (db && db[3]); if (pp) it.p = pp;
-  sheet.f.items.push(it);
+  curItems().push(it);
   sheet.input = ''; sheet.kcal = '';
 }
 function saveMeal() {
@@ -256,8 +314,8 @@ function letterCard() {
   return `<section class="card letter-card"><span class="letter-env" aria-hidden="true">💌</span><div><small>${pomOn() ? `A letter from ${esc(pomName())}` : 'Your week'}</small><b>${pomOn() ? `${esc(pomName())} noticed three things about your week` : 'Three things I noticed about your week'}</b></div><button class="btn primary sm" data-act="letter" data-k="${wk}">Open</button></section>`;
 }
 // Links between things in your week. Only says something when the difference is clear.
-function letterLinks(endK) {
-  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, out = [];
+function letterLinks(endK, n = 7) {
+  const end = parseKey(endK), keys = Array.from({ length: n }, (_, i) => keyOf(addDays(end, -(n - 1) + i))), D = k => state.days[k] || {}, out = [];
   const crave = d => (d.pauses || []).length + (d.resets || []).length, fog = d => { const g = d.gp || {}; return Math.max(g.fogAM || 0, g.fogPM || 0) || null; }, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   // Short nights and the day after
   const pairs = keys.map(k => [D(keyOf(addDays(parseKey(k), 0))).sleep, D(k)]).filter(([s]) => s);
@@ -279,10 +337,10 @@ function letterLinks(endK) {
   if (mv.length >= 2 && nm.length >= 2) { const a = mean(mv.map(good)), b = mean(nm.map(good)); if (a - b >= 0.3) out.push(['🏃', `Days you moved had a good feeling more often (${Math.round(a * 100)}% against ${Math.round(b * 100)}%).`]); }
   return out;
 }
-function letterNotes(endK) {
-  const end = parseKey(endK), keys = Array.from({ length: 7 }, (_, i) => keyOf(addDays(end, -6 + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
+function letterNotes(endK, n = 7) {
+  const end = parseKey(endK), keys = Array.from({ length: n }, (_, i) => keyOf(addDays(end, -(n - 1) + i))), D = k => state.days[k] || {}, S = state.settings, out = [];
   const meals = S.meals.filter(m => m.on).map(m => [m, keys.filter(k => D(k).meals && D(k).meals[m.id]).length]).sort((a, b) => b[1] - a[1]);
-  if (meals[0] && meals[0][1] >= 2) out.push(['🍽️', `You had ${meals[0][0].name.toLowerCase()} on ${meals[0][1]} of the 7 days. That steady rhythm is what keeps cravings quieter.`]);
+  if (meals[0] && meals[0][1] >= 2) out.push(['🍽️', `You had ${meals[0][0].name.toLowerCase()} on ${meals[0][1]} of the ${n} days. That steady rhythm is what keeps cravings quieter.`]);
   const ps = keys.flatMap(k => D(k).pauses || []);
   if (ps.length) { const dr = ps.filter(p => p.u1 && p.u2 && p.u2 < p.u1); out.push(['🌊', `You paused ${plural(ps.length, 'time')} when an urge came${dr.length ? `, and the wave got smaller ${dr.length === ps.length ? 'every time' : `${plural(dr.length, 'time')}`}` : ''}. That is real bravery.`]); }
   const hc = {}; ps.forEach(p => (p.helped || []).forEach(h => { hc[h] = (hc[h] || 0) + 1; }));
@@ -293,7 +351,7 @@ function letterNotes(endK) {
     else if (cd >= 2) out.push(['🧶', `You crafted on ${cd} days. My favourite yarn days.`]);
   }
   const mv = keys.filter(k => (D(k).moves || []).length + (D(k).ch || []).length).length; if (mv >= 2) out.push(['🏃', `You moved on ${mv} days. Your body noticed, and so did I.`]);
-  const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next week softer.`]); }
+  const sl = keys.map(k => D(k).sleep).filter(Boolean); if (sl.length >= 3) { const a = avg(sl.map(s => s.h)); out.push(['😴', a >= 7 ? `You slept about ${a.toFixed(1)} hours a night. Lovely and rested.` : `You slept about ${a.toFixed(1)} hours a night. A little more rest could make next ${n > 7 ? 'month' : 'week'} softer.`]); }
   const fc = {}; keys.forEach(k => (D(k).checkins || []).forEach(c => c.emotions.forEach(w => { if (EMO[w] === 'green' || EMO[w] === 'yellow') fc[w] = (fc[w] || 0) + 1; })));
   const tf = Object.entries(fc).sort((a, b) => b[1] - a[1])[0]; if (tf) out.push(['💛', `The good feeling that showed up most was “${esc(emoLabel(tf[0]))}”.`]);
   const gd = keys.filter(goldenDay).length; if (gd) out.push(['🧵', `${plural(gd, 'golden thread day')}: all three small steps done.`]);
@@ -310,6 +368,28 @@ function letterSheet() {
     <p>Whatever happened, you are doing better than you think.</p>
     <p class="letter-sign">With a soft yarn hug,<br><b>${esc(pomName())}</b> 🧶</p></div>`,
     '<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, Pom</button>'];
+}
+// ---- Pom's monthly letter: on the 1st to 3rd, a look back at last month ----
+function letterMonth() {
+  const t = today(); if (t.getDate() > 3) return null;
+  const mk = keyOf(addDays(t, -t.getDate())).slice(0, 7);
+  return Object.keys(state.days).some(k => k.startsWith(mk) && hasData(state.days[k])) ? mk : null;
+}
+function monthLetterSheet() {
+  const mk = sheet.k, start = parseKey(mk + '-01'), end = addDays(new Date(start.getFullYear(), start.getMonth() + 1, 1), -1), n = end.getDate(), endK = keyOf(end);
+  const month = dfmt(start, { month: 'long' }), pick = [...letterLinks(endK, n), ...letterNotes(endK, n)].slice(0, 3);
+  const counts = monthCountRows(mk), pal = (window.d3 && monthPalette(mk)) || [];
+  const finds = pomOn() ? state.companion.found.filter(f => f.k.startsWith(mk) && POM_ITEM[f.id]) : [];
+  return [`📜 ${esc(month)}, a letter from ${esc(pomName())}`, `<div class="letter">${pomOn() ? `<div class="letter-pom">${pomSvg(70, 'joy')}</div>` : ''}
+    <p class="letter-hi">Dear you,</p>
+    <p>A whole month! I looked back at ${esc(month)} and here's what I noticed:</p>
+    ${pick.length ? `<ul class="letter-list">${pick.map(([e, t]) => `<li><span>${e}</span><span>${t}</span></li>`).join('')}</ul>` : '<p>It was a quiet month in the app, and that is completely okay. You came back, and that counts.</p>'}
+    ${counts.length ? `<p class="ml-h">${esc(month)}, gently counted</p><div class="ml-counts">${counts.map(([v, e, l]) => `<div><span>${e}</span><b>${v}</b><small>${l}</small></div>`).join('')}</div>` : ''}
+    ${pal.length ? `<p class="ml-h">Your month in yarn colours</p><div class="ml-pal">${pal.map(c => `<span title="${esc(c.name)}">${skein(c.col, Math.round(28 + c.share * 40))}<small>${esc(c.name)}</small></span>`).join('')}</div>` : ''}
+    ${finds.length ? `<p class="ml-h">What I found on my adventures</p><p class="ml-finds">${finds.map(f => `<span title="${esc(POM_ITEM[f.id][2])}">${POM_ITEM[f.id][1]}</span>`).join('')}</p>` : ''}
+    <p>Thank you for looking after yourself this month, on the easy days and the hard ones.</p>
+    <p class="letter-sign">With a soft yarn hug,<br><b>${esc(pomName())}</b> 🧶</p></div>`,
+    `<span class="spacer"></span><button class="btn primary" data-act="close">Thank you, ${esc(pomName())}</button>`];
 }
 // ---- Feeling patterns ----
 const PARTS = [['Morning', t => t >= 300 && t < 720], ['Afternoon', t => t >= 720 && t < 1020], ['Evening', t => t >= 1020 && t < 1260], ['Night', t => t >= 1260 || t < 300]];

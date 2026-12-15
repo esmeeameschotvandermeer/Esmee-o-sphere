@@ -162,7 +162,7 @@ document.addEventListener('click', e => {
     case 'gpq-add': { const inp = $('#gpq-in'), v = inp ? str(inp.value, 300) : ''; if (v) { state.gpQs = state.gpQs || []; state.gpQs.push({ id: uid(), t: v, at: keyOf(today()) }); save(); toast('❓ Saved for your GP'); } sheet.keepScroll = true; renderSheet(); break; }
     case 'gpq-del': state.gpQs = (state.gpQs || []).filter(q => q.id !== t.dataset.id); save(); sheet.keepScroll = true; renderSheet(); break;
     case 'food-pick': { const i = Number(t.dataset.i), src = t.dataset.src;
-      if (src === 'dish') { const x = state.dishes[i]; if (x) addItem(x.name, x.kcal, 1, x.p); }
+      if (src === 'dish') { const x = state.dishes[i]; if (x && x.rec && !sheet.rec) { ui.rPick = x.id; sheet.keepScroll = true; renderSheet(); break; } if (x) addItem(x.name, x.kcal, 1, x.p); }
       else if (src === 'db') { const f = FOOD_DB[i]; if (f) addItem(f[0], f[4], 1, f[3]); }
       else if (src === 'off') { const o = (ui.offRes || [])[i]; if (o) addItem(o.brand ? `${o.name} (${o.brand})` : o.name, o.kcal, 1, o.p); }
       sheet.input = ''; sheet.keepScroll = true; renderSheet(); break; }
@@ -184,7 +184,19 @@ document.addEventListener('click', e => {
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
     case 'yarn-toggle': ui.yarnShut = !!t.closest('details').open; break;
-    case 'fold-open': if (keyOf(ui.date) === keyOf(today())) { ui.view = 'dayedit'; window.scrollTo(0, 0); } ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'fold-open': ui.view = 'dayedit'; window.scrollTo(0, 0); ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'gift-new': openGiftSend(); break;
+    case 'gift-pick': { giftSendRead(); sheet.pick = t.dataset.v; sheet.keepScroll = true; renderSheet(); break; }
+    case 'gift-send': sendGift(); break;
+    case 'gift-copy': navigator.clipboard.writeText(sheet.sent).then(() => toast('Copied'), () => { const ta = $('.gift-text'); if (ta) ta.select(); }); break;
+    case 'gift-paste': pasteGift(); break;
+    case 'gift-read': { const ta = $('#g-paste'), v = ta ? ta.value : '', g = readGift(v); if (!g) toast('No gift found in that text.'); else if (g.error) toast('This gift needs a newer version of Rhythm.'); else { closeSheet(); takeGift(v); } break; }
+    case 'gift-open': openSheet({ kind: 'gift', id: t.dataset.id }); break;
+    case 'gift-keep': { const g = (state.gifts || []).find(x => x.id === t.dataset.id); if (g && !g.seen) { g.seen = true; save(); } closeSheet(); render(); break; }
+    case 'gift-back': { const g = (state.gifts || []).find(x => x.id === t.dataset.id); if (g && !g.seen) { g.seen = true; save(); render(); } openGiftSend(t.dataset.id); break; }
+    case 'gift-del': { const prev = JSON.stringify(state.gifts || []); state.gifts = (state.gifts || []).filter(x => x.id !== t.dataset.id); save(); closeSheet(); render(); toast('Gift removed', { label: 'Undo', fn: () => { state.gifts = JSON.parse(prev); save(); render(); } }); break; }
+    case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
+    case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
     case 'love-seen': (state.love || []).forEach(l => { l.seen = true; }); save(); render(); break;
     case 'wx-link': { const v = str(($('#wx-town') || {}).value, 80); if (v) linkWeather(v); break; }
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
@@ -204,12 +216,22 @@ document.addEventListener('click', e => {
     case 'mood': { const tgt = sheet.kind === 'pause' ? sheet.p : sheet.kind === 'checkin' ? sheet.c : sheet.f, v = t.dataset.v, key = sheet.kind === 'checkin' ? 'emotions' : 'moods'; tgt[key] = tgt[key].includes(v) ? tgt[key].filter(x => x !== v) : [...tgt[key], v].slice(-5); sheet.keepScroll = true; renderSheet(); break; }
     case 'idea-add': addItem(t.dataset.v, ''); sheet.keepScroll = true; renderSheet(); break;
     case 'item-add': addItem(sheet.input, sheet.kcal); sheet.keepScroll = true; renderSheet(); const inp = $('#m-item'); if (inp) inp.focus(); break;
-    case 'item-del': sheet.f.items.splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
+    case 'item-del': curItems().splice(Number(t.dataset.i), 1); sheet.keepScroll = true; renderSheet(); break;
     case 'item-g': sheet.editG = Number(t.dataset.i); sheet.keepScroll = true; renderSheet(); { const el = $('#item-g-in'); if (el) { el.focus(); el.select(); } } break;
-    case 'item-g-save': { const it = sheet.f.items[Number(t.dataset.i)], g = Number(String(($('#item-g-in') || {}).value || '').replace(',', '.')), u = ($('#item-g-u') || {}).value || 'g';
+    case 'item-g-save': { const it = curItems()[Number(t.dataset.i)], g = Number(String(($('#item-g-in') || {}).value || '').replace(',', '.')), u = ($('#item-g-u') || {}).value || 'g';
       if (!it || !(g > 0 && g <= 5000)) { toast('Type an amount, like 65'); break; } setItemGrams(it, g, u); sheet.editG = null; sheet.keepScroll = true; renderSheet(); break; }
-    case 'item-n': { const it = sheet.f.items[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) sheet.f.items.splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
-    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) addItem(x.name, x.kcal, 1); sheet.keepScroll = true; renderSheet(); break; }
+    case 'item-n': { const it = curItems()[Number(t.dataset.i)]; if (it) { const n = (it.n || 1) + Number(t.dataset.d); if (n < 1) curItems().splice(Number(t.dataset.i), 1); else if (n === 1) delete it.n; else it.n = Math.min(50, n); } sheet.keepScroll = true; renderSheet(); break; }
+    case 'dish-add': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x && x.rec) { ui.rPick = x.id; sheet.keepScroll = true; renderSheet(); const el = $('#food-res'); if (el) el.scrollIntoView({ block: 'nearest' }); break; } if (x) addItem(x.name, x.kcal, 1, x.p); sheet.keepScroll = true; renderSheet(); break; }
+    case 'rpick-add': { const x = state.dishes.find(d => d.id === ui.rPick), s = Number(t.dataset.s); if (x && s > 0) addItem(x.name, x.kcal == null ? null : Math.round(x.kcal * s), 1, servLabel(s)); ui.rPick = null; sheet.keepScroll = true; renderSheet(); break; }
+    case 'rpick-back': ui.rPick = null; { const el = $('#food-res'); if (el) el.innerHTML = foodResults(sheet.input); } break;
+    case 'rec-new': if (sheet && sheet.kind === 'meal') { sheet.rec = { id: null, name: str(sheet.input, 80), serv: 1, items: [] }; sheet.input = ''; sheet.kcal = ''; ui.rPick = null; renderSheet(); $('.sheet-body').scrollTop = 0; } else openRecipe(); break;
+    case 'rec-edit': openRecipe(t.dataset.id); break;
+    case 'rec-cancel': sheet.rec = null; sheet.input = ''; ui.rPick = null; renderSheet(); break;
+    case 'rec-serv': sheet.rec.serv = Math.max(1, Math.min(20, sheet.rec.serv + Number(t.dataset.d))); sheet.keepScroll = true; renderSheet(); break;
+    case 'rec-save': { const d = saveRecipe(); if (!d) break;
+      if (sheet.kind === 'meal') { sheet.rec = null; sheet.input = ''; addItem(d.name, d.kcal, 1, servLabel(1)); renderSheet(); toast(`🍳 ${d.name} saved and added`); }
+      else { closeSheet(); render(); toast(`🍳 ${d.name} saved. Pick it when you log a meal.`); } break; }
+    case 'rec-del': { const i = state.dishes.findIndex(d => d.id === sheet.rec.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); closeSheet(); render(); toast('Meal deleted', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
     case 'meal-save': saveMeal(); break;
     case 'meal-del': {
       const k = sheet.k, d = state.days[k], slot = sheet.slot, f = sheet.f;
@@ -227,6 +249,7 @@ document.addEventListener('click', e => {
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
     case 'p-helped': { const h = sheet.p.helped = sheet.p.helped || [], v = t.dataset.v, i = h.indexOf(v); if (i >= 0) h.splice(i, 1); else h.push(v); savePause(); sheet.keepScroll = true; renderSheet(); break; }
     case 'letter': state.letterSeen = t.dataset.k; save(); render(); openSheet({ kind: 'letter', k: t.dataset.k }); break;
+    case 'mletter': state.monthLetterSeen = t.dataset.k; save(); render(); openSheet({ kind: 'mletter', k: t.dataset.k }); break;
     case 'p-alt': sheet.p.alt = sheet.p.alt === t.dataset.v ? '' : t.dataset.v; sheet.keepScroll = true; renderSheet(); break;
     case 'p-done': { savePause(); sheet.step = 'done'; renderSheet(); const c = currentProject(); if (sheet.p.choice === 'craft' && c && !((cbDay(keyOf(today())) || {}).projects || []).includes(c.p.id)) cbToggleCrafted(c.p.id).then(() => render()); break; }
     case 'r-trig': case 'r-need': { const f = act === 'r-trig' ? 'triggers' : 'needs', v = t.dataset.v, r = sheet.r; r[f] = r[f].includes(v) ? r[f].filter(x => x !== v) : [...r[f], v]; sheet.keepScroll = true; renderSheet(); break; }
@@ -250,6 +273,9 @@ document.addEventListener('click', e => {
     case 'alt-add': { const v = str($('#alt-new').value, 80); if (v && !S.alts.includes(v)) { S.alts.push(v); save(); render(); } break; }
     case 'export': exportBackup(false); break;
     case 'backup-share': exportBackup(true); break;
+    case 'rem-ics': downloadReminders(); break;
+    case 'auto-restore': autoRestore(t.dataset.k); break;
+    case 'auto-dismiss': ui.autoOffer = false; render(); break;
     case 'backup-later': state.backupSnooze = keyOf(today()); save(); render(); break;
     case 'how-pom': ui.howOpen = true; ui.view = 'pom'; render(); window.scrollTo(0, 0); break;
     case 'star': ui.star = t.dataset.id; render(); break;
@@ -264,7 +290,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (sheet && t.dataset.bind) { (sheet.kind === 'pause' ? sheet.p : sheet.kind === 'reset' ? sheet.r : sheet.kind === 'checkin' ? sheet.c : sheet.kind === 'move' ? sheet.m : sheet.f)[t.dataset.bind] = t.value; return; }
-  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
+  if (sheet && sheet.rec && t.dataset.bindRec) { sheet.rec[t.dataset.bindRec] = t.value; return; }
+  if (sheet && t.dataset.bindSheet) { sheet[t.dataset.bindSheet] = t.value; if (t.id === 'm-item') { ui.rPick = null; const el = $('#food-res'); if (el) el.innerHTML = foodResults(t.value); } return; }
   if (t.id === 'fdb-q') { ui.fdbQ = t.value; const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); return; }
   if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
@@ -328,13 +355,14 @@ window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().the
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 readLoveHash();
+readGiftHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
-window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } });
+window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
 setTimeout(() => fetchWeather(false), 1500);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.
-bootStore().then(o => {
+const bootDone = bootStore().then(o => {
   if (o) { try { state = normalize(o); } catch (e) { console.error(e); } }
   booted = true; memoReset(); render();
   if (idb && !idbReady) save(); // moves days saved the old way into the database
@@ -342,7 +370,11 @@ bootStore().then(o => {
   else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
   setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
 });
-readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); });
+// The daily automatic copy, once your days and Craft are loaded, so projects and photos are included.
+Promise.all([bootDone, readCraftboard()]).then(([, c]) => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render();
+  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }), 2000); });
+// Ask the browser to keep Rhythm's data, so Safari is less likely to clear it when the app isn't on the home screen.
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

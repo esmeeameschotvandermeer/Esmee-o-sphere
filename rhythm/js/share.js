@@ -294,11 +294,16 @@ function doImportCalorie(o) {
   try { const r = importCalorie(o); render(); toast(r.meals || r.dishes ? `Imported ${plural(r.meals, 'meal')} over ${plural(r.days, 'day')} and ${plural(r.dishes, 'dish', 'dishes')}` : 'Nothing new to import. Everything was already here.'); }
   catch (e) { toast(e.message || 'Import failed.'); }
 }
-async function exportBackup(viaShare) {
-  toast('Packing your backup…');
+// The full backup: Rhythm, the Craft projects and all photos.
+async function buildBackup() {
   const photos = cb ? await cbAllPhotos() : {};
   const at = new Date().toISOString();
-  const json = JSON.stringify({ app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos });
+  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos };
+}
+async function exportBackup(viaShare) {
+  toast('Packing your backup…');
+  const o = await buildBackup(), at = o.exportedAt, photos = o.photos;
+  const json = JSON.stringify(o);
   const name = `rhythm-backup-${keyOf(today())}.json`, file = new File([json], name, { type: 'application/json' });
   let ok = false;
   if (viaShare && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -307,6 +312,71 @@ async function exportBackup(viaShare) {
   if (!ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
   state.settings.lastExport = at; save(); render();
   toast(`Backup saved${Object.keys(photos).length ? ` with ${plural(Object.keys(photos).length, 'photo')}` : ''} 💾`);
+}
+
+// ---- Reminders as calendar events ----
+// Rhythm has no server to send notifications, so the phone's own calendar does it: two daily repeating
+// events with an alarm. Adding the file again after changing the times replaces them (same event ids).
+const hmBefore = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+function remindersIcs() {
+  const W = state.settings.windDown, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const start = keyOf(addDays(today(), 1)).replace(/-/g, ''), name = pomOn() ? pomName() : 'Rhythm';
+  const ev = (id, hm, title, text) => ['BEGIN:VEVENT', `UID:rhythm-${id}@rhythm-app`, `DTSTAMP:${stamp}`, `DTSTART:${start}T${hm.replace(':', '')}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${text}`, 'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT'];
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Rhythm',
+    ...ev('wake', W.wake, '🌅 Good morning from Rhythm', `${name} says good morning. Open Rhythm for your morning routine.`),
+    ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
+    'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function downloadReminders() {
+  const blob = new Blob([remindersIcs()], { type: 'text/calendar' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'rhythm-reminders.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  toast('Open the file to add the reminders to your calendar 📅');
+}
+
+// ---- Automatic copies: one a day when the app opens, the last 3 kept on this device ----
+// They help after a delete, a bad restore or damaged data. They live in this browser,
+// so they are no replacement for the weekly backup to Files or Drive.
+const AUTO_DB = 'rhythm-backups', AUTO_KEEP = 3;
+let autoCopies = []; // newest first: { k, at, days, projects, photos }
+function autoDb(mode, fn) {
+  return new Promise(resolve => {
+    let req; try { req = indexedDB.open(AUTO_DB, 1); } catch (_) { return resolve(null); }
+    req.onerror = () => resolve(null);
+    req.onupgradeneeded = () => { const db = req.result; for (const n of ['meta', 'copies']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); };
+    req.onsuccess = () => { const db = req.result; let out = null;
+      try { const tx = db.transaction(['meta', 'copies'], mode); fn(tx, v => { out = v; }); tx.oncomplete = () => { db.close(); resolve(out); }; tx.onerror = tx.onabort = () => { db.close(); resolve(null); }; }
+      catch (_) { db.close(); resolve(null); } };
+  });
+}
+async function autoLoad() {
+  const all = await autoDb('readonly', (tx, set) => { const r = tx.objectStore('meta').getAll(); r.onsuccess = () => set(r.result); });
+  autoCopies = (all || []).filter(m => m && isKey(m.k)).sort((a, b) => b.k.localeCompare(a.k));
+  return autoCopies;
+}
+async function autoBackup() {
+  const k = keyOf(today()), days = Object.keys(state.days).length;
+  await autoLoad();
+  // Never let an empty app push out good copies.
+  if (!days || autoCopies.some(m => m.k === k)) return;
+  const o = await buildBackup();
+  const meta = { k, at: o.exportedAt, days, projects: cb && Array.isArray(cb.projects) ? cb.projects.length : 0, photos: Object.keys(o.photos).length };
+  const old = [meta, ...autoCopies].slice(AUTO_KEEP).map(m => m.k);
+  await autoDb('readwrite', tx => { tx.objectStore('copies').put(o, k); tx.objectStore('meta').put(meta, k); old.forEach(x => { tx.objectStore('copies').delete(x); tx.objectStore('meta').delete(x); }); });
+  await autoLoad();
+}
+async function autoRestore(k) {
+  const o = await autoDb('readonly', (tx, set) => { const r = tx.objectStore('copies').get(k); r.onsuccess = () => set(r.result); });
+  if (!o) return toast('That copy could not be read.');
+  ui.autoOffer = false;
+  await restoreBackup(o);
+}
+const autoLabel = m => `${dfmt(parseKey(m.k), { weekday: 'short', day: 'numeric', month: 'short' })} · ${plural(m.days, 'day')}${m.projects ? ` · ${plural(m.projects, 'project')}` : ''}${m.photos ? ` · ${plural(m.photos, 'photo')}` : ''}`;
+// Shown on Today when Rhythm opens without any data but a copy is still here.
+function autoOfferCard() {
+  const m = autoCopies[0]; if (!m || ui.autoOffer === false) return '';
+  return `<section class="card"><h2>💾 Bring your data back?</h2><p class="hint" style="margin:0 0 8px">Rhythm opened without any data, but an automatic copy is still on this device: ${esc(autoLabel(m))}.</p>
+    <div class="btn-row"><button class="btn primary" data-act="auto-restore" data-k="${m.k}">Restore this copy</button><button class="btn" data-act="auto-dismiss">Start fresh</button></div></section>`;
 }
 // Writes a Craft state back into the Craft tab's own storage (used when restoring a backup).
 function cbWriteState(st) {
@@ -317,6 +387,19 @@ function cbWriteState(st) {
     req.onsuccess = () => { const db = req.result; try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(st, 'state'); tx.oncomplete = () => { db.close(); cb = st; resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
   });
 }
+// Removes the Craft state or some photos again (used when undoing a restore).
+function cbDeleteKeys(store, keys) {
+  return new Promise(resolve => {
+    if (!keys.length) return resolve(true);
+    let req; try { req = indexedDB.open('craftboard'); } catch (_) { return resolve(false); }
+    req.onerror = () => resolve(false);
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) {} resolve(false); };
+    req.onsuccess = () => { const db = req.result; if (!db.objectStoreNames.contains(store)) { db.close(); return resolve(true); }
+      try { const tx = db.transaction(store, 'readwrite'); keys.forEach(k => tx.objectStore(store).delete(k)); tx.oncomplete = () => { db.close(); resolve(true); }; tx.onerror = () => { db.close(); resolve(false); }; } catch (_) { db.close(); resolve(false); } };
+  });
+}
+const cbDeleteState = () => cbDeleteKeys('kv', ['state']).then(ok => { if (ok) cb = null; return ok; });
+const cbDeletePhotos = keys => cbDeleteKeys('photos', keys);
 async function readFile(input, kind) {
   const file = input.files && input.files[0]; input.value = '';
   if (!file) return;
@@ -324,13 +407,160 @@ async function readFile(input, kind) {
   if (kind === 'craftphoto') return addCraftPhoto(file, input.dataset.id);
   let o; try { o = JSON.parse(await file.text()); } catch (e) { return toast('That file is not valid JSON.'); }
   if (kind === 'calorie' || (o && o.app === 'calorie-tracker')) return doImportCalorie(o);
+  return restoreBackup(o);
+}
+// Restores a backup object; Undo puts Rhythm, the Craft projects and any overwritten photos back.
+async function restoreBackup(o) {
   try {
-    const prev = JSON.stringify(state); state = normalize(o); save();
-    if (o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects)) await cbWriteState(o.craft);
-    if (o.photos && typeof o.photos === 'object') await cbWritePhotos(o.photos);
+    const prev = JSON.stringify(state);
+    const hasCraft = o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects), hasPhotos = o.photos && typeof o.photos === 'object';
+    // Snapshot the Craft side too, so Undo can put projects and overwritten photos back.
+    const prevCb = hasCraft ? (cb ? JSON.parse(JSON.stringify(cb)) : null) : undefined;
+    let prevPhotos = {};
+    if (hasPhotos) { const all = await cbAllPhotos(); for (const k of Object.keys(o.photos)) if (k in all) prevPhotos[k] = all[k]; }
+    state = normalize(o); save();
+    if (hasCraft) await cbWriteState(o.craft);
+    if (hasPhotos) await cbWritePhotos(o.photos);
     render();
-    toast('Backup restored', { label: 'Undo', fn: () => { state = normalize(JSON.parse(prev)); save(); render(); } });
+    toast('Backup restored', { label: 'Undo', fn: async () => {
+      state = normalize(JSON.parse(prev)); save();
+      if (prevCb) await cbWriteState(prevCb); else if (prevCb === null) await cbDeleteState();
+      if (hasPhotos) { await cbDeletePhotos(Object.keys(o.photos).filter(k => !(k in prevPhotos))); await cbWritePhotos(prevPhotos); }
+      render(); toast('Restore undone');
+    } });
   } catch (e) { toast(e.message || 'Restore failed.'); }
+}
+
+/* ---------- Gifts & notes: love cards, Pom's finds and visits between companion apps, as self-contained links (GIFT-FORMAT.md) ---------- */
+const GIFT_BG = { yarn: '#ffe6c9', seed: '#e2f4d4', nook: '#f4e7d7', rare: '#ece2ff', season: '#dcefff' };
+const giftPage = () => new URL('gift/', location.href).href;
+// Pom as a gift-format look: a rainbow yarn ball, so a partner's app can draw the visitor as it really is.
+const POM_LOOK = { shape: 'yarn', body: '#fff8ee', trim: '#a24bd1', stripes: ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#a24bd1'] };
+function giftFrom() {
+  return { name: giftCut(state.settings.giftName || pomName(), 24), colours: ['#5bcefa', '#f5a9b8', '#ffd400', '#a24bd1'], look: POM_LOOK };
+}
+function openGiftSend(replyTo) { openSheet({ kind: 'gift-send', pick: null, note: '', reply: replyTo || null, sent: null, visit: true }); }
+// One line for the chat, followed by the link.
+function giftLine(m) {
+  const who = (m.from && m.from.name) || 'me';
+  if (m.kind === 'gift') return `🎁 A little gift from ${who}: ${m.item.name} ${m.item.emoji}`;
+  if (m.card && m.card.title) return `${m.card.emoji || '💌'} ${m.card.title}, from ${who}`;
+  return `💌 A little note from ${who}`;
+}
+function buildGift(pick, note, replyTo, visit) {
+  const kind = POM_ITEM[pick] ? 'gift' : 'note';
+  const msg = { fmt: 'rhythm-gift', v: 1, id: (uid() + Math.random().toString(36).slice(2, 6)).slice(0, 16), kind, sent: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), from: giftFrom() };
+  if (note) msg.note = note;
+  if (kind === 'gift') {
+    const it = POM_ITEM[pick], f = state.companion.found.find(x => x.id === pick);
+    msg.item = { emoji: it[1], name: it[2], story: `${pomName()} found it on a night adventure${f ? ` in ${dfmt(parseKey(f.k), { month: 'long' })}` : ''} and wanted you to have it.`.slice(0, 200), colour: GIFT_BG[it[3]] || '#fff4e8' };
+  } else if (String(pick).startsWith('love:') && LOVE[pick.slice(5)]) {
+    const [emoji, title, colours] = LOVE[pick.slice(5)]; msg.card = { emoji, title, colours };
+  } else msg.card = { emoji: '💌', title: 'A little note' };
+  if (visit) msg.visit = true;
+  if (replyTo) msg.reply_to = replyTo;
+  return { msg, text: `${giftLine(msg)}\n${giftPage()}#gift=${toB64url(JSON.stringify(msg))}` };
+}
+// Reads what's typed in the send sheet into the sheet, so a re-render keeps it.
+function giftSendRead() {
+  const ta = $('#g-note'), fe = $('#g-from'), vi = $('#g-visit');
+  if (ta) sheet.note = ta.value; if (fe) sheet.from = fe.value; if (vi) sheet.visit = vi.checked;
+}
+async function sendGift() {
+  giftSendRead();
+  const fn = giftCut(sheet.from ?? '', 24);
+  if (sheet.from !== undefined) { if (fn && fn !== pomName()) state.settings.giftName = fn; else delete state.settings.giftName; save(); }
+  const note = giftCut(String(sheet.note || '').replace(/\r/g, ''), 280).replace(/\s+$/, '');
+  if (!sheet.pick) { toast('Pick what to send first.'); return; }
+  if (sheet.pick === 'note' && !note) { toast('Write a few words for your note.'); return; }
+  const { text } = buildGift(sheet.pick, note, sheet.reply, sheet.visit);
+  sheet.sent = text; sheet.keepScroll = true;
+  if (navigator.share) {
+    try { await navigator.share({ text }); renderSheet(); return; } catch (e) { if (e && e.name === 'AbortError') { sheet.sent = null; return; } }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Copied: paste it in your chat'); } catch (_) { toast('Copy the text below and send it in your chat'); }
+  renderSheet();
+}
+// Takes a gift or note from any text: a pasted chat message, a shared link or this page's own address.
+// Keeps a gift on the shelf (once). Their companion comes along on a visit: it sits with Pom today, and tomorrow's story tells about it.
+function storeGift(g) {
+  if (!g || g.error) return;
+  state.gifts = state.gifts || [];
+  if (state.gifts.some(x => x.id === g.id)) return;
+  state.gifts.push(Object.assign(g, { got: g.got || Date.now(), seen: false })); state.gifts = state.gifts.slice(-200);
+  if (g.visit) { const prev = state.visitor, f = g.from || {}; state.visitor = { n: f.name || 'Friend', cols: lookCols(f.look, f.colours), k: keyOf(today()), told: false, count: ((prev && prev.count) || 0) + 1 }; }
+  save();
+}
+function takeGift(text) {
+  const g = readGift(text);
+  if (!g) { toast('No gift found in that text.'); return false; }
+  if (g.error) { toast('This gift needs a newer version of Rhythm.'); return false; }
+  storeGift(g);
+  if (!sheet) render();
+  openSheet({ kind: 'gift', id: g.id });
+  return true;
+}
+function readGiftHash() {
+  if (!GIFT_RE.test(location.hash)) return false;
+  const h = location.hash; history.replaceState(null, '', location.pathname);
+  if (sheet) closeSheet();
+  ui.view = 'day'; ui.date = today();
+  return takeGift(h);
+}
+async function pasteGift() {
+  try { const t = await navigator.clipboard.readText(); if (GIFT_RE.test(t)) { takeGift(t); return; } } catch (_) { /* no clipboard permission: paste by hand */ }
+  openSheet({ kind: 'gift-paste' });
+}
+const giftIsLove = g => g.kind === 'note' && g.card && g.card.colours;
+function giftThumb(g) { return g.kind === 'gift' ? g.item.emoji : (g.card && g.card.emoji) || '💌'; }
+function giftTitle(g) { return g.kind === 'gift' ? g.item.name : (g.card && g.card.title) || 'A little note'; }
+function giftWho(g) { return (g.from && g.from.name) || 'your partner'; }
+function giftGuest(g, size) { return g.from && (g.from.look || (g.from.colours || []).length) ? pomSvg(size, 'joy', { guest: true, cols: lookCols(g.from.look, g.from.colours) }) : ''; }
+function giftBg(g) { return g.kind === 'gift' ? g.item.colour || '#fff4e8' : giftIsLove(g) ? `linear-gradient(135deg,${g.card.colours[0]},${g.card.colours[1] || g.card.colours[0]})` : ''; }
+
+function giftSendSheet() {
+  const C = state.companion, seen = new Set(), finds = C.found.filter(f => POM_ITEM[f.id] && !seen.has(f.id) && seen.add(f.id)).map(f => POM_ITEM[f.id]), n = pomName();
+  if (sheet.sent) return ['💞 On its way', `<div class="gift-sent">${pomSvg(72, 'joy')}<p>Send this message in your chat. Your partner can open the link, or paste the whole message in their own app.</p><textarea class="gift-text" readonly rows="4">${esc(sheet.sent)}</textarea><p class="hint">A gift is a copy: you keep your own find too.</p></div>`,
+    `<button class="btn" data-act="gift-copy">📋 Copy again</button><button class="btn primary" data-act="close">Done</button>`];
+  const opt = (v, e, l, bg) => `<button type="button" class="gp-it ${sheet.pick === v ? 'on' : ''}" data-act="gift-pick" data-v="${v}" aria-pressed="${sheet.pick === v}"${bg ? ` style="--gp-bg:${bg}"` : ''}><span>${e}</span><small>${esc(l)}</small></button>`;
+  const love = Object.entries(LOVE).map(([id, [e, t, c]]) => opt('love:' + id, e, t, `linear-gradient(135deg,${c[0]}33,${c[1]}33)`)).join('');
+  return [sheet.reply ? '💞 Send one back' : '💞 Send love or a gift',
+    `<p class="muted">It travels as a link, so it works with any app that reads gifts, even one set up differently.</p>
+    <p class="gift-grp">Love and plans</p><div class="gift-pick">${love}${opt('note', '💌', 'Just a note')}</div>
+    <p class="gift-grp">A gift from ${esc(n)}'s finds</p>${finds.length ? `<div class="gift-pick">${finds.map(i => opt(i[0], i[1], i[2])).join('')}</div>` : `<p class="hint">${esc(n)} hasn't found anything yet. Finds come from night adventures.</p>`}
+    <label class="gift-lbl" for="g-note">A few words <small class="muted">(up to 280)</small></label>
+    <textarea id="g-note" rows="3" maxlength="280" placeholder="Thought of you today">${esc(sheet.note || '')}</textarea>
+    <label class="gift-lbl" for="g-from">Signed</label>
+    <input id="g-from" class="gift-from-in" maxlength="24" value="${esc(sheet.from ?? (state.settings.giftName || n))}" placeholder="${esc(n)}">
+    <label class="gift-visit">${pomSvg(40, 'joy')}<span><b>${esc(n)} comes along for a visit</b><small>Sits with your partner's companion for the day</small></span><input type="checkbox" id="g-visit" ${sheet.visit ? 'checked' : ''}></label>`,
+    `<button class="btn primary" data-act="gift-send">💞 Send</button>`];
+}
+function giftSheet() {
+  const g = (state.gifts || []).find(x => x.id === sheet.id); if (!g) return ['Gift', '<p class="muted">This gift is gone.</p>', ''];
+  const when = g.sent ? new Date(g.sent) : g.got ? new Date(g.got) : null, bg = giftBg(g);
+  const body = `<div class="gift-view"><div class="gift-big ${bg ? '' : 'note'}"${bg ? ` style="background:${bg}"` : ''}>${esc(giftThumb(g))}</div><h4>${esc(giftTitle(g))}</h4>${g.kind === 'gift' && g.item.story ? `<p class="gift-story">${esc(g.item.story)}</p>` : ''}
+    ${g.note ? `<blockquote class="gift-note">${esc(g.note).replace(/\n/g, '<br>')}</blockquote>` : ''}
+    <div class="gift-from">${giftGuest(g, 48)}<small>From ${esc(giftWho(g))}${when && !isNaN(when) ? ` · ${esc(dfmt(when, { day: 'numeric', month: 'long' }))}` : ''}${g.visit ? ` · came along for a visit` : ''}</small></div></div>`;
+  return [g.kind === 'gift' ? `🎁 A gift from ${esc(giftWho(g))}` : `💞 From ${esc(giftWho(g))}`, body,
+    `<button class="btn" data-act="gift-del" data-id="${esc(g.id)}">Remove</button><button class="btn" data-act="gift-back" data-id="${esc(g.id)}">💞 Send one back</button><button class="btn primary" data-act="gift-keep" data-id="${esc(g.id)}">${g.seen ? 'Close' : giftIsLove(g) ? '💞 Aww, thanks' : '💝 Keep it'}</button>`];
+}
+function giftPasteSheet() {
+  return ['📥 Paste a gift', `<p class="muted">Paste the whole chat message, or just the link. Only the gift inside is read: nothing is loaded from the internet.</p><textarea id="g-paste" rows="5" placeholder="🎁 A little gift from …"></textarea>`,
+    `<button class="btn primary" data-act="gift-read">Open the gift</button>`];
+}
+// The Gifts & notes shelf on the Pom tab.
+function giftShelfCard() {
+  const G = (state.gifts || []).slice().reverse();
+  return `<section class="card gift-shelf"><h2>💞 Gifts &amp; notes</h2><p class="muted">Love, gifts and visits from your partner. They live here, apart from ${esc(pomName())}'s own finds.</p>
+    ${G.length ? `<div class="gift-row">${G.map(g => { const bg = giftBg(g); return `<button class="gs-it ${g.seen ? '' : 'new'}" data-act="gift-open" data-id="${esc(g.id)}" title="${esc(giftTitle(g))} from ${esc(giftWho(g))}"${bg ? ` style="background:${bg}"` : ''}><span>${esc(giftThumb(g))}</span></button>`; }).join('')}</div>` : '<p class="hint">Nothing yet. When something arrives in your chat, tap Paste a gift.</p>'}
+    <div class="gift-acts"><button class="btn primary sm" data-act="gift-new">💞 Send love or a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div></section>`;
+}
+// Something new from your partner, on Today: love cards float hearts, gifts show their colour.
+function giftCard() {
+  const G = (state.gifts || []).filter(g => !g.seen); if (!G.length) return '';
+  const g = G[G.length - 1], love = giftIsLove(g), more = G.length > 1 ? ` · ${G.length} new` : '';
+  return `<section class="card ${love ? 'love-card' : 'gift-card'}">${love ? `<div class="love-hearts" aria-hidden="true">${'<i>❤</i>'.repeat(7)}</div>` : ''}<div class="love-row"><span class="love-ico">${esc(giftThumb(g))}</span><div><small>${g.kind === 'gift' ? 'A gift' : 'A note'} from ${esc(giftWho(g))}${more}</small><b>${esc(giftTitle(g))}</b>${g.note ? `<p>“${esc(g.note)}”</p>` : ''}</div>${g.visit ? `<span class="gift-guest" title="${esc(giftWho(g))} came along">${giftGuest(g, 44)}</span>` : ''}</div>
+    <div class="gift-acts"><button class="btn primary sm" data-act="${love && G.length === 1 ? 'gift-keep' : 'gift-open'}" data-id="${esc(g.id)}">${love && G.length === 1 ? '💞 Aww, thanks' : '🎁 Open it'}</button><button class="btn sm" data-act="gift-back" data-id="${esc(g.id)}">💞 Send one back</button></div></section>`;
 }
 
 /* ---------- Toast ---------- */

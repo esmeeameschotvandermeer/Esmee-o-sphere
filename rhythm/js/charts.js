@@ -249,12 +249,15 @@ function craftStreamCard(y) {
 const monthBar = mk => { const [y, m] = mk.split('-').map(Number), cur = keyOf(today()).slice(0, 7);
   return `<div class="periodbar"><button class="navbtn" data-act="mo" data-d="-1" aria-label="Previous month">‹</button><div class="period-label"><strong>${esc(dfmt(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' }))}</strong><small>your month</small></div><button class="navbtn" data-act="mo" data-d="1" aria-label="Next month" ${mk >= cur ? 'disabled' : ''}>›</button></div>`; };
 // One folded card with everything that was counted, instead of two lists.
-function monthCountsCard(mk) {
-  const r = monthStats(mk), name = dfmt(parseKey(mk + '-01'), { month: 'long' });
-  const t = [[r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : null, '🍽️', 'regular meals and snacks'], [r.checkins || null, '💭', 'times you checked in with yourself'],
+function monthCountRows(mk) {
+  const r = monthStats(mk);
+  return [[r.planned ? Math.round(r.eaten / r.planned * 100) + '%' : null, '🍽️', 'regular meals and snacks'], [r.checkins || null, '💭', 'times you checked in with yourself'],
     [r.sleeps.length ? fmtH(Math.round(avg(r.sleeps) * 2) / 2) : null, '😴', 'sleep on an average night'], [r.sport || null, '🏋️', 'sport sessions'], [r.walks || null, '🚶', r.walks === 1 ? 'walk' : 'walks'],
     [r.steps || null, '🪜', 'small steps ticked'], [r.bingoN ? `${r.bingoN}/9` : null, '🎯', `bingo${r.bingo ? ` · ${r.bingo === 8 ? 'full card' : plural(r.bingo, 'line')}` : ''}`],
     [r.pauses || null, '🌊', `${r.pauses === 1 ? 'pause' : 'pauses'} for an urge${r.drops.length ? `, urge down ${avg(r.drops).toFixed(0)} on average` : ''}`], [r.resets || null, '💛', r.resets === 1 ? 'kind reset' : 'kind resets'], [r.crafted || null, '🧶', r.crafted === 1 ? 'day crafting' : 'days crafting']].filter(x => x[0] != null);
+}
+function monthCountsCard(mk) {
+  const name = dfmt(parseKey(mk + '-01'), { month: 'long' }), t = monthCountRows(mk);
   return `<details class="card kind-counts kc-fold" ${ui.kcOpen ? 'open' : ''}><summary data-act="kc-toggle"><b>🌷 ${esc(name)}, gently counted</b><small>${t.length ? plural(t.length, 'count') + ' · tap to open' : 'nothing yet'}</small></summary>${t.length ? t.map(([n, e, l]) => `<div class="kc"><span>${e}</span><b>${n}</b><small>${esc(l)}</small></div>`).join('') + '<p class="hint">Only what you did. Nothing here can go down or break.</p>' : '<p class="muted">Your first counts appear as soon as you log something this month.</p>'}</details>`;
 }
 // The month day by day: the same blocks and colours as the year, as a calendar.

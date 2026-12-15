@@ -183,7 +183,48 @@ function normReset(r) {
 }
 /* ---------- Yarn sprite companion ---------- */
 // Glow comes from kind things you did; it is never shown as a score and never goes down.
-const LOVE = { heart: ['❤️', 'Sends you a big heart'], walk: ['🚶', 'Walk together tonight?'], proud: ['🌟', 'So proud of you'], tea: ['🫖', 'I\'ll make you tea'], craft: ['🧶', 'Craft date this weekend?'], hug: ['🤗', 'Hug incoming'] };
+/* ---------- Gift format v1 (see GIFT-FORMAT.md): self-contained gifts between companion apps ---------- */
+const GIFT_RE = /[#&]gift=([A-Za-z0-9_-]{16,4500})/, GIFT_ID = /^[A-Za-z0-9_-]{6,40}$/;
+const toB64url = s => { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64url = s => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+const giftCut = (s, n) => [...String(s ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, n).join('');
+const giftHex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null);
+const giftHexes = (a, n) => (Array.isArray(a) ? a : []).map(giftHex).filter(Boolean).slice(0, n);
+// A visitor's look: body and trim colours, flag stripes, sprinkle dots and a shape (yarn, onigiri…). All optional.
+function giftLookClean(l) {
+  if (!l || typeof l !== 'object') return null;
+  const o = {}, shape = giftCut(l.shape, 16), body = giftHex(l.body), trim = giftHex(l.trim), stripes = giftHexes(l.stripes, 6), dots = giftHexes(l.dots, 6);
+  if (shape) o.shape = shape; if (body) o.body = body; if (trim) o.trim = trim; if (stripes.length) o.stripes = stripes; if (dots.length) o.dots = dots;
+  return Object.keys(o).length ? o : null;
+}
+// Checks and cleans a decoded message. Returns null when it isn't a valid v1 gift, { error } for a newer version.
+function giftClean(o) {
+  if (!o || typeof o !== 'object' || o.fmt !== 'rhythm-gift') return null;
+  if (o.v !== 1) return { error: 'newer-version' };
+  if (!GIFT_ID.test(o.id) || !['gift', 'note'].includes(o.kind)) return null;
+  const out = { fmt: 'rhythm-gift', v: 1, id: o.id, kind: o.kind };
+  if (typeof o.sent === 'string' && !isNaN(Date.parse(o.sent))) out.sent = o.sent;
+  if (o.from && typeof o.from === 'object') { out.from = { name: giftCut(o.from.name, 24), colours: giftHexes(o.from.colours, 4) }; const lk = giftLookClean(o.from.look); if (lk) out.from.look = lk; }
+  if (o.visit === true) out.visit = true;
+  if (o.note) { const n = [...String(o.note).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim()].slice(0, 280).join(''); if (n) out.note = n; }
+  if (o.card && typeof o.card === 'object') { out.card = { emoji: giftCut(o.card.emoji, 8), title: giftCut(o.card.title, 40) }; const cc = giftHexes(o.card.colours, 2); if (cc.length) out.card.colours = cc; }
+  if (o.item && typeof o.item === 'object') out.item = { emoji: giftCut(o.item.emoji, 8), name: giftCut(o.item.name, 40), story: giftCut(o.item.story, 200), colour: giftHex(o.item.colour) };
+  if (GIFT_ID.test(o.reply_to)) out.reply_to = o.reply_to;
+  if (out.kind === 'gift' && !(out.item && out.item.emoji && out.item.name)) return null;
+  return out;
+}
+// Finds a gift anywhere in a piece of text (a chat message, a link, a shared url).
+function readGift(text) {
+  const m = GIFT_RE.exec(String(text || '')); if (!m) return null;
+  let o; try { o = JSON.parse(fromB64url(m[1])); } catch (_) { return null; }
+  return giftClean(o);
+}
+// The colours to draw a visiting companion with (as a yarn ball): from their look, else their colours.
+function lookCols(look, colours) {
+  const l = look || {}, c = [...(l.stripes || []), ...(l.dots || []), l.trim, ...(colours || []), l.body].filter(Boolean);
+  const u = [...new Set(c)].slice(0, 4); return u.length ? u : VISITOR_PALS.ocean;
+}
+const LOVE = { heart: ['❤️', 'A big heart for you', ['#ff5c8a', '#b0207a']], walk: ['🚶', 'Walk together tonight?', ['#3fbf7f', '#2f6fd6']], proud: ['🌟', 'So proud of you', ['#ffb300', '#ff6a3d']], tea: ['🫖', 'I\'ll make you tea', ['#c98a5b', '#7a3fd1']], craft: ['🧶', 'Craft date this weekend?', ['#ff8c00', '#b0207a']], hug: ['🤗', 'Hug incoming', ['#ff7ac8', '#7a3fd1']] };
 const POM_ITEMS = [
   ['y-red', '🧶', 'Poppy red yarn', 'yarn'], ['y-orange', '🧶', 'Marigold yarn', 'yarn'], ['y-yellow', '🧶', 'Sunbeam yarn', 'yarn'], ['y-green', '🧶', 'Moss green yarn', 'yarn'], ['y-blue', '🧶', 'Lake blue yarn', 'yarn'], ['y-violet', '🧶', 'Lilac yarn', 'yarn'],
   ['s-daisy', '🌼', 'Daisy seed', 'seed'], ['s-tulip', '🌷', 'Tulip bulb', 'seed'], ['s-sun', '🌻', 'Sunflower seed', 'seed'], ['s-rose', '🌹', 'Rose cutting', 'seed'], ['s-clover', '🍀', 'Lucky clover', 'seed'], ['s-blossom', '🌸', 'Cherry blossom twig', 'seed'],
@@ -288,6 +329,13 @@ function pomNookSheet() {
   return [`🏡 ${n}'s nook`, body, ''];
 }
 
+// A love card (from the partner page or an older backup) as a note in the gift format.
+function loveToGift(m, t, at, seen, from) {
+  const [emoji, title, colours] = LOVE[m], g = { fmt: 'rhythm-gift', v: 1, id: ('love-' + m + '-' + at).slice(0, 40), kind: 'note', sent: new Date(at).toISOString().replace(/\.\d+Z$/, 'Z'), card: { emoji, title, colours }, got: at, seen: !!seen };
+  if (typeof t === 'string' && t.trim()) g.note = t;
+  if (from) { g.from = from; g.visit = true; }
+  return g;
+}
 function normalize(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.settings) throw new Error('This file is not a Rhythm backup.');
   const out = defaultState(), s = raw.settings || {}, S = out.settings;
@@ -299,6 +347,7 @@ function normalize(raw) {
   S.showCalories = s.showCalories === true;
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
+  { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
   S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true) };
   S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
@@ -322,7 +371,7 @@ function normalize(raw) {
   for (const d of (Array.isArray(raw.dishes) ? raw.dishes : []).slice(0, 3000)) {
     const name = str(d && d.name, 120);
     if (!name) continue;
-    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}), ...(str(d.p, 40) ? { p: str(d.p, 40) } : {}) });
+    out.dishes.push({ id: str(d.id, 40) || uid(), name, kcal: clampInt(d.kcal, 0, 20000), slots: normIds(d.slots, SLOT_IDS), ...(d.fav === true ? { fav: true } : {}), ...(str(d.p, 40) ? { p: str(d.p, 40) } : {}), ...(recipeClean(d.rec) ? { rec: recipeClean(d.rec) } : {}) });
   }
   const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
   for (const k of Object.keys(days)) {
@@ -376,12 +425,19 @@ function normalize(raw) {
   if (isKey(raw.ritual)) out.ritual = raw.ritual;
   if (isKey(raw.eveRitual)) out.eveRitual = raw.eveRitual;
   if (isKey(raw.letterSeen)) out.letterSeen = raw.letterSeen;
+  if (/^\d{4}-\d{2}$/.test(raw.monthLetterSeen)) out.monthLetterSeen = raw.monthLetterSeen;
   if (isKey(raw.backupSnooze)) out.backupSnooze = raw.backupSnooze;
   if (Array.isArray(raw.gpQs)) out.gpQs = raw.gpQs.filter(q => q && typeof q.t === 'string').map(q => ({ id: str(q.id, 40) || uid(), t: str(q.t, 300), at: isKey(q.at) ? q.at : null })).filter(q => q.t).slice(0, 30);
   if (raw.bedNow && isKey(raw.bedNow.k) && isHM(raw.bedNow.at)) out.bedNow = { k: raw.bedNow.k, at: raw.bedNow.at, wake: clampInt(raw.bedNow.wake, 0, 20) || 0 };
   if (raw.nudge && isKey(raw.nudge.k)) out.nudge = { k: raw.nudge.k, id: str(raw.nudge.id, 40) };
-  if (raw.visitor && VISITOR_PALS[raw.visitor.p] && isKey(raw.visitor.k)) out.visitor = { n: str(raw.visitor.n, 20) || 'Friend', p: raw.visitor.p, k: raw.visitor.k, told: !!raw.visitor.told, count: clampInt(raw.visitor.count, 0, 9999) || 1 };
-  out.love = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => ({ id: str(l.id, 60) || uid(), m: l.m, t: str(l.t, 140), at: Number(l.at) || 0, seen: !!l.seen })).slice(-100);
+  if (raw.visitor && isKey(raw.visitor.k)) {
+    const V = raw.visitor, cols = VISITOR_PALS[V.p] || giftHexes(V.cols, 4);
+    if (cols.length) out.visitor = { n: giftCut(V.n, 24) || 'Friend', cols, k: V.k, told: !!V.told, count: clampInt(V.count, 0, 9999) || 1 };
+  }
+  // Love notes from before the gift format become notes on the Gifts & notes shelf.
+  const oldLove = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => loveToGift(l.m, l.t, Number(l.at) || Date.now(), !!l.seen));
+  out.gifts = []; for (const g of [...oldLove, ...(Array.isArray(raw.gifts) ? raw.gifts : [])]) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
+  out.gifts = out.gifts.slice(-200);
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
@@ -499,6 +555,12 @@ let sheet = null, timer = null;
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
 const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];
 const activeMeals = d => state.settings.meals.filter(m => m.on || (d.meals && d.meals[m.id])).sort((a, b) => toMin(a.time) - toMin(b.time));
+// A meal you built from ingredients: how many servings it makes and what goes in (each with kcal for the amount used).
+function recipeClean(r) {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.ing)) return null;
+  const ing = r.ing.slice(0, 60).map(i => { const name = str(i && i.name, 120); if (!name) return null; const o = { name, kcal: clampInt(i.kcal, 0, 20000) }, n = Math.round(Number(i.n)); if (n > 1) o.n = Math.min(50, n); if (str(i.p, 40)) o.p = str(i.p, 40); return o; }).filter(Boolean);
+  return ing.length ? { serv: Math.max(1, Math.min(20, Math.round(Number(r.serv)) || 1)), ing } : null;
+}
 const itemLabel = i => `${i.n > 1 ? i.n + '× ' : ''}${i.name}`;
 const itemKcal = i => (i.kcal || 0) * (i.n || 1);
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);

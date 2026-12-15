@@ -47,31 +47,14 @@ document.addEventListener('visibilitychange', () => { const sc = document.queryS
 function applyTheme() { document.documentElement.dataset.look = state.settings.look; const t = state.settings.theme; if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t; }
 
 function renderDay() {
-  const k = keyOf(ui.date), tk = keyOf(today()), isToday = k === tk, S = state.settings;
-  const d = state.days[k] || {};
-  let h = isToday ? '' : `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button>
-    <div class="period-label"><strong>${isToday ? greeting() : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${esc(dfmt(ui.date, { day: 'numeric', month: 'long', year: ui.date.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${state.wx && state.wx[k] ? ` · ${WX_ICON(state.wx[k].c)} ${state.wx[k].t}°` : ''}</small></div>
-    <button class="navbtn" data-act="day-next" aria-label="Next day" ${isToday ? 'disabled' : ''}>›</button></div>`;
-  if (!isToday) h += `<button class="jump" data-act="day-today">Back to today</button>`;
+  // Every day uses the calm Today layout; past days leave out the today-only parts.
+  const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
+  let h = '';
+  if (!Object.keys(state.days).length && autoCopies.length) h += autoOfferCard();
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) return h + todayBody(k, d);
-  if (isToday) h += craftHero();
-  if ((d.craftPhotos || []).length) h += `<section class="card"><h2>📷 Craft diary</h2><div class="diary">${d.craftPhotos.map(id => `<div class="dph"><img data-cbphoto="${esc(id)}" alt="Craft photo"></div>`).join('')}</div></section>`;
-  h += sleepCard(k, d, isToday);
-  if (isToday) h += nudgeCard(d);
-  h += rhythmCard(d, isToday);
-  h += moodCard(d);
-  h += yarnCard(k, d);
-  h += moveTodayCard(k, d, isToday);
-  if (!isToday) h += craftCard(k);
-  if (isToday) h += ideaCard();
-  h += `<div class="act-row"><button class="btn" data-act="extra">＋ Something in between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>`;
-  h += momentsCard(d);
-  h += shareCard(d, isToday);
-  if (isToday) h += windCard(d);
-  return h;
+  return h + todayBody(k, d);
 }
 function introCard() {
   return `<section class="card intro"><h2>Welcome to Rhythm</h2>
@@ -364,6 +347,7 @@ function renderSettings() {
     <div class="field"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div></div>
     <div class="field"><label for="win">Evening routine starts</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes before bed</option>`).join('')}</select></div>
     <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Open the routines by themselves<small>Morning when you open the app before noon, evening when your window starts.</small></span></label>
+    <div class="rem-box"><b>⏰ Reminders on your phone</b><p class="hint" style="margin:4px 0 8px">Rhythm can't ring by itself, but your calendar can. This adds two daily events with an alarm: wake-up at ${S.windDown.wake} and wind-down at ${hmBefore(S.windDown.bed, S.windDown.win)}. Changed the times? Add them again and the old ones are replaced.</p><button class="btn sm" data-act="rem-ics">📅 Add reminders to my calendar</button></div>
     ${[['morn', '🌅 Morning activities'], ['wind', '🌙 Evening activities']].map(([k, l]) => `<h3 class="rt-h">${l}</h3>
       <div class="rt-list">${S.routine[k].map((a, i) => `<div class="rt-row"><input class="input" value="${esc(a)}" maxlength="80" data-rtk="${k}" data-i="${i}" aria-label="Activity ${i + 1}"><button class="x-btn" data-act="rt-up" data-k="${k}" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="x-btn" data-act="rt-del" data-k="${k}" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}</div>
       <div class="inline" style="margin-top:6px"><input class="input" id="rt-new-${k}" maxlength="80" placeholder="Add an activity"><button class="btn" data-act="rt-add" data-k="${k}">Add</button></div>
@@ -417,7 +401,8 @@ function renderSettings() {
     : `<p class="hint" style="margin:0 0 8px">See whether grey days shift your mood or urges. Only your town's rounded location is sent to Open-Meteo, a free weather service.</p><button class="btn primary sm" data-act="wx-geo" style="margin-bottom:8px">📍 Use my location</button><div class="btn-row"><input class="input" id="wx-town" placeholder="…or type your town, e.g. Utrecht" style="flex:1;min-width:0"><button class="btn sm" data-act="wx-link">Link</button></div>`}</section>
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
-    <button class="btn sm" data-act="couple-send" style="margin-top:8px">Send the reply page to your partner</button></section>
+    <div class="btn-row" style="margin-top:8px"><button class="btn sm" data-act="couple-send">Send the reply page to your partner</button><button class="btn sm primary" data-act="gift-new">💞 Send love or a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div>
+    <p class="hint" style="margin:6px 0 0">Gifts and notes travel as a link in the open Rhythm gift format, so they also work between your Rhythm and your partner's own Rhythm. They land on the Gifts &amp; notes shelf on the Pom tab.</p></section>
   <section class="card"><h2>🧩 Parts of Rhythm</h2><p class="hint" style="margin:0 0 8px">Switch off what you don't use. It disappears everywhere: Today, the ＋ wheel and your routines. What you logged stays.</p><div class="parts">${[['craft', '🎨', 'Crafting', (S.parts || {}).craft !== false, 'part'], ['pom', '🧶', 'Pom', S.companion, 'pom-toggle'], ['challenges', '🏅', 'Challenges', (S.parts || {}).challenges !== false, 'part'], ['bingo', '🎯', 'Bingo', (S.parts || {}).bingo !== false, 'part'], ['cycle', '🩸', 'Cycle', S.cycle !== false, 'cy-toggle'], ['body', '🩺', 'Body notes', S.body !== false, 'gp-toggle'], ['share', '💬', 'Sharing with your partner', S.share.on, 'share-toggle'], ['story', '📖', 'Bedtime story', (S.parts || {}).story !== false, 'part']].map(([p, e, l, on, act]) => `<button class="part ${on ? 'on' : ''}" data-act="${act}" data-p="${p}" aria-pressed="${!!on}"><span>${e}</span>${l}<i>${on ? 'On' : 'Off'}</i></button>`).join('')}</div></section>
   <section class="card"><h2>🩺 Body notes</h2><p class="hint" style="margin:0 0 8px">Part of your morning routine: wake-up time, how standing up went, and brain fog. One more tap for fog in the evening. Make a summary for your huisarts any time.</p><div class="act-row"><button class="btn sm" data-act="gp-toggle">${S.body ? 'Turn off' : 'Turn on'}</button><button class="btn sm" data-act="gp-sum">Summary for my GP</button></div><div class="act-row" style="margin-top:8px"><button class="btn sm" data-act="cy-toggle">${S.cycle !== false ? '🩸 Cycle: on' : '🩸 Cycle: off'}</button>${S.cycle !== false ? '<button class="btn sm" data-act="cy-open">Cycle chart</button>' : ''}</div>${gpSources()}</section>
   <section class="card"><h2>🌊 Pause on your home screen</h2><p class="hint" style="margin:0 0 8px">For a craving, skip the app and go straight to calming down. On Android: press and hold the Rhythm icon on your home screen, then drag <b>🌊 Pause</b> or <b>🆘 SOS</b> to an empty spot. Pause lets you choose; SOS starts the method that works best for you straight away.</p><button class="btn sm" data-act="pause">Try the Pause now</button></section>
@@ -426,6 +411,8 @@ function renderSettings() {
   <section class="card"><h2>Backup</h2>
     <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn primary" data-act="backup-share">💾 Save to Drive / share</button><button class="btn" data-act="export">Download file</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
+    <h3 class="auto-h">Automatic copies</h3><p class="hint" style="margin:0 0 6px">Once a day Rhythm keeps a copy on this device, including Craft and photos. The last ${AUTO_KEEP} are kept. They help after a mistake, but they live in this browser, so keep saving the weekly backup too.</p>
+    ${autoCopies.length ? `<div class="auto-list">${autoCopies.map(m => `<div class="auto-row"><span>${esc(autoLabel(m))}</span><button class="btn sm" data-act="auto-restore" data-k="${m.k}">Restore</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">The first copy is made the next time you open Rhythm with something logged.</p>'}
   </section>
   <a class="card all-apps" href="../index.html"><span>🏠</span><span><b>All my apps</b><small>Back to the Esmee-o-sphere home page</small></span><span>›</span></a>
   <section class="card support"><h2>Getting support</h2>
