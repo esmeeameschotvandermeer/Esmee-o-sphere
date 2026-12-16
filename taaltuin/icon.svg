@@ -1,18 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#2a9d8f"/>
-  <circle cx="256" cy="512" r="210" fill="#8bc34a"/>
-  <path d="M256 330 V230" stroke="#1f6f4a" stroke-width="22" stroke-linecap="round"/>
-  <path d="M256 280 C200 280 170 250 165 205 C215 205 250 230 256 280 Z" fill="#4caf50"/>
-  <path d="M256 260 C312 260 342 230 347 185 C297 185 262 210 256 260 Z" fill="#66bb6a"/>
-  <g transform="translate(256 170)">
-    <circle r="46" fill="#ffd166"/>
-    <g fill="#ef476f">
-      <circle cx="0" cy="-62" r="34"/><circle cx="59" cy="-19" r="34"/><circle cx="36" cy="50" r="34"/>
-      <circle cx="-36" cy="50" r="34"/><circle cx="-59" cy="-19" r="34"/>
-    </g>
-    <circle r="30" fill="#ffd166"/>
+  <circle cx="256" cy="560" r="250" fill="#8bc34a"/>
+  <g transform="translate(256 300)">
+    <path d="M-150 -60 L-140 -215 L-40 -130 Z" fill="#f4a261"/><path d="M150 -60 L140 -215 L40 -130 Z" fill="#f4a261"/>
+    <path d="M-125 -85 L-120 -175 L-62 -128 Z" fill="#f4b6c2"/><path d="M125 -85 L120 -175 L62 -128 Z" fill="#f4b6c2"/>
+    <circle r="150" fill="#f4a261"/>
+    <path d="M-30 -145 l8 40 M0 -150 l0 42 M30 -145 l-8 40" stroke="#c9752a" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="0" cy="62" rx="80" ry="58" fill="#fde7cf"/>
+    <ellipse cx="-55" cy="-5" rx="21" ry="28" fill="#2d3142"/><ellipse cx="55" cy="-5" rx="21" ry="28" fill="#2d3142"/>
+    <circle cx="-47" cy="-16" r="8" fill="#fff"/><circle cx="63" cy="-16" r="8" fill="#fff"/>
+    <path d="M-16 34 h32 l-16 20 z" fill="#e5738a"/>
+    <path d="M0 54 q-14 22 -34 12 M0 54 q14 22 34 12" stroke="#2d3142" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <circle cx="-95" cy="40" r="18" fill="#f4a3b4" opacity=".6"/><circle cx="95" cy="40" r="18" fill="#f4a3b4" opacity=".6"/>
   </g>
-  <g fill="#fff" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="64">
-    <text x="70" y="110">a</text><text x="400" y="120">b</text>
+  <g transform="translate(372 86)">
+    <rect x="-62" y="-44" width="124" height="80" rx="24" fill="#fff"/>
+    <path d="M-30 30 L-44 62 L0 34 Z" fill="#fff"/>
+    <text x="0" y="16" text-anchor="middle" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" font-size="50" fill="#2a9d8f">abc</text>
   </g>
 </svg>

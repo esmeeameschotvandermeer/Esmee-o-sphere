@@ -1,7 +1,7 @@
 {
-  "name": "Taaltuin",
-  "short_name": "Taaltuin",
-  "description": "Oefen talen met korte lesjes, zo vaak als je wilt.",
+  "name": "Unolinguo",
+  "short_name": "Unolinguo",
+  "description": "Oefen talen met paden, levels en een kat die met je meeloopt.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
