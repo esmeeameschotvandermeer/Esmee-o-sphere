@@ -106,6 +106,7 @@ document.addEventListener('click', e => {
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
+    case 'share-pom': if (sheet && sheet.kind === 'share') { sheet.pom = t.dataset.v; document.querySelectorAll('.share-pom .chip').forEach(b => { const on = b.dataset.v === sheet.pom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 100); } break;
     case 'share-pick': if (sheet && sheet.kind === 'share') toggleSharePick(t.dataset.f, t.dataset.v); break;
     case 'pom-story': openSheet({ kind: 'pom-story' }); break;
     case 'plus': openPlus(); break;

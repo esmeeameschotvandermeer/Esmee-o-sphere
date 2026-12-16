@@ -400,7 +400,7 @@ function normalize(raw) {
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
     const off = normIds(dd.trioOff, ['checkin', 'sleep', 'meals3', 'move', 'craft', 'share']); if (off.length) o.trioOff = off;
-    if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300); if (how || help) o.shareNote = { how, help }; }
+    if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300), pom = ['hi', 'hug', 'love', 'cheer', 'night', ''].includes(dd.shareNote.pom) ? dd.shareNote.pom : null; if (how || help || pom != null) { o.shareNote = { how, help }; if (pom != null) o.shareNote.pom = pom; } }
     if (Object.keys(o).length) out.days[k] = o;
   }
   const weeks = raw.weeks && typeof raw.weeks === 'object' ? raw.weeks : {};

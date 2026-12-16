@@ -54,14 +54,17 @@ function importHwf(text) {
 /* ---------- Share a day as an image ---------- */
 function openShare() {
   const k = keyOf(ui.date), d = state.days[k] || {};
-  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', file: null, url: null });
+  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', pom: d.shareNote && d.shareNote.pom != null ? d.shareNote.pom : (nowMin() >= 20 * 60 ? 'night' : 'hi'), file: null, url: null });
   makeShareImage();
+  // Fresh crafting from the Craft app, so the picture never misses what you made today.
+  const s0 = sheet; readCraftboard().then(c => { if (c) cb = c; if (sheet === s0) makeShareImage(); });
 }
 function shareSheet() {
   const S = state.settings;
   return ['💬 Share your day', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
     <div class="field"><label for="sh-how">How are you doing?</label>${shareChips('how')}<textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="Tap some above, or write it in your own words">${esc(sheet.how)}</textarea></div>
     <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label>${shareChips('help')}<textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="Tap some above, or write it in your own words">${esc(sheet.help)}</textarea></div>
+    ${pomOn() ? `<div class="field"><span class="lab">${esc(pomName())} adds a little something</span><div class="chips share-pom">${SHARE_POM.map(([id, e, l]) => `<button type="button" class="chip ${sheet.pom === id ? 'on' : ''}" data-act="share-pom" data-v="${id}" aria-pressed="${sheet.pom === id}">${e} ${esc(l)}</button>`).join('')}<button type="button" class="chip ${!sheet.pom ? 'on' : ''}" data-act="share-pom" data-v="" aria-pressed="${!sheet.pom}">Nothing</button></div></div>` : ''}
     <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
     <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
@@ -74,6 +77,9 @@ const SHARE_PICKS = {
   help: [['🤗', 'A hug'], ['👂', 'Just listen, no fixing'], ['🛋️', 'Cuddle on the couch'], ['🚶', 'A walk together'], ['🍝', 'Take over dinner'], ['🧸', 'Help with the kids'],
     ['☕', 'Make me a cup of tea'], ['🤫', 'Some quiet time for me'], ['💌', 'Tell me something nice'], ['📱', 'Check in on me later'], ['🫶', 'Be patient with me'], ['🙂', 'Nothing, just so you know']]
 };
+// Pom says something on the picture, in a speech bubble.
+const SHARE_POM = [['hi', '👋', 'Says hi'], ['hug', '🤗', 'Sends a hug'], ['love', '💞', 'Sends love'], ['cheer', '🎉', 'Cheers us on'], ['night', '🌙', 'Says good night']];
+const sharePomLine = id => ({ hi: 'Hi from me! 👋', hug: 'A big yarn hug 🤗', love: 'Sending love 💞', cheer: 'You two got this! 🎉', night: 'Sleep tight 🌙' })[id] || '';
 const sharePickRx = w => new RegExp(`(^|[.,;!?]\\s*)${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[.,;!?])`, 'i');
 function sharePicked(f, w) { return sharePickRx(w).test(sheet[f] || ''); }
 function shareChips(f) {
@@ -126,10 +132,11 @@ function wrapText(ctx, text, maxW) {
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
-let pomImgCache = null;
-function pomImage() {
-  if (!pomImgCache) { const im = new Image(); im.onload = () => { if (sheet && sheet.kind === 'share') makeShareImage(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pomSvg(120, 'joy').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); pomImgCache = im; }
-  return pomImgCache.complete && pomImgCache.naturalWidth ? pomImgCache : null;
+const pomImgCache = {};
+function pomImage(mood = 'joy') {
+  let im = pomImgCache[mood];
+  if (!im) { im = pomImgCache[mood] = new Image(); im.onload = () => { if (sheet && sheet.kind === 'share') makeShareImage(); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pomSvg(120, mood).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); }
+  return im.complete && im.naturalWidth ? im : null;
 }
 // The yarn timeline drawn for the shared picture.
 function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
@@ -148,12 +155,12 @@ function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
   for (const c of ev.cis) { const px = X(c.m); ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(px, Y(px), 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = `700 24px ${font}`; ctx.fillText(emoLabel(c.w), px, Y(px) - 24); }
   ctx.font = `30px ${font}`; for (const m of ev.marks) { const px = X(m.m); ctx.fillStyle = '#2a2224'; ctx.fillText(m.ico, px, Y(px) + 52); }
   const pim = pomOn() ? pomImage() : null;
-  if (pim) ctx.drawImage(pim, X(hi) + 2, Y(X(hi)) - 62, 84, 84);
+  if (pim) { ctx.drawImage(pim, X(hi) + 2, Y(X(hi)) - 62, 84, 84); if (ev.crafted) { ctx.font = `32px ${font}`; ctx.fillText('🎨', X(hi) - 20, Y(X(hi)) + 52); } }
   else if (ev.crafted) { ctx.font = `34px ${font}`; ctx.fillText('🧶', X(hi) + 30, Y(X(hi)) + 12); }
   ctx.fillStyle = '#9a8f92'; ctx.font = `500 20px ${font}`; for (let m = Math.ceil(lo / 180) * 180; m <= hi; m += 180) ctx.fillText(`${Math.floor(m / 60) % 24}:00`, X(m), y0 + h - 6);
   ctx.restore();
 }
-function drawShare(k, how, help, photo) {
+function drawShare(k, how, help, photo, pom) {
   const W = 1080, P = 72, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   const c = document.createElement('canvas'), ctx = c.getContext('2d');
   const lines = shareLines(k), date = parseKey(k);
@@ -167,7 +174,7 @@ function drawShare(k, how, help, photo) {
   for (const n of notes) H += 70 + n[1].length * 52 + 40;
   const phH = photo ? 260 : 0, phW = photo ? Math.min(W - 2 * P, Math.round(phH * photo.width / photo.height)) : 0;
   if (photo) H += phH + 50;
-  const yev = yarnEvents(k, state.days[k] || {}), yarnH = yev.cis.length + yev.marks.length >= 1 ? 250 : 0;
+  const yev = yarnEvents(k, state.days[k] || {}), yarnH = yev.cis.length + yev.marks.length >= 1 || yev.crafted || lines.length ? 250 : 0;
   H += yarnH;
   H += 110;
   const SC = 0.6; c.width = Math.round(W * SC); c.height = Math.round(H * SC); ctx.scale(SC, SC);
@@ -183,8 +190,18 @@ function drawShare(k, how, help, photo) {
   ctx.fillStyle = '#fff2b0'; ctx.beginPath(); ctx.arc(W - 110, 78, 30, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#9cc8a3'; ctx.beginPath(); ctx.ellipse(W * .78, 24 + HH + 40, 360, 90, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#86b98f'; ctx.beginPath(); ctx.ellipse(W * .25, 24 + HH + 60, 420, 90, 0, 0, Math.PI * 2); ctx.fill();
-  const hp = pomOn() ? pomImage() : null; if (hp) ctx.drawImage(hp, W - 250, 24 + HH - 150, 130, 130);
+  const hp = pomOn() ? pomImage(pom === 'night' ? 'sleep' : 'joy') : null; if (hp) ctx.drawImage(hp, W - 250, 24 + HH - 150, 130, 130);
   ctx.restore();
+  // Pom's speech bubble, pointing at Pom.
+  const say = hp && sharePomLine(pom);
+  if (say) {
+    ctx.save(); ctx.font = `700 28px ${font}`;
+    const tw = ctx.measureText(say).width, bw = tw + 44, bh = 58, bx = W - 262 - bw, by = 24 + HH - 142;
+    ctx.shadowColor = 'rgba(60,30,90,.14)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; ctx.fillStyle = '#ffffff';
+    roundRect(ctx, bx, by, bw, bh, 29); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx + bw - 6, by + 18); ctx.lineTo(bx + bw + 22, by + 40); ctx.lineTo(bx + bw - 10, by + 42); ctx.closePath(); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = '#7a3fd1'; ctx.textBaseline = 'middle'; ctx.fillText(say, bx + 22, by + bh / 2 + 1); ctx.restore();
+  }
   ctx.fillStyle = '#2a2224'; ctx.font = `800 58px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 24 + 92);
   ctx.font = `600 32px ${font}`; ctx.fillStyle = '#5a4f52'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 24 + 142);
   // Content sits on a white card with the app's thin rainbow edge.
@@ -237,7 +254,7 @@ function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); 
 function makeShareImage() {
   if (!sheet || sheet.kind !== 'share') return;
   const s0 = sheet, ids = (state.days[s0.k] || {}).craftPhotos || [];
-  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo);
+  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo, s0.pom);
   c.toBlob(blob => {
     if (sheet !== s0 || !blob) return;
     if (s0.url) URL.revokeObjectURL(s0.url);
@@ -254,7 +271,7 @@ function makeShareImage() {
 function sendShare() {
   const s0 = sheet; if (!s0 || !s0.file) return;
   const d = dayOf(s0.k, true);
-  if (s0.how.trim() || s0.help.trim()) d.shareNote = { how: str(s0.how, 300), help: str(s0.help, 300) }; else delete d.shareNote;
+  if (s0.how.trim() || s0.help.trim() || s0.pom) d.shareNote = { how: str(s0.how, 300), help: str(s0.help, 300), pom: s0.pom || '' }; else delete d.shareNote;
   const done = () => { d.shared = nowHM(); save(); closeSheet(); render(); };
   const data = { files: [s0.file] };
   if (state.settings.share.reply) { data.text = `Reply with a heart 💞 ${coupleUrl()}`; if (navigator.canShare && !navigator.canShare(data)) delete data.text; }

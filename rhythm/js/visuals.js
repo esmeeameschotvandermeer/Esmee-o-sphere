@@ -95,6 +95,7 @@ function drawGarden({ y }) {
 function yarnEvents(k, d) {
   const cis = (d.checkins || []).filter(c => c.at && c.emotions.some(w => EMO[w])).map(c => ({ m: toMin(c.at), col: emoColor(c.emotions.find(w => EMO[w])), w: c.emotions.find(w => EMO[w]) })).sort((a, b) => a.m - b.m);
   const marks = [];
+  if (d.sleep && d.sleep.up) marks.push({ m: toMin(d.sleep.up), ico: '☀️', l: 'Woke up' });
   for (const e of Object.values(d.meals || {})) if (e.at) marks.push({ m: toMin(e.at), ico: '🍽️', l: 'Meal' });
   for (const e of d.extra || []) if (e.at) marks.push({ m: toMin(e.at), ico: '🍪', l: 'In between' });
   for (const p of d.pauses || []) if (p.at) marks.push({ m: toMin(p.at), ico: '🌊', l: 'Pause' });
