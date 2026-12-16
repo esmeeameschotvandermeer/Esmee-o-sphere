@@ -16,6 +16,8 @@
     fr: { flag: '🇫🇷', tts: 'fr-FR', name: { nl: 'Frans', en: 'French' } },
     de: { flag: '🇩🇪', tts: 'de-DE', name: { nl: 'Duits', en: 'German' } },
     es: { flag: '🇪🇸', tts: 'es-ES', name: { nl: 'Spaans', en: 'Spanish' } },
+    el: { flag: '🇬🇷', tts: 'el-GR', name: { nl: 'Grieks', en: 'Greek' } },
+    ja: { flag: '🇯🇵', tts: 'ja-JP', name: { nl: 'Japans', en: 'Japanese' } },
   };
   const NATIVES = ['nl', 'en'];
   const ACCENTS = {
@@ -24,8 +26,10 @@
     fr: ['é', 'è', 'ê', 'à', 'ç', 'ù', 'ô', 'î', 'œ', "'"],
     de: ['ä', 'ö', 'ü', 'ß'],
     es: ['á', 'é', 'í', 'ó', 'ú', 'ñ', '¿', '¡'],
+    el: [],
+    ja: [],
   };
-  const ARTICLES = ['the', 'a', 'an', 'to', 'le', 'la', 'les', "l'", 'un', 'une', 'der', 'die', 'das', 'ein', 'eine',
+  const ARTICLES = ['ο', 'η', 'το', 'τα', 'οι', 'o', 'i', 'ta', 'oi', 'the', 'a', 'an', 'to', 'le', 'la', 'les', "l'", 'un', 'une', 'der', 'die', 'das', 'ein', 'eine',
     'el', 'los', 'las', 'una', 'uno', 'de', 'het', 'een'];
 
   // ---------- UI text (Dutch and English) ----------
@@ -40,7 +44,7 @@
       good: ['Goed zo!', 'Super!', 'Knap!', 'Top!', 'Geweldig!', 'Yes!'], wrong: 'Bijna! Het goede antwoord:',
       pickWhich: (w) => `Welke is „${w}”?`, newWord: 'Nieuw woord', translate: 'Wat betekent dit?', sayIn: (l) => `Hoe zeg je dit in het ${l}?`,
       listen: 'Wat hoor je?', match: 'Zoek de paren', typeIt: (l) => `Typ dit in het ${l}`, build: 'Maak de zin',
-      buildListen: 'Maak de zin die je hoort', tapWords: 'Tik op de woorden', typeHere: 'Typ hier…',
+      buildListen: 'Maak de zin die je hoort', tapWords: 'Tik op de woorden', typeHere: 'Typ hier…', typeLatin: 'Gewone letters mag ook…',
       accentNote: 'Let op de tekentjes:', fullNote: 'Helemaal:', done: 'Les klaar!', practiceDone: 'Goed geoefend!',
       xpEarned: 'XP verdiend', correctPct: 'goed', time: 'tijd', newFlower: 'Er is een bloem gegroeid in je tuin!',
       home: 'Naar huis', quit: 'Stoppen?', quitYes: 'Ja, stoppen', quitNo: 'Nee, doorgaan', needLesson: 'Maak eerst een les, dan kun je hier oefenen.',
@@ -63,7 +67,7 @@
       good: ['Well done!', 'Super!', 'Great!', 'Brilliant!', 'Awesome!', 'Yes!'], wrong: 'Almost! The right answer:',
       pickWhich: (w) => `Which one is “${w}”?`, newWord: 'New word', translate: 'What does this mean?', sayIn: (l) => `How do you say this in ${l}?`,
       listen: 'What do you hear?', match: 'Find the pairs', typeIt: (l) => `Type this in ${l}`, build: 'Make the sentence',
-      buildListen: 'Make the sentence you hear', tapWords: 'Tap the words', typeHere: 'Type here…',
+      buildListen: 'Make the sentence you hear', tapWords: 'Tap the words', typeHere: 'Type here…', typeLatin: 'Plain letters are fine…',
       accentNote: 'Watch the accents:', fullNote: 'In full:', done: 'Lesson done!', practiceDone: 'Nice practice!',
       xpEarned: 'XP earned', correctPct: 'right', time: 'time', newFlower: 'A flower grew in your garden!',
       home: 'Home', quit: 'Stop?', quitYes: 'Yes, stop', quitNo: 'No, keep going', needLesson: 'Do a lesson first, then you can practise here.',
@@ -79,17 +83,26 @@
   };
 
   // ---------- content index ----------
+  // t: text as shown and spoken, tk: text with tile spaces (Japanese), r: latin letters (Greek, Japanese)
+  function setText(o, l, raw) {
+    const [txt, rom] = String(raw).split('|');
+    o.tk[l] = txt; o.t[l] = l === 'ja' ? txt.replace(/ /g, '') : txt;
+    if (rom) o.r[l] = rom;
+  }
+  const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lab = (o, l) => escH(o.t[l]) + (o.r[l] ? `<small class="rom">${escH(o.r[l])}</small>` : '');
+  const full = (o, l) => o.t[l] + (o.r[l] ? ` (${o.r[l]})` : '');
   const WORDS = []; const SENTS = []; const BY_ID = {};
   UNITS.forEach((u, ui) => {
     u.index = ui;
     u.w = u.words.map((r, i) => {
-      const o = { id: `${u.id}.${i}`, unit: u, kind: 'w', emoji: r[0], t: {} };
-      window.TT_LANGS.forEach((l, li) => { o.t[l] = r[li + 1]; });
+      const o = { id: `${u.id}.${i}`, unit: u, kind: 'w', emoji: r[0], t: {}, r: {}, tk: {} };
+      window.TT_LANGS.forEach((l, li) => setText(o, l, r[li + 1]));
       WORDS.push(o); BY_ID[o.id] = o; return o;
     });
     u.s = u.sentences.map((r, i) => {
-      const o = { id: `${u.id}.s${i}`, unit: u, kind: 's', t: {} };
-      window.TT_LANGS.forEach((l, li) => { o.t[l] = r[li]; });
+      const o = { id: `${u.id}.s${i}`, unit: u, kind: 's', t: {}, r: {}, tk: {} };
+      window.TT_LANGS.forEach((l, li) => setText(o, l, r[li]));
       SENTS.push(o); BY_ID[o.id] = o; return o;
     });
   });
@@ -132,7 +145,7 @@
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const uid = () => Math.random().toString(36).slice(2, 10);
   function norm(s) {
-    return String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?¿¡;:"«»()]/g, ' ').replace(/\s+/g, ' ').trim();
+    return String(s).toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?¿¡;:"«»()。、？！]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   const noAccents = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/œ/g, 'oe');
   function stripArticle(s) {
@@ -143,7 +156,7 @@
     }
     return s;
   }
-  const tokens = (s) => s.split(/\s+/).map((w) => w.replace(/^[.,!?¿¡;:"«»]+|[.,!?¿¡;:"«»]+$/g, '')).filter(Boolean);
+  const tokens = (s) => s.split(/\s+/).map((w) => w.replace(/^[.,!?¿¡;:"«»。、？！]+|[.,!?¿¡;:"«»。、？！]+$/g, '')).filter(Boolean);
 
   // ---------- speech ----------
   let voices = [];
@@ -348,9 +361,9 @@
     const stars = (id) => { const w = c.words[id]; const k = w ? Math.min(3, Math.ceil(w.s / 2)) : 0; return '★'.repeat(k) + '☆'.repeat(3 - k); };
     show(`<div class="sheet-page">
       <h2>${u.emoji} ${esc(u.title[nl] || u.title.en)}</h2>
-      <div class="wordlist">${u.w.map((w) => `<button class="wl-row" data-say="${esc(w.t[tl])}"><span class="wl-e">${w.emoji}</span><span class="wl-t"><b>${esc(w.t[tl])}</b><small>${esc(w.t[nl])}</small></span><span class="stars">${stars(w.id)}</span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
+      <div class="wordlist">${u.w.map((w) => `<button class="wl-row" data-say="${esc(w.t[tl])}"><span class="wl-e">${w.emoji}</span><span class="wl-t"><b>${lab(w, tl)}</b><small>${esc(w.t[nl])}</small></span><span class="stars">${stars(w.id)}</span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
       <h3>${esc(s.sentences)}</h3>
-      <div class="wordlist">${u.s.map((x) => `<button class="wl-row" data-say="${esc(x.t[tl])}"><span class="wl-t"><b>${esc(x.t[tl])}</b><small>${esc(x.t[nl])}</small></span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
+      <div class="wordlist">${u.s.map((x) => `<button class="wl-row" data-say="${esc(x.t[tl])}"><span class="wl-t"><b>${lab(x, tl)}</b><small>${esc(x.t[nl])}</small></span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
       <div class="row-btns"><button class="ghost" id="back">${esc(s.cancel)}</button>${unlocked(c, u) ? `<button class="primary" id="go">${esc(s.start)}</button>` : ''}</div>
     </div>`, 'screen-edit');
     $$('.wl-row').forEach((b) => b.onclick = () => speak(b.dataset.say, tl));
@@ -433,6 +446,14 @@
     return out;
   }
 
+  // drop words whose text repeats in either language (e.g. nose and flower are both はな)
+  function uniq(list) {
+    const p = profile(), seen = new Set();
+    return list.filter((w) => {
+      const a = 'n' + norm(w.t[p.native]), b = 't' + norm(w.t[p.target]);
+      if (seen.has(a) || seen.has(b)) return false; seen.add(a); seen.add(b); return true;
+    });
+  }
   function wordExercise(w, level, voice, notIntro) {
     const types = ['toNative', 'toTarget'];
     if (voice) types.push('listen');
@@ -460,7 +481,7 @@
     const mid = [];
     focus.forEach((w) => { mid.push(wordExercise(w, level, voice)); if (level >= 1 || !stat(c, w.id).n) mid.push(wordExercise(w, level, voice)); });
     const matchSet = level === 0 ? focus.slice() : focus.concat(others(focus[0], 5, u.w.filter((w) => !focus.includes(w)))).slice(0, 5);
-    if (matchSet.length >= 4) mid.push({ type: 'match', items: matchSet });
+    if (uniq(matchSet).length >= 4) mid.push({ type: 'match', items: uniq(matchSet) });
     const sentCount = level === 0 ? 2 : 3;
     const sents = shuffle(u.s).slice(0, sentCount).map((x) => sentenceExercise(x, level, voice));
     let list = intro.concat(shuffle(mid), sents);
@@ -482,7 +503,8 @@
     const focus = weak.slice(0, 6).concat(shuffle(weak.slice(6)).slice(0, 2));
     const list = [];
     focus.forEach((w) => list.push(wordExercise(w, 2, voice, true)));
-    if (focus.length >= 4) list.splice(3, 0, { type: 'match', items: shuffle(focus).slice(0, 5) });
+    const ms = uniq(shuffle(focus)).slice(0, 5);
+    if (ms.length >= 4) list.splice(3, 0, { type: 'match', items: ms });
     const units = new Set(seen.map((w) => w.unit));
     const sents = shuffle(SENTS.filter((x) => units.has(x.unit))).slice(0, 3);
     sents.forEach((x) => list.push(sentenceExercise(x, 2, voice)));
@@ -601,18 +623,18 @@
       const w = ex.item; const opts = shuffle([w, ...others(w, 3)]);
       lessonFrame(`${ex.isNew ? `<span class="tag">⭐ ${esc(s.newWord)}</span>` : ''}
         <h2 class="q">${esc(s.pickWhich(w.t[nl]))}</h2>
-        ${choiceGrid(opts, (o) => `<span class="pic">${o.emoji}</span><span>${esc(o.t[tl])}</span>`)}`);
+        ${choiceGrid(opts, (o) => `<span class="pic">${o.emoji}</span><span>${lab(o, tl)}</span>`)}`);
       const get = wireChoices((i) => speak(opts[i].t[tl], tl));
       wireCheck(ex, (giveUp) => {
         const i = get(); if (i === null && !giveUp) return null;
-        return { ok: !giveUp && opts[i] === w, answer: `${w.emoji} ${w.t[tl]}`, sayAfter: w.t[tl] };
+        return { ok: !giveUp && opts[i] === w, answer: `${w.emoji} ${full(w, tl)}`, sayAfter: w.t[tl] };
       });
     },
     // target word shown, pick the native meaning
     toNative(ex, { s, tl, nl }) {
       const w = ex.item; const opts = shuffle([w, ...others(w, 3)]);
       lessonFrame(`<h2 class="q">${esc(s.translate)}</h2>
-        <div class="prompt">${spkBtn(w.t[tl], tl)}<span class="prompt-txt">${esc(w.t[tl])}</span></div>
+        <div class="prompt">${spkBtn(w.t[tl], tl)}<span class="prompt-txt">${lab(w, tl)}</span></div>
         ${choiceGrid(opts, (o) => `<span>${esc(o.t[nl])}</span>`)}`);
       bindSpeak(); speak(w.t[tl], tl);
       const get = wireChoices();
@@ -626,11 +648,11 @@
       const w = ex.item; const opts = shuffle([w, ...others(w, 3)]);
       lessonFrame(`<h2 class="q">${esc(s.sayIn(tname))}</h2>
         <div class="prompt"><span class="pic big">${w.emoji}</span><span class="prompt-txt">${esc(w.t[nl])}</span></div>
-        ${choiceGrid(opts, (o) => `<span>${esc(o.t[tl])}</span>`)}`);
+        ${choiceGrid(opts, (o) => `<span>${lab(o, tl)}</span>`)}`);
       const get = wireChoices((i) => speak(opts[i].t[tl], tl));
       wireCheck(ex, (giveUp) => {
         const i = get(); if (i === null && !giveUp) return null;
-        return { ok: !giveUp && opts[i] === w, answer: w.t[tl], sayAfter: w.t[tl] };
+        return { ok: !giveUp && opts[i] === w, answer: full(w, tl), sayAfter: w.t[tl] };
       });
     },
     // hear a word, pick what you heard
@@ -638,12 +660,12 @@
       const w = ex.item; const opts = shuffle([w, ...others(w, 3)]);
       lessonFrame(`<h2 class="q">${esc(s.listen)}</h2>
         <div class="prompt center">${spkBtn(w.t[tl], tl, true)}${slowBtn(w.t[tl], tl)}</div>
-        ${choiceGrid(opts, (o) => `<span>${esc(o.t[tl])}</span>`)}`);
+        ${choiceGrid(opts, (o) => `<span>${lab(o, tl)}</span>`)}`);
       bindSpeak(); setTimeout(() => speak(w.t[tl], tl), 250);
       const get = wireChoices();
       wireCheck(ex, (giveUp) => {
         const i = get(); if (i === null && !giveUp) return null;
-        return { ok: !giveUp && opts[i] === w, answer: `${w.t[tl]} = ${w.t[nl]}` };
+        return { ok: !giveUp && opts[i] === w, answer: `${full(w, tl)} = ${w.t[nl]}` };
       });
     },
     // type the target word
@@ -651,7 +673,7 @@
       const w = ex.item;
       lessonFrame(`<h2 class="q">${esc(s.typeIt(tname))}</h2>
         <div class="prompt"><span class="pic big">${w.emoji}</span><span class="prompt-txt">${esc(w.t[nl])}</span></div>
-        <input class="type-in" id="ti" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(s.typeHere)}" lang="${tl}">
+        <input class="type-in" id="ti" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(w.r[tl] ? s.typeLatin : s.typeHere)}" lang="${tl}">
         ${ACCENTS[tl].length ? `<div class="accents">${ACCENTS[tl].map((a) => `<button class="acc" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}`);
       const inp = $('#ti');
       setTimeout(() => inp.focus(), 50);
@@ -662,16 +684,21 @@
         inp.value = inp.value.slice(0, st) + a + inp.value.slice(en); inp.focus(); inp.setSelectionRange(st + a.length, st + a.length); enable(true);
       });
       wireCheck(ex, (giveUp) => {
-        const want = w.t[tl], got = inp.value;
-        if (giveUp) return { ok: false, answer: want, sayAfter: want };
+        const want = w.t[tl], got = inp.value, shown = full(w, tl);
+        if (giveUp) return { ok: false, answer: shown, sayAfter: want };
         if (!got.trim()) return null;
+        if (w.r[tl]) { // Greek / Japanese: the script or the latin letters both count
+          const g = noAccents(norm(got)).replace(/\s+/g, ''), okAny = [want, w.r[tl], stripArticle(want), stripArticle(w.r[tl])]
+            .some((v) => noAccents(norm(v)).replace(/\s+/g, '') === g);
+          return okAny ? { ok: true, note: shown, sayAfter: want } : { ok: false, answer: shown, sayAfter: want };
+        }
         const a = norm(got), b = norm(want);
         if (a === b) return { ok: true, sayAfter: want };
         if (noAccents(a) === noAccents(b)) return { ok: true, note: `${s.accentNote} ${want}`, sayAfter: want };
         const a2 = stripArticle(got), b2 = stripArticle(want);
         if (a2 === b2) return { ok: true, note: a === a2 && a !== b ? `${s.fullNote} ${want}` : null, sayAfter: want };
         if (noAccents(a2) === noAccents(b2)) return { ok: true, note: `${s.accentNote} ${want}`, sayAfter: want };
-        return { ok: false, answer: want, sayAfter: want };
+        return { ok: false, answer: shown, sayAfter: want };
       });
     },
     // tap pairs
@@ -680,7 +707,7 @@
       const left = shuffle(items), right = shuffle(items);
       lessonFrame(`<h2 class="q">${esc(s.match)}</h2>
         <div class="match"><div class="col">${left.map((w) => `<button class="mt" data-id="${w.id}" data-side="n">${esc(w.t[nl])}</button>`).join('')}</div>
-        <div class="col">${right.map((w) => `<button class="mt" data-id="${w.id}" data-side="t">${esc(w.t[tl])}</button>`).join('')}</div></div>`, { noCheck: true });
+        <div class="col">${right.map((w) => `<button class="mt" data-id="${w.id}" data-side="t">${lab(w, tl)}</button>`).join('')}</div></div>`, { noCheck: true });
       let sel = null, left2 = items.length, errors = 0;
       $$('.mt').forEach((b) => b.onclick = () => {
         if (b.classList.contains('done')) return;
@@ -716,26 +743,29 @@
   function builder(ex, { s, tl, nl }, mode) {
     const x = ex.item;
     const outLang = mode === 'native' ? nl : tl;
-    const want = tokens(x.t[outLang]);
-    const wantSet = new Set(want.map((t) => norm(t)));
+    const pairs = (o) => { const a = tokens(o.tk[outLang]), b = o.r[outLang] ? tokens(o.r[outLang]) : [];
+      return a.map((t, i) => ({ t, r: b.length === a.length ? b[i] : '' })); };
+    const want = pairs(x);
+    const wantSet = new Set(want.map((p) => norm(p.t)));
     const pool = [];
-    shuffle(SENTS.filter((o) => o !== x)).forEach((o) => tokens(o.t[outLang]).forEach((t) => {
-      if (!wantSet.has(norm(t)) && !pool.some((p) => norm(p) === norm(t))) pool.push(t);
+    shuffle(SENTS.filter((o) => o !== x)).forEach((o) => pairs(o).forEach((p) => {
+      if (!wantSet.has(norm(p.t)) && !pool.some((q) => norm(q.t) === norm(p.t))) pool.push(p);
     }));
-    const tiles = shuffle(want.concat(pool.slice(0, Math.min(4, 2 + Math.floor(want.length / 3))))).map((t, i) => ({ t, i }));
+    const tiles = shuffle(want.concat(pool.slice(0, Math.min(4, 2 + Math.floor(want.length / 3))))).map((p, i) => ({ t: p.t, r: p.r, i }));
+    const tileHtml = (o) => escH(o.t) + (o.r ? `<small class="rom">${escH(o.r)}</small>` : '');
     const prompt = mode === 'native'
-      ? `<div class="prompt">${spkBtn(x.t[tl], tl)}<span class="prompt-txt">${esc(x.t[tl])}</span></div>`
+      ? `<div class="prompt">${spkBtn(x.t[tl], tl)}<span class="prompt-txt">${lab(x, tl)}</span></div>`
       : mode === 'target'
         ? `<div class="prompt"><span class="prompt-txt">${esc(x.t[nl])}</span></div>`
         : `<div class="prompt center">${spkBtn(x.t[tl], tl, true)}${slowBtn(x.t[tl], tl)}</div>`;
     lessonFrame(`<h2 class="q">${esc(mode === 'listen' ? s.buildListen : s.build)}</h2>${prompt}
       <div class="answer-line" id="al"></div>
-      <div class="bank" id="bank">${tiles.map((o) => `<button class="tile" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>`);
+      <div class="bank" id="bank">${tiles.map((o) => `<button class="tile" data-i="${o.i}">${tileHtml(o)}</button>`).join('')}</div>`);
     bindSpeak();
     if (mode !== 'target') setTimeout(() => speak(x.t[tl], tl), 250);
     const chosen = [];
     const draw = () => {
-      $('#al').innerHTML = chosen.map((i) => `<button class="tile in" data-i="${i}">${esc(tiles.find((o) => o.i === i).t)}</button>`).join('');
+      $('#al').innerHTML = chosen.map((i) => `<button class="tile in" data-i="${i}">${tileHtml(tiles.find((o) => o.i === i))}</button>`).join('');
       $$('#bank .tile').forEach((b) => b.classList.toggle('used', chosen.includes(Number(b.dataset.i))));
       $$('#al .tile').forEach((b) => b.onclick = () => { chosen.splice(chosen.indexOf(Number(b.dataset.i)), 1); sfx.tap(); draw(); });
       enable(chosen.length > 0);
@@ -747,12 +777,12 @@
       draw();
     });
     wireCheck(ex, (giveUp) => {
-      const full = x.t[outLang];
-      if (giveUp) return { ok: false, answer: full, sayAfter: x.t[tl] };
+      const shown = full(x, outLang);
+      if (giveUp) return { ok: false, answer: shown, sayAfter: x.t[tl] };
       if (!chosen.length) return null;
       const got = chosen.map((i) => tiles.find((o) => o.i === i).t).join(' ');
-      const ok = norm(got) === norm(want.join(' '));
-      return { ok, answer: full, sayAfter: x.t[tl] };
+      const ok = norm(got) === norm(want.map((p) => p.t).join(' '));
+      return { ok, answer: shown, sayAfter: x.t[tl] };
     });
   }
 

@@ -9,7 +9,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; background: var(--bg); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); overscroll-behavior-y: none; }
 #app { max-width: 560px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); min-height: 100vh; }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 h2 { font-size: 1.25rem; }
@@ -212,3 +212,39 @@ button:disabled { cursor: default; }
 @keyframes fall { to { transform: translateY(110vh) rotate(260deg); opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 380px) { .grid-pick { grid-template-columns: repeat(6, 1fr); } .side-1 { transform: translateX(50px); } .side-3 { transform: translateX(-50px); } }
+
+/* latin letters under Greek and Japanese */
+.rom { display: block; font-size: .7em; font-weight: 600; color: var(--soft); margin-top: 2px; letter-spacing: .2px; }
+.prompt-txt .rom { font-size: .55em; }
+.tile .rom { font-size: .68em; }
+.choice > span:last-child { text-align: center; }
+html[lang] .choice, .tile, .mt, .prompt-txt { word-break: break-word; }
+
+/* phones */
+@media (max-width: 420px) {
+  #app { padding-left: 12px; padding-right: 12px; }
+  .q { font-size: 1.2rem; margin-bottom: 12px; }
+  .prompt { margin-bottom: 14px; gap: 10px; }
+  .prompt-txt { font-size: 1.35rem; padding: 8px 12px; }
+  .choices { gap: 10px; }
+  .choice { min-height: 66px; padding: 10px 8px; font-size: 1.05rem; }
+  .pic { font-size: 2.2rem; }
+  .pic.big { font-size: 3rem; }
+  .spk-btn.big { width: 92px; height: 92px; font-size: 2.6rem; }
+  .tile { padding: 8px 11px; font-size: 1.05rem; }
+  .ex { padding-top: 16px; }
+  .checkbar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .primary, .ghost, .btn-like { min-height: 48px; padding: 0 16px; }
+  .today { gap: 12px; padding: 14px; }
+  .kids { grid-template-columns: 1fr 1fr; gap: 10px; }
+}
+@media (max-height: 700px) {
+  .ex { padding-top: 10px; }
+  .q { margin-bottom: 8px; }
+  .choice { min-height: 58px; }
+  .pic { font-size: 1.9rem; }
+  .pic.big { font-size: 2.6rem; }
+  .spk-btn.big { width: 80px; height: 80px; }
+  .answer-line { min-height: 54px; margin-bottom: 12px; }
+}
+.tile.used .rom { color: transparent; }

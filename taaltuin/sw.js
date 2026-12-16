@@ -1,7 +1,7 @@
 // Network-first service worker: the app always loads the newest files when online,
 // and falls back to the cached copy when offline (so the kids can practise anywhere).
-const CACHE_NAME = 'taaltuin-shell-v1';
-const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=1', './taaltuin.js?v=1', './words.js?v=1',
+const CACHE_NAME = 'taaltuin-shell-v2';
+const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=2', './taaltuin.js?v=2', './words.js?v=2',
   './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
