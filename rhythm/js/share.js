@@ -146,7 +146,7 @@ function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
   const all = [...ev.cis.map(c => c.m), ...ev.marks.map(m => m.m)];
   const lo = Math.min(360, Math.min(...all) - 20), hi = Math.max(1320, Math.max(...all) + 20);
   const X = m => x0 + 30 + (m - lo) / (hi - lo) * (w - 90), cy = y0 + h / 2 + 14, Y = px => cy + 10 * Math.sin(px / 16) + 4 * Math.sin(px / 46);
-  const stops = ev.cis.length ? ev.cis : [{ m: lo, col: '#b9a8b0' }], gr = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
+  const stops = ev.cis.length ? ev.cis : ['#e40303', '#ff8c00', '#ffd400', '#00a83a', '#3a6bff', '#9b3fd1'].map((col, i) => ({ m: lo + (hi - lo) * i / 5, col })), gr = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
   gr.addColorStop(0, stops[0].col); stops.forEach(s0 => gr.addColorStop(Math.max(0, Math.min(1, (X(s0.m) - X(lo)) / (X(hi) - X(lo)))), s0.col)); gr.addColorStop(1, stops[stops.length - 1].col);
   const path = () => { ctx.beginPath(); for (let px = X(lo); px <= X(hi); px += 3) px === X(lo) ? ctx.moveTo(px, Y(px)) : ctx.lineTo(px, Y(px)); };
   ctx.lineCap = 'round'; path(); ctx.strokeStyle = gr; ctx.lineWidth = 16; ctx.stroke();

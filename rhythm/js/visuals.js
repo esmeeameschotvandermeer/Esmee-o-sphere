@@ -93,10 +93,17 @@ function drawGarden({ y }) {
 /* ---------- More visuals: yarn timeline, pattern web, spiral, urge waves, Pom's map, palettes ---------- */
 // Yarn timeline: the day as one thread that takes the colour of each mood check-in, with knots for moments.
 function yarnEvents(k, d) {
-  const cis = (d.checkins || []).filter(c => c.at && c.emotions.some(w => EMO[w])).map(c => ({ m: toMin(c.at), col: emoColor(c.emotions.find(w => EMO[w])), w: c.emotions.find(w => EMO[w]) })).sort((a, b) => a.m - b.m);
+  // Feelings colour the thread: from check-ins, and also from the moods you noted with a meal or a pause.
+  const mealAt = (id, e) => e.at || (id ? ((state.settings.meals || []).find(m => m.id === id) || {}).time : null) || null;
+  const cis = [], bead = (at, words) => { const w = (words || []).find(x => EMO[x]); const m = toMin(at); if (w && m != null) cis.push({ m, col: emoColor(w), w }); };
+  for (const c of d.checkins || []) bead(c.at, c.emotions);
+  for (const [id, e] of Object.entries(d.meals || {})) bead(mealAt(id, e), e.moods);
+  for (const e of d.extra || []) bead(e.at, e.moods);
+  for (const p of d.pauses || []) bead(p.at, p.moods);
+  cis.sort((a, b) => a.m - b.m);
   const marks = [];
   if (d.sleep && d.sleep.up) marks.push({ m: toMin(d.sleep.up), ico: '☀️', l: 'Woke up' });
-  for (const e of Object.values(d.meals || {})) if (e.at) marks.push({ m: toMin(e.at), ico: '🍽️', l: 'Meal' });
+  for (const [id, e] of Object.entries(d.meals || {})) { const at = mealAt(id, e); if (at) marks.push({ m: toMin(at), ico: '🍽️', l: 'Meal' }); }
   for (const e of d.extra || []) if (e.at) marks.push({ m: toMin(e.at), ico: '🍪', l: 'In between' });
   for (const p of d.pauses || []) if (p.at) marks.push({ m: toMin(p.at), ico: '🌊', l: 'Pause' });
   for (const r of d.resets || []) if (r.at) marks.push({ m: toMin(r.at), ico: '💚', l: 'Kind reset' });
