@@ -24,6 +24,7 @@ Each app lives in its own folder and can be installed on its own:
 - `rhythm/`: Rhythm, the eating, craft and movement companion. It replaced the old Craftboard and Calorie tracker apps and reads their data.
 - `klimaat-de-bilt/`: Klimaat De Bilt (from `bameschot/esmee-agent-workspace`)
 - `paint-98/`: Paint 98 (from `bameschot/esmee-agent-workspace`)
+- `taaltuin/`: Taaltuin, a language practice app for the kids (Dutch or English speakers learning English, French, German, Spanish, Greek, Japanese or Dutch; Greek and Japanese show latin letters under the script). Kid profiles, 12 topics, picture, listening, typing, matching and sentence-building exercises, a practice mode for tricky words, daily goal, streak and a garden that grows with every lesson. No time limit, no account. Add topics in `taaltuin/words.js`.
 
 The tracker only **reads** the other apps' data (they share this site's browser storage); it never changes it.
 
