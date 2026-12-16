@@ -60,11 +60,37 @@ function openShare() {
 function shareSheet() {
   const S = state.settings;
   return ['💬 Share your day', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
-    <div class="field"><label for="sh-how">How are you doing?</label><textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="e.g. Rough afternoon, but I paused and went for a walk">${esc(sheet.how)}</textarea></div>
-    <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label><textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="e.g. A walk together after dinner would be nice">${esc(sheet.help)}</textarea></div>
+    <div class="field"><label for="sh-how">How are you doing?</label>${shareChips('how')}<textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="Tap some above, or write it in your own words">${esc(sheet.how)}</textarea></div>
+    <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label>${shareChips('help')}<textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="Tap some above, or write it in your own words">${esc(sheet.help)}</textarea></div>
     <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
     <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
+}
+// Ready-made words for the two notes. A tap adds the words to the text (or takes them out again);
+// the text stays yours to change or add to.
+const SHARE_PICKS = {
+  how: [['😊', 'Feeling good'], ['😌', 'Calm and steady'], ['💪', 'Proud of myself'], ['🥱', 'Tired'], ['😴', 'Slept badly'], ['😔', 'A bit low'],
+    ['😟', 'Anxious'], ['😩', 'Overwhelmed'], ['😤', 'Irritable'], ['🤕', 'In pain'], ['🩸', 'On my period'], ['🍫', 'Struggling with food']],
+  help: [['🤗', 'A hug'], ['👂', 'Just listen, no fixing'], ['🛋️', 'Cuddle on the couch'], ['🚶', 'A walk together'], ['🍝', 'Take over dinner'], ['🧸', 'Help with the kids'],
+    ['☕', 'Make me a cup of tea'], ['🤫', 'Some quiet time for me'], ['💌', 'Tell me something nice'], ['📱', 'Check in on me later'], ['🫶', 'Be patient with me'], ['🙂', 'Nothing, just so you know']]
+};
+const sharePickRx = w => new RegExp(`(^|[.,;!?]\\s*)${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[.,;!?])`, 'i');
+function sharePicked(f, w) { return sharePickRx(w).test(sheet[f] || ''); }
+function shareChips(f) {
+  return `<div class="chips share-picks" data-picks="${f}">${SHARE_PICKS[f].map(([e, w]) => { const on = sharePicked(f, w);
+    return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="share-pick" data-f="${f}" data-v="${esc(w)}" aria-pressed="${on}">${e} ${esc(w)}</button>`; }).join('')}</div>`;
+}
+function toggleSharePick(f, w) {
+  let t = (sheet[f] || '').trim();
+  if (sharePicked(f, w)) t = t.replace(sharePickRx(w), '$1').replace(/^[\s.,;]+/, '').replace(/([.,;!?])\s*[.,;]+/g, '$1').replace(/[\s.,;]+$/, '').replace(/\s{2,}/g, ' ');
+  else t = t ? `${t.replace(/[\s.,;]+$/, '')}. ${w}` : w;
+  sheet[f] = t.slice(0, 300);
+  const ta = $(`[data-share=${f}]`); if (ta) ta.value = sheet[f];
+  syncShareChips(f);
+  clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 250);
+}
+function syncShareChips(f) {
+  document.querySelectorAll(`[data-picks=${f}] .chip`).forEach(b => { const on = sharePicked(f, b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 function shareLines(k) {
   const d = state.days[k] || {}, S = state.settings, out = [];

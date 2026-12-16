@@ -106,6 +106,7 @@ document.addEventListener('click', e => {
     case 'share': openShare(); break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
+    case 'share-pick': if (sheet && sheet.kind === 'share') toggleSharePick(t.dataset.f, t.dataset.v); break;
     case 'pom-story': openSheet({ kind: 'pom-story' }); break;
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
@@ -295,7 +296,7 @@ document.addEventListener('input', e => {
   if (t.id === 'fdb-q') { ui.fdbQ = t.value; const el = $('#fdb-list'); if (el) el.innerHTML = fdbList(); return; }
   if (t.id === 'fd-q') { ui.fdQ = t.value; const el = $('#fd-list'); if (el) el.innerHTML = myFoodsList(); return; }
   if (sheet && sheet.kind === 'finished' && t.dataset.finnote !== undefined) { sheet.note = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeFinishedImage, 400); return; }
-  if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
+  if (sheet && sheet.kind === 'share' && t.dataset.share) { sheet[t.dataset.share] = t.value; syncShareChips(t.dataset.share); clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 350); return; }
   if (t.dataset.week) {
     const k = keyOf(ui.weekOf); state.weeks[k] = state.weeks[k] || { helped: '', tryNext: '' };
     state.weeks[k][t.dataset.week] = t.value.slice(0, 1000);
