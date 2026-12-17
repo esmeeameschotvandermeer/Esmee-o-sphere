@@ -1,16 +1,22 @@
 // Network-first service worker: the app always loads the newest files when online,
 // and falls back to the cached copy when offline (so the kids can practise anywhere).
-const CACHE_NAME = 'unolinguo-shell-v3';
-const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=3', './taaltuin.js?v=3', './words.js?v=3',
-  './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+// The network fetch uses cache: 'no-cache' (a cheap check with the server), so a new
+// version shows on the next open instead of up to 10 minutes later from the HTTP cache.
+const CACHE_NAME = 'unolinguo-shell-v4';
+const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=4', './taaltuin.js?v=4', './words.js?v=4',
+  './tafels.js?v=1', './tafels.css?v=1', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('unolinguo-shell-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -19,9 +25,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    fetch(req)
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req, res.clone()));
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)); }
         return res;
       })
       .catch(() => caches.match(req, { ignoreSearch: false }).then((hit) => hit || caches.match(req, { ignoreSearch: true })))
