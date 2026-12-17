@@ -481,10 +481,19 @@ function weekStrip(app, today) {
 
 /* ---------------- Daily note ---------------- */
 let noteTimer = null;
+function flushNote() { // save a note still waiting for its half-second pause
+  if (!noteTimer) return;
+  clearTimeout(noteTimer);
+  noteTimer = null;
+  const key = dayKey(), text = $("day-note").value;
+  if (text.trim()) state.notes[key] = text; else delete state.notes[key];
+  save();
+}
 $("day-note").addEventListener("input", e => {
   clearTimeout(noteTimer);
   $("note-status").textContent = "";
   noteTimer = setTimeout(() => {
+    noteTimer = null;
     const key = dayKey(), text = e.target.value.trim();
     if (text) state.notes[key] = e.target.value; else delete state.notes[key];
     save();
@@ -810,10 +819,12 @@ $("import").addEventListener("change", async e => {
 
 /* ---------------- Start ---------------- */
 let shownDay = dayKey();
+let hiddenAt = 0;
 function onReturn() {
-  if (document.hidden) return;
+  if (document.hidden) { hiddenAt = Date.now(); flushNote(); return; }
   shownDay = dayKey();
   refreshExternal(); // picks up anything logged in the other apps
+  if (hiddenAt && Date.now() - hiddenAt > 60_000) checkForUpdate();
 }
 document.addEventListener("visibilitychange", onReturn);
 window.addEventListener("pageshow", e => { if (e.persisted) onReturn(); });
@@ -822,6 +833,33 @@ setInterval(() => { if (dayKey() !== shownDay) { shownDay = dayKey(); render(); 
 render();
 refreshExternal();
 
+/* ---------------- Updates ----------------
+   An installed app stays open in the background on Android, so coming back to
+   it would keep showing the old version. On coming back after a minute or more,
+   compare the tracker's own files with the ones it started with and reload when
+   they changed. Everything is in localStorage, so nothing is lost (a note still
+   waiting to be saved is saved first), and an open app editor is never reloaded. */
+const OWN_FILES = ["index.html", "app.js", "style.css"];
+const fingerprint = () =>
+  Promise.all(OWN_FILES.map(f => fetch(f, { cache: "no-cache" }).then(r => (r.ok ? r.text() : Promise.reject()))))
+    .then(texts => texts.join("\u0000"));
+let startPrint = fingerprint().catch(() => null);
+function reloadNow() {
+  if (dialog.open) return;
+  flushNote();
+  location.reload();
+}
+async function checkForUpdate() {
+  if (!navigator.onLine) return;
+  navigator.serviceWorker?.getRegistration().then(r => r && r.update()).catch(() => {});
+  const [before, now] = await Promise.all([startPrint, fingerprint().catch(() => null)]);
+  if (!before) { startPrint = Promise.resolve(now); return; }
+  if (now && now !== before) reloadNow();
+}
+
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  // A new service worker takes over at once; reload so the page is fetched through it.
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) reloadNow(); });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 }

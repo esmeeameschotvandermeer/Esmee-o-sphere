@@ -1,365 +1,81 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffb83d">
-<meta name="mobile-web-app-capable" content="yes">
-<title>Times Tables</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<script>
-// Registered here, apart from the app script, so an app error can never stop the app installing.
-if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-</script>
-<style>
-:root{
-  --bg:#fff6e5; --card:#ffffff; --text:#2d2a3e; --muted:#6f6a85; --line:#eadfca;
-  --pri:#ff7a1a; --pri-d:#d85f05; --blue:#2f80ed; --blue-d:#1f62c0; --green:#22b35e; --green-d:#178a47;
-  --red:#ef4f4f; --gold:#ffc21a; --purple:#8b5cf6;
-  --r:18px; --font:"Nunito","Trebuchet MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#f3e6cc}
-body{font-family:var(--font);color:var(--text);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
-button:disabled{cursor:default}
-[hidden]{display:none!important}
-#app{position:relative;max-width:520px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
-@media (min-width:560px){#app{box-shadow:0 0 0 1px var(--line),0 10px 40px rgba(80,50,0,.15)}}
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
-.scroll{flex:1;overflow-y:auto;padding:0 16px 24px;-webkit-overflow-scrolling:touch}
-.top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 6px;min-height:60px}
-.top h1{flex:1;margin:0;font-size:24px;font-weight:900;letter-spacing:-.01em}
-.top .title{flex:1;font-size:18px;font-weight:800;text-align:center}
-.icon-btn{width:46px;height:46px;flex:none;border:0;border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--line);font-size:22px;display:grid;place-items:center}
-.icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-.lead{margin:6px 4px 14px;font-size:19px;font-weight:800;text-align:center}
-.muted{color:var(--muted)}
-.btn{display:block;width:100%;border:0;border-radius:var(--r);padding:14px 18px;font-size:20px;font-weight:900;background:#fff;box-shadow:0 4px 0 var(--line);transition:transform .08s}
-.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.btn.pri{background:var(--pri);color:#fff;box-shadow:0 4px 0 var(--pri-d)}
-.btn.blue{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
-.btn.green{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
-.btn.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #b83232}
-.btn:disabled{opacity:.45}
-.btn.small{font-size:16px;padding:10px 14px;width:auto}
-.btn-row{display:flex;gap:10px}
-.btn-row .btn{flex:1}
-.foot{padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-.lang{border:0;border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--line);padding:0 4px;height:46px;display:flex;align-items:center;gap:2px;font-weight:900;font-size:15px}
-.lang span{padding:6px 9px;border-radius:10px;color:var(--muted)}
-.lang span.on{background:var(--blue);color:#fff}
+/* Tafels: times tables 1 to 12 inside Unolinguo, a different game for every table.
+   The kid picks one or more tables; each is practised in order in its own game, then all of them
+   mixed on treasure island. The cat gives the hints and sails the boat; finished rounds give XP and
+   count for Unolinguo's trophies. Stars and the sums per table are kept in the kid's profile
+   (profile.tafels), the settings in Unolinguo's settings (ttUpTo, ttSpeed).
+   It runs in a shadow root on top of the page, so its styles (tafels.css) and Unolinguo's never mix.
+   taaltuin.js hands over what it needs as window.TT_HOST; this file gives back window.Tafels. */
+(() => {
+'use strict';
 
-/* Players */
-.prof-list{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.prof{border:0;border-radius:22px;background:#fff;box-shadow:0 5px 0 var(--line);padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.prof:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
-.prof .av{font-size:58px;line-height:1.1}
-.prof .nm{font-size:20px;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prof .st{font-size:14px;color:var(--muted);font-weight:700}
-.prof.add{background:transparent;border:3px dashed var(--line);box-shadow:none;justify-content:center;min-height:150px;font-size:18px;font-weight:900;color:var(--muted)}
-.hold{position:relative;overflow:hidden;align-self:center;border:0;background:transparent;color:var(--muted);font-weight:800;font-size:15px;padding:10px 16px;border-radius:14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.hold::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--blue) 18%,transparent);transform:scaleX(0);transform-origin:left}
-.hold.holding::before{transform:scaleX(1);transition:transform 2s linear}
-.hold span{position:relative}
+const H = () => window.TT_HOST;
 
-/* Tables */
-.who{flex:1;display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px;min-width:0}
-.who .av{font-size:34px}
-.who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tbl{position:relative;border:3px solid transparent;border-radius:20px;background:#fff;box-shadow:0 4px 0 var(--line);padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:0}
-.tbl .g{font-size:30px;line-height:1.2}
-.tbl .x{font-size:26px;font-weight:900;line-height:1.1}
-.tbl .stars{font-size:15px;letter-spacing:1px}
-.tbl.on{border-color:var(--pri);background:#fff1e3}
-.tbl.on::after{content:"✓";position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-weight:900;font-size:16px;display:grid;place-items:center}
-.tbl .stk{position:absolute;top:4px;left:6px;font-size:14px}
-.stars .s{color:#d9cfbd}
-.stars .s.on{color:var(--gold);text-shadow:0 1px 0 #c98f00}
-.opts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 4px;flex-wrap:wrap}
-.check{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
-.check input{width:24px;height:24px;accent-color:var(--pri)}
+/* ---------- Strings (English and Dutch, by the kid's own language) ---------- */
+const STR = {
+  en: {
+    title: 'Times tables', pickTables: 'Pick one or more tables', all: 'All', none: 'None', orderFirst: 'Start in order', start: 'Start!',
+    go: "Let's go!", tableOf: 'Table of {b}', roundOf: 'Round {i} of {n}', mixedTitle: 'Mixed up!',
+    mixedHow: 'Now all your tables are mixed up. Answer the sums to sail to the treasure!', mixedSub: 'Treasure island',
+    inOrder: 'In order', mixed: 'Mixed', lookFirst: 'Look at the table first:',
+    hintCount: 'Count in steps of {b}:', hintOne: 'One time {b} is just {b}.',
+    wellDone: 'Well done!', firstTry: '{n} of {t} right the first time', again: 'Play again', other: 'Other tables',
+    newSticker: 'New sticker!', newTrophy: 'New trophy!', right: 'right', time: 'time',
+    stopQ: 'Stop practising?', stop: 'Yes, stop', keepGoing: 'No, keep going', back: 'Back',
+    goal: 'GOAL!', saved: 'Saved!', strike: 'Strike!', liftoff: 'Lift-off!', treasure: 'Treasure!',
+    tricky: 'Tricky:', noTricky: 'nothing tricky yet',
+    catPick: ['Which tables shall we practise, {n}?', "Pick your tables, I'll help you!", "Let's do some sums, {n}!", 'Sums! I love sums!'],
+    catGo: ['You can do this!', "I'll help if it's tricky.", 'Ready? Here we go!', "I'm right here with you!"],
+    done3: ['Three stars! Wow!', "Perfect! I'm so proud!", "You're a star!"], done2: ['Nicely done!', 'Good going!'], done1: ['Done! More stars next time?', 'Good practice!'],
+  },
+  nl: {
+    title: 'Tafels', pickTables: 'Kies een of meer tafels', all: 'Alle', none: 'Geen', orderFirst: 'Eerst op volgorde', start: 'Start!',
+    go: 'Daar gaan we!', tableOf: 'Tafel van {b}', roundOf: 'Ronde {i} van {n}', mixedTitle: 'Door elkaar!',
+    mixedHow: 'Nu gaan al je tafels door elkaar. Geef de antwoorden en vaar naar de schat!', mixedSub: 'Schateiland',
+    inOrder: 'Op volgorde', mixed: 'Door elkaar', lookFirst: 'Kijk eerst naar de tafel:',
+    hintCount: 'Tel in stappen van {b}:', hintOne: 'Eén keer {b} is gewoon {b}.',
+    wellDone: 'Goed gedaan!', firstTry: '{n} van de {t} in één keer goed', again: 'Nog een keer', other: 'Andere tafels',
+    newSticker: 'Nieuwe sticker!', newTrophy: 'Nieuwe trofee!', right: 'goed', time: 'tijd',
+    stopQ: 'Stoppen met oefenen?', stop: 'Ja, stoppen', keepGoing: 'Nee, doorgaan', back: 'Terug',
+    goal: 'GOAL!', saved: 'Gestopt!', strike: 'Strike!', liftoff: 'Lancering!', treasure: 'De schat!',
+    tricky: 'Lastig:', noTricky: 'nog niets lastig',
+    catPick: ['Welke tafels gaan we oefenen, {n}?', 'Kies je tafels, ik help je!', 'Zin in sommen, {n}?', 'Sommen! Daar hou ik van!'],
+    catGo: ['Jij kunt dit!', 'Als het lastig is, help ik je.', 'Klaar? Daar gaan we!', 'Ik ben bij je!'],
+    done3: ['Drie sterren! Wauw!', 'Perfect! Ik ben zo trots!', 'Jij bent een ster!'], done2: ['Mooi gedaan!', 'Goed bezig!'], done1: ['Gehaald! Volgende keer meer sterren?', 'Goed geoefend!'],
+  },
+};
+const lang = () => (H().lang() === 'en' ? 'en' : 'nl');
+const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const t = (k, v = {}) => fill(STR[lang()][k] ?? STR.en[k] ?? k, v);
+const tr = o => o[lang()] || o.en;
+const say = (k, v = {}) => { const list = STR[lang()][k]; return fill(list[Math.floor(Math.random() * list.length)], v); };
 
-/* Intro */
-.intro-card{background:#fff;border-radius:24px;box-shadow:0 5px 0 var(--line);padding:16px 16px 18px;text-align:center}
-.intro-card .big{font-size:76px;line-height:1.1}
-.intro-card h2{margin:4px 0 2px;font-size:26px;font-weight:900}
-.intro-card .sub{font-size:17px;font-weight:800;color:var(--pri-d);margin-bottom:6px}
-.intro-card p{margin:6px 0 12px;font-size:17px;line-height:1.4}
-.round-no{text-align:center;font-weight:800;color:var(--muted);margin:2px 0 8px}
-.row-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;text-align:left}
-.row-chips div{background:var(--bg);border-radius:12px;padding:6px 10px;font-size:19px;font-weight:800;white-space:nowrap}
-.row-chips b{color:var(--pri-d)}
-.tbl-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.tbl-chips span{background:var(--bg);border-radius:12px;padding:6px 12px;font-size:20px;font-weight:900}
+/* ---------- Data: profile.tafels and Unolinguo's settings ---------- */
+const data = () => { const p = H().profile(); return p ? H().tafels(p) : null; };
+const upTo = () => (H().settings().ttUpTo === 12 ? 12 : 10);
+const starsOf = (T, b) => T.stars[b] || 0;
+const cat = cls => H().catSVG(cls);
 
-/* Game */
-.gtop{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 4px}
-.gtop .lbl{font-weight:900;font-size:15px;white-space:nowrap}
-.bar{flex:1;height:14px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#56d98b);border-radius:8px;transition:width .4s}
-.cnt{font-weight:900;font-size:15px;min-width:40px;text-align:right}
-.qbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:2px 10px 6px;font-size:clamp(32px,10.5vw,46px);font-weight:900;line-height:1.1;min-height:60px}
-.qbar .ans{min-width:1.6em;padding:0 .15em;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 3px var(--line);text-align:center;color:var(--blue)}
-.qbar .ans.empty{color:#cbbfa8}
-.qbar.good .ans{background:var(--green);color:#fff;box-shadow:none}
-.qbar.bad .ans{background:var(--red);color:#fff;box-shadow:none}
-.stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.scene{position:relative;flex:1;min-height:0;overflow:hidden;margin:0 10px;border-radius:22px;user-select:none;-webkit-user-select:none}
-.hint{margin:0 10px 6px;background:#fff;border-radius:16px;box-shadow:0 3px 0 var(--line);padding:6px 10px 8px;text-align:center}
-.hint .t{font-weight:900;font-size:16px;margin-bottom:4px}
-.hint .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.hint .chips span{min-width:34px;padding:3px 6px;border-radius:9px;background:#fff1e3;font-weight:900;font-size:17px}
-.hint .chips span.q{background:var(--blue);color:#fff}
-.hint .chips span.a{background:var(--green);color:#fff}
-.hint .eq{font-size:22px;font-weight:900;margin-top:4px;color:var(--green-d)}
-.pad{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.keys button{height:clamp(46px,7.2dvh,62px);border:0;border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--line);font-size:28px;font-weight:900}
-.keys button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.keys .ok{background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
-.keys .del{font-size:24px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.choices button{height:clamp(56px,9dvh,76px);border:0;border-radius:18px;font-size:32px;font-weight:900;background:#fff;box-shadow:0 4px 0 var(--line)}
-.choices button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
-.choices button.off{opacity:.35;filter:grayscale(1);pointer-events:none}
-.toast{position:absolute;left:50%;top:42%;z-index:30;transform:translate(-50%,-50%);font-size:40px;font-weight:900;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.35);paint-order:stroke;pointer-events:none;white-space:nowrap}
-.bit{position:absolute;width:10px;height:14px;border-radius:3px;pointer-events:none;z-index:40}
-
-/* Targets shared by the games */
-.tg{position:absolute;border:0;padding:0;background:none;transform:translate(-50%,-50%);display:grid;place-items:center}
-.tg.off{pointer-events:none;filter:grayscale(1);opacity:.35}
-.num{font-weight:900;font-size:24px;line-height:1}
-.badge{position:absolute;min-width:46px;height:36px;padding:0 6px;border-radius:12px;background:#fff;color:var(--text);box-shadow:0 3px 0 rgba(0,0,0,.18);display:grid;place-items:center;font-weight:900;font-size:22px}
-
-/* Results */
-.res-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
-.res{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;box-shadow:0 3px 0 var(--line);padding:10px 12px;font-weight:800;font-size:17px}
-.res .g{font-size:28px}
-.res .t{flex:1}
-.res .stars{font-size:22px}
-.res-big{text-align:center;font-size:72px;line-height:1.1;margin-top:6px}
-.res-title{text-align:center;font-size:30px;font-weight:900;margin:2px 0}
-.res-sub{text-align:center;font-size:18px;font-weight:800;color:var(--muted)}
-.new-stk{text-align:center;margin:10px 0;padding:12px;border-radius:20px;background:linear-gradient(135deg,#fff3c4,#ffe08a);font-weight:900;font-size:20px}
-.new-stk .row{font-size:56px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-
-/* Sticker book */
-.stk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.stk{position:relative;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 4px 0 var(--line);font-size:46px}
-.stk.won{background:radial-gradient(circle at 35% 30%,#fff,#ffe08a);box-shadow:0 4px 0 #e0a800,0 0 0 4px #fff inset}
-.stk:not(.won) .e{filter:grayscale(1);opacity:.2}
-.stk .x{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--pri);color:#fff;font-size:15px;font-weight:900;padding:2px 9px;border-radius:10px}
-.stk:not(.won) .x{background:#cbbfa8}
-
-/* Grown-ups */
-.sec{background:#fff;border-radius:18px;box-shadow:0 3px 0 var(--line);padding:12px 14px;margin:0 0 12px}
-.sec h3{margin:0 0 8px;font-size:18px;font-weight:900}
-.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font-weight:800}
-.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px}
-.seg button{border:0;background:transparent;border-radius:9px;padding:7px 11px;font-weight:900;font-size:15px;color:var(--muted)}
-.seg button.on{background:var(--blue);color:#fff}
-.pl-head{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:900;margin-bottom:6px}
-.pl-head .av{font-size:30px}
-.pl-head .nm{flex:1}
-.trow{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--bg);font-size:15px}
-.trow .x{width:42px;font-weight:900}
-.trow .stars{width:58px;font-size:14px}
-.trow .tr{flex:1;color:var(--muted);font-weight:700}
-.trow .tr b{color:var(--red)}
-.mini{border:0;background:var(--bg);border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px}
-
-/* Dialogs */
-dialog{border:0;border-radius:24px;padding:18px;width:min(92vw,440px);background:var(--bg);color:var(--text)}
-dialog::backdrop{background:rgba(40,30,10,.45)}
-dialog h2{margin:0 0 12px;font-size:22px;font-weight:900;text-align:center}
-.field{width:100%;font:inherit;font-size:22px;font-weight:800;padding:12px 14px;border-radius:14px;border:3px solid var(--line);background:#fff;margin-bottom:12px}
-.field:focus{outline:none;border-color:var(--blue)}
-.av-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
-.av-grid button{border:3px solid transparent;border-radius:14px;background:#fff;font-size:32px;padding:4px 0}
-.av-grid button.on{border-color:var(--pri);background:#fff1e3}
-
-/* ---------- Game scenes ---------- */
-@keyframes bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 7px))}}
-@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}
-@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-
-/* 1 rocket */
-.sc-space{background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 12%,#fff,transparent),radial-gradient(2px 2px at 40% 32%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 40%,#fff,transparent),radial-gradient(1.5px 1.5px at 22% 52%,#fff,transparent),radial-gradient(2px 2px at 60% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 8% 75%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 70%,#fff,transparent),linear-gradient(#0b1033,#25306e 75%,#3b4a8f)}
-.sc-space .moon{position:absolute;right:8%;top:8%;font-size:44px}
-.sc-space .ground{position:absolute;left:0;right:0;bottom:0;height:13%;background:linear-gradient(#5d6b7a,#3c4652)}
-.sc-space .tower{position:absolute;left:calc(50% - 64px);bottom:13%;width:16px;height:46%;background:repeating-linear-gradient(45deg,#b8c2cc 0 4px,transparent 4px 10px),repeating-linear-gradient(-45deg,#b8c2cc 0 4px,transparent 4px 10px);border-left:3px solid #b8c2cc;border-right:3px solid #b8c2cc}
-.sc-space .rocket{position:absolute;left:50%;bottom:13%;font-size:92px;line-height:1;transform:translateX(-50%) rotate(-45deg);transform-origin:50% 50%}
-.sc-space .flame{position:absolute;left:50%;bottom:calc(13% - 34px);font-size:46px;transform:translateX(-50%) rotate(180deg);opacity:0}
-.sc-space .gauge{position:absolute;right:14px;bottom:16%;width:30px;height:58%;border-radius:16px;background:rgba(255,255,255,.15);border:3px solid #fff;overflow:hidden}
-.sc-space .gauge i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffd23f,#ff7a1a);transition:height .5s}
-.sc-space .gtxt{position:absolute;right:8px;bottom:calc(16% - 28px);width:42px;text-align:center;font-size:20px}
-.sc-space .count{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff;pointer-events:none}
-
-/* 2 socks */
-.sc-socks{background:linear-gradient(#bfe6ff,#e6f6ff 55%,#f7e7c8 55%,#f2dcb3)}
-.sc-socks .line{position:absolute;left:0;right:0;top:6%;height:30px;border-bottom:3px solid #7a6a55;border-radius:0 0 50% 50%/0 0 100% 100%}
-.sc-socks .hung{position:absolute;left:4%;right:4%;top:calc(6% + 12px);display:flex;justify-content:center;gap:2px}
-.sc-socks .hung span{font-size:28px;line-height:1;display:flex;margin:0 -3px}
-.sc-socks .sock{font-size:64px;line-height:1}
-.sc-socks .qsock{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
-.sc-socks .qsock .sock{font-size:80px}
-.sc-socks .qsock .badge{position:static;margin-top:-10px;font-size:22px;padding:0 10px}
-.sc-socks .basket{position:absolute;left:5%;right:5%;bottom:3%;height:42%;border-radius:20px 20px 40px 40px;background:repeating-linear-gradient(90deg,#c98b4a 0 10px,#b07434 10px 20px);box-shadow:inset 0 8px 0 #9a6126}
-.sc-socks .tg{width:84px;height:96px}
-.sc-socks .tg .badge{bottom:2px}
-
-/* 3 frog */
-.sc-frog{background:linear-gradient(#9fe3a2 0 16%,#4aa8e8 16%,#3c8fd6 84%,#9fe3a2 84%)}
-.sc-frog .wave{position:absolute;font-size:22px;opacity:.45}
-.sc-frog .pad{position:absolute;width:76px;height:58px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#6fd66a,#2f9a3e);box-shadow:0 4px 0 #1f6e2b;transform:translate(-50%,-50%);display:grid;place-items:center}
-.sc-frog .pad .num{color:#fff;-webkit-text-stroke:1.5px #1f6e2b;paint-order:stroke;font-size:26px}
-.sc-frog .tg{width:84px;height:66px}
-.sc-frog .tg .pad{position:static;transform:none}
-.sc-frog .frog{position:absolute;font-size:54px;line-height:1;transform:translate(-50%,-85%);z-index:5;pointer-events:none}
-.sc-frog .start .num{position:absolute;top:calc(100% + 4px);background:#fff;color:#1f6e2b;-webkit-text-stroke:0;border-radius:10px;padding:2px 8px;font-size:20px}
-.sc-frog .plus{position:absolute;font-size:24px;font-weight:900;color:#fff;-webkit-text-stroke:1.5px #1d5f99;paint-order:stroke;transform:translate(-50%,-50%)}
-
-/* 4 balloons */
-.sc-balloons{background:linear-gradient(#7ec8ff,#c9ecff 70%,#9be07a 70%,#6cc24f)}
-.sc-balloons .cloud{position:absolute;font-size:46px;opacity:.9}
-.sc-balloons .tg{width:84px;height:150px;display:block}
-.sc-balloons .tg.bob{animation:bob 2.4s ease-in-out infinite}
-.balloon{position:relative;width:80px;height:96px;border-radius:50% 50% 48% 48%/55% 55% 45% 45%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 8%,transparent 9%),var(--c);box-shadow:inset -8px -10px 0 rgba(0,0,0,.12);display:grid;place-items:center;position:absolute;left:2px;top:0}
-.balloon::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:10px;transform:translateX(-50%);background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
-.balloon .num{color:#fff;font-size:28px;-webkit-text-stroke:1.5px rgba(0,0,0,.25);paint-order:stroke}
-.string{position:absolute;left:50%;top:100px;width:2px;height:56px;background:#555;opacity:.6}
-
-/* 5 clock */
-.sc-clock{background:radial-gradient(circle at 50% 45%,#fff8e8,#ffe3b3)}
-.sc-clock .box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-.sc-clock svg{position:absolute;inset:11%;width:78%;height:78%}
-.sc-clock .hand{transition:transform .6s cubic-bezier(.4,1.6,.5,1);transform-box:view-box;transform-origin:100px 100px}
-.sc-clock .tg{width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
-.sc-clock .tg .num{font-size:22px}
-
-/* 6 beehive */
-.sc-hive{background:linear-gradient(#fff2b8,#ffd66b)}
-.sc-hive .comb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
-.sc-hive .hrow{display:flex;gap:4px;margin-top:-16px}
-.sc-hive .hrow:first-child{margin-top:0}
-.hex{width:68px;height:76px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#f4c542;display:grid;place-items:center;position:relative}
-.hex::before{content:"";position:absolute;inset:5px;clip-path:inherit;background:#fff6d6}
-.hex span{position:relative;font-weight:900;font-size:16px;color:#b98200}
-.hex.cur::before{background:#fff;box-shadow:none}
-.hex.cur{background:var(--blue)}
-.hex.cur span{color:var(--blue-d);font-size:17px}
-.hex.full::before{background:radial-gradient(circle at 40% 35%,#ffe38a,#f2a900)}
-.hex.full span{color:#7a4a00;font-size:22px}
-.sc-hive .bee{position:absolute;font-size:40px;z-index:5;left:0;top:0;pointer-events:none;transition:transform .7s cubic-bezier(.5,0,.3,1)}
-
-/* 7 rainbow */
-.sc-rainbow{background:linear-gradient(#8fd3ff,#d7f1ff 75%,#a5e08a 75%,#7cc965)}
-.sc-rainbow svg{position:absolute;left:4%;width:92%;bottom:22%;overflow:visible}
-.sc-rainbow .arc{fill:none;stroke-width:9;stroke-linecap:round;transition:stroke .6s,opacity .6s}
-.sc-rainbow .cloud{position:absolute;bottom:18%;font-size:58px}
-.sc-rainbow .sun{position:absolute;right:6%;top:6%;font-size:60px;transform:scale(0);transition:transform .6s cubic-bezier(.4,1.6,.5,1)}
-.sc-rainbow .gold{position:absolute;right:8%;bottom:9%;font-size:44px;transform:scale(0);transition:transform .6s cubic-bezier(.4,1.6,.5,1)}
-.sc-rainbow .drop{position:absolute;font-size:30px;pointer-events:none}
-
-/* 8 octopus */
-.sc-octo{background:radial-gradient(circle at 50% 40%,#5fd0e6,#1b7fb3 70%,#145d8a)}
-.sc-octo .bub{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.5)}
-.sc-octo svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sc-octo .arm{fill:none;stroke:#b05bd6;stroke-width:12;stroke-linecap:round}
-.sc-octo .arm.off{stroke:#7d7d8c;opacity:.4}
-.sc-octo .octo{position:absolute;left:50%;top:50%;font-size:92px;line-height:1;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
-.sc-octo .tg{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e4f6ff);box-shadow:0 0 0 4px #b05bd6,0 4px 8px rgba(0,0,0,.25);z-index:4}
-.sc-octo .tg .num{font-size:22px}
-
-/* 9 bowling */
-.sc-bowl{background:linear-gradient(#2a2440,#3b3260)}
-.sc-bowl .lane{position:absolute;left:4%;right:4%;top:4%;bottom:0;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);background:repeating-linear-gradient(90deg,#e7b97a 0 14px,#dba868 14px 28px)}
-.sc-bowl .gut{position:absolute;top:4%;bottom:0;width:10%;background:#1d1a2e}
-.sc-bowl .tg{width:74px;height:120px}
-.pin{position:relative;width:30px;height:74px;margin:0 auto;background:#fff;border-radius:50% 50% 40% 40%/30% 30% 70% 70%;box-shadow:inset -5px -4px 0 #ddd}
-.pin::before{content:"";position:absolute;left:0;right:0;top:24%;height:9px;background:var(--red);box-shadow:0 14px 0 var(--red)}
-.sc-bowl .tg .badge{position:static;margin-top:6px}
-.sc-bowl .ball{position:absolute;left:50%;bottom:6%;width:54px;height:54px;border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#7d8cff,#2c37a8 60%,#1a2170);z-index:5;pointer-events:none}
-.sc-bowl .ball::before{content:"";position:absolute;left:30%;top:24%;width:7px;height:7px;border-radius:50%;background:#10144a;box-shadow:12px 1px 0 #10144a,5px 11px 0 #10144a}
-
-/* 10 penalty */
-.sc-goal{background:repeating-linear-gradient(180deg,#46b04a 0 34px,#3d9c41 34px 68px)}
-.sc-goal .goal{position:absolute;left:6%;right:6%;top:6%;height:46%;border:7px solid #fff;border-bottom:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 12px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 12px),rgba(0,0,0,.12)}
-.sc-goal .spot{position:absolute;left:50%;top:80%;width:10px;height:6px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
-.sc-goal .keeper{position:absolute;left:50%;top:39%;font-size:66px;line-height:1;transform:translate(-50%,-50%);z-index:4;pointer-events:none}
-.sc-goal .ball{position:absolute;left:50%;top:76%;font-size:44px;line-height:1;transform:translate(-50%,-50%);z-index:5;pointer-events:none}
-.sc-goal .tg{width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#fff 0 46%,var(--red) 47% 58%,#fff 59% 70%,var(--red) 71%);box-shadow:0 3px 8px rgba(0,0,0,.3)}
-.sc-goal .tg .num{font-size:22px}
-
-/* 11 moles */
-.sc-moles{background:linear-gradient(#a7e07c,#7cc455)}
-.sc-moles .flower{position:absolute;font-size:24px}
-.sc-moles .hole{position:absolute;width:31%;height:30%;transform:translate(-50%,-50%);overflow:hidden}
-.sc-moles .hole::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:24%;border-radius:50%;background:radial-gradient(#3b2414,#5b3a1f);z-index:0}
-.sc-moles .tg{position:absolute;left:50%;top:auto;bottom:6%;width:78%;height:92%;transform:translate(-50%,100%);transition:transform .35s cubic-bezier(.3,1.4,.5,1);z-index:1}
-.sc-moles .tg.up{transform:translate(-50%,0)}
-.sc-moles .tg.off{transform:translate(-50%,100%);opacity:0}
-.mole{position:absolute;left:50%;bottom:0;width:78px;height:88px;transform:translateX(-50%);border-radius:40px 40px 12px 12px;background:#8a5a33}
-.mole::before{content:"";position:absolute;left:18px;top:20px;width:10px;height:12px;border-radius:50%;background:#1d120a;box-shadow:32px 0 0 #1d120a}
-.mole::after{content:"";position:absolute;left:30px;top:36px;width:18px;height:13px;border-radius:50%;background:#ff8fab}
-.mole .badge{left:50%;bottom:6px;transform:translateX(-50%)}
-.sc-moles .boom{position:absolute;font-size:36px;pointer-events:none;z-index:6}
-
-/* 12 eggs */
-.sc-eggs{background:linear-gradient(#ffe9b8,#ffd98a 58%,#e3b36a 58%,#d39d52)}
-.sc-eggs .hen{position:absolute;left:50%;top:13%;font-size:64px;line-height:1;transform:translate(-50%,-50%)}
-.sc-eggs .nest{position:absolute;left:8%;right:8%;top:27%;height:26%;border-radius:40px;background:repeating-linear-gradient(-30deg,#c79a4a 0 4px,#a87a32 4px 8px)}
-.sc-eggs .tg{width:70px;height:90px}
-.egg{width:62px;height:80px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,#f4e6cc);box-shadow:inset -5px -6px 0 rgba(0,0,0,.08),0 3px 4px rgba(0,0,0,.2);display:grid;place-items:center}
-.egg .num{font-size:24px;color:#7a4a00}
-.sc-eggs .carton{position:absolute;left:5%;right:5%;bottom:4%;height:34%;border-radius:12px;background:#9fb4c8;box-shadow:inset 0 -6px 0 #7f95aa;display:grid;padding:8px;gap:6px}
-.sc-eggs .cup{border-radius:50%;background:radial-gradient(circle at 50% 60%,#7f95aa,#a9bccf);display:grid;place-items:center;min-height:0;font-weight:900;font-size:16px;color:#7a4a00}
-.sc-eggs .cup.full{background:radial-gradient(circle at 40% 30%,#fff,#f4e6cc);box-shadow:0 2px 3px rgba(0,0,0,.25)}
-.sc-eggs .chick{position:absolute;font-size:40px;pointer-events:none;z-index:6}
-
-/* mixed: treasure island */
-.sc-sea{background:radial-gradient(ellipse at 50% 50%,#7fd6e8,#2a8fc7 75%)}
-.sc-sea .isle{position:absolute;left:8%;right:8%;top:10%;bottom:10%;border-radius:46% 54% 42% 58%/52% 44% 56% 48%;background:radial-gradient(circle at 45% 40%,#ffe7a3,#f0c86a 70%,#d9a84a);box-shadow:0 0 0 10px rgba(255,255,255,.35)}
-.sc-sea svg{position:absolute;inset:0;width:100%;height:100%}
-.sc-sea .path{fill:none;stroke:#a3632a;stroke-width:1.2;stroke-dasharray:2.4 2;stroke-linecap:round}
-.sc-sea .deco{position:absolute;font-size:30px;transform:translate(-50%,-50%)}
-.sc-sea .boat{position:absolute;font-size:42px;line-height:1;transform:translate(-50%,-70%);z-index:5;transition:left 1s ease-in-out,top 1s ease-in-out;pointer-events:none}
-.sc-sea .x{position:absolute;font-size:34px;transform:translate(-50%,-50%);font-weight:900;color:#c0392b}
-.sc-sea .chest{position:absolute;font-size:46px;transform:translate(-50%,-50%)}
-</style>
-</head>
-<body>
-<div id="app">
-
-<section id="sPlayers" class="screen">
-  <div class="top"><h1 data-t="appTitle"></h1><button class="lang" id="langBtn" type="button" aria-label="Language"><span data-l="en">EN</span><span data-l="nl">NL</span></button></div>
+/* ---------- The shadow root with the screens ---------- */
+const hostEl = document.createElement('div');
+hostEl.id = 'tt'; hostEl.hidden = true;
+document.body.appendChild(hostEl);
+const root = hostEl.attachShadow({ mode: 'open' });
+root.innerHTML = `<link rel="stylesheet" href="tafels.css?v=1"><div class="ttapp">
+<section id="sTables" class="screen">
+  <div class="top"><button class="icon-btn" id="ttBack" type="button" aria-label="Back">‹</button><div class="title">🧮 <span data-t="title"></span></div><div class="who" id="ttWho"></div></div>
   <div class="scroll">
-    <p class="lead" data-t="whoPlays"></p>
-    <div id="playerList" class="prof-list"></div>
-  </div>
-  <div class="foot"><button id="grownBtn" class="hold" type="button"><span>🔒 <span data-t="grownUps"></span></span></button></div>
-</section>
-
-<section id="sTables" class="screen" hidden>
-  <div class="top"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button><div class="who"><span class="av"></span><span class="nm"></span></div><button class="icon-btn" id="stickerBtn" type="button" aria-label="Sticker book">📒</button></div>
-  <div class="scroll">
+    <div class="buddy" id="ttBuddy"></div>
     <p class="lead" data-t="pickTables"></p>
     <div id="tblGrid" class="tbl-grid"></div>
     <div class="opts"><button id="allBtn" class="btn small" type="button"></button><label class="check"><input type="checkbox" id="orderFirst"><span data-t="orderFirst"></span></label></div>
   </div>
   <div class="foot"><button id="startBtn" class="btn pri" type="button" data-t="start"></button></div>
 </section>
-
 <section id="sIntro" class="screen" hidden>
   <div class="top"><button class="icon-btn" data-quit type="button" aria-label="Stop">✕</button><div class="title" id="introRound"></div><div style="width:46px"></div></div>
-  <div class="scroll"><div class="intro-card" id="introCard"></div></div>
+  <div class="scroll"><div class="intro-card" id="introCard"></div><div class="buddy" id="introCat" style="margin-top:14px"></div></div>
   <div class="foot"><button id="goBtn" class="btn green" type="button" data-t="go"></button></div>
 </section>
-
 <section id="sGame" class="screen" hidden>
   <div class="gtop"><button class="icon-btn" data-quit type="button" aria-label="Stop">✕</button><span class="lbl" id="gLabel"></span><div class="bar"><i id="gBar"></i></div><span class="cnt" id="gCount"></span></div>
   <div class="qbar" id="qbar"><span id="qSum"></span><span>=</span><span class="ans empty" id="qAns">?</span></div>
@@ -369,123 +85,22 @@ dialog h2{margin:0 0 12px;font-size:22px;font-weight:900;text-align:center}
     <div class="pad" id="pad"></div>
   </div>
 </section>
-
 <section id="sResults" class="screen" hidden>
   <div class="scroll" style="padding-top:calc(16px + env(safe-area-inset-top))">
-    <div class="res-big">🏆</div>
+    <div class="res-cat" id="resCat"></div>
     <div class="res-title" data-t="wellDone"></div>
     <div class="res-sub" id="resSub"></div>
+    <div class="res-stats" id="resStats"></div>
     <div id="resNew"></div>
     <div class="res-list" id="resList"></div>
   </div>
   <div class="foot"><div class="btn-row"><button id="againBtn" class="btn green" type="button" data-t="again"></button><button id="otherBtn" class="btn blue" type="button" data-t="other"></button></div></div>
 </section>
+</div>`;
 
-<section id="sStickers" class="screen" hidden>
-  <div class="top"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button><div class="title" data-t="stickers"></div><div style="width:46px"></div></div>
-  <div class="scroll"><p class="lead muted" style="font-size:16px" data-t="stickerHow"></p><div id="stkGrid" class="stk-grid"></div></div>
-</section>
-
-<section id="sGrown" class="screen" hidden>
-  <div class="top"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button><div class="title" data-t="grownTitle"></div><div style="width:46px"></div></div>
-  <div class="scroll" id="grownBody"></div>
-</section>
-
-<dialog id="dlgPlayer">
-  <h2 id="dpTitle"></h2>
-  <input class="field" id="dpName" maxlength="16" autocomplete="off" enterkeyhint="done">
-  <div class="av-grid" id="dpAv"></div>
-  <div class="btn-row"><button class="btn" type="button" id="dpCancel" data-t="cancel"></button><button class="btn pri" type="button" id="dpSave" data-t="save"></button></div>
-</dialog>
-
-<dialog id="dlgAsk">
-  <h2 id="daText"></h2>
-  <div class="btn-row"><button class="btn" type="button" id="daNo"></button><button class="btn red" type="button" id="daYes"></button></div>
-</dialog>
-
-</div>
-<script>
-(() => {
-'use strict';
-
-/* ---------- Strings (English and Dutch) ---------- */
-const STR = {
-  en: {
-    appTitle: 'Times Tables', whoPlays: 'Who is playing?', newPlayer: 'New player', grownUps: 'Grown-ups (hold)',
-    pickTables: 'Pick one or more tables', all: 'All', none: 'None', orderFirst: 'Start in order', start: 'Start!',
-    go: "Let's go!", tableOf: 'Table of {b}', roundOf: 'Round {i} of {n}', mixedTitle: 'Mixed up!',
-    mixedHow: 'Now all your tables are mixed up. Answer the sums to sail to the treasure!', mixedSub: 'Treasure island',
-    inOrder: 'In order', mixed: 'Mixed', lookFirst: 'Look at the table first:',
-    hintCount: 'Count in steps of {b}:', hintOne: 'One time {b} is just {b}.', tryAgain: 'Try again!',
-    wellDone: 'Well done!', firstTry: '{n} of {t} right the first time', again: 'Play again', other: 'Other tables',
-    newSticker: 'New sticker!', stickers: 'Sticker book', stickerHow: 'Get 3 stars on a table to win its sticker. The 3rd star comes from the mixed round.',
-    stopQ: 'Stop practising?', stop: 'Stop', keepGoing: 'Keep going', name: 'Name', save: 'Save', cancel: 'Cancel',
-    addPlayer: 'New player', editPlayer: 'Change player', grownTitle: 'Grown-ups', settings: 'Settings', language: 'Language',
-    sound: 'Sound', on: 'On', off: 'Off', speed: 'Moving games', calm: 'Still', slow: 'Slow', fast: 'Fast',
-    upTo: 'Sums up to', players: 'Players', tricky: 'Tricky:', noTricky: 'nothing tricky yet', notPlayed: 'not played yet',
-    edit: 'Change', del: 'Delete', reset: 'Reset progress', delQ: 'Delete {name} and all progress?', resetQ: 'Reset all progress of {name}?',
-    yes: 'Yes', no: 'No', goal: 'GOAL!', saved: 'Saved!', strike: 'Strike!', liftoff: 'Lift-off!', treasure: 'Treasure!',
-    speedHelp: 'How fast balloons and moles move. Moving never makes an answer wrong.',
-    upToHelp: 'In order: 1 × up to this number. Mixed uses the same sums.',
-    statsHelp: 'Stars per table and the sums answered wrong most often (✗ wrong, ✓ right first time).',
-    newPlayerCard: 'New player', starsTotal: '{n} stars', back: 'Back',
-  },
-  nl: {
-    appTitle: 'Tafels oefenen', whoPlays: 'Wie gaat er spelen?', newPlayer: 'Nieuwe speler', grownUps: 'Voor ouders (vasthouden)',
-    pickTables: 'Kies een of meer tafels', all: 'Alle', none: 'Geen', orderFirst: 'Eerst op volgorde', start: 'Start!',
-    go: 'Daar gaan we!', tableOf: 'Tafel van {b}', roundOf: 'Ronde {i} van {n}', mixedTitle: 'Door elkaar!',
-    mixedHow: 'Nu gaan al je tafels door elkaar. Geef de antwoorden en vaar naar de schat!', mixedSub: 'Schateiland',
-    inOrder: 'Op volgorde', mixed: 'Door elkaar', lookFirst: 'Kijk eerst naar de tafel:',
-    hintCount: 'Tel in stappen van {b}:', hintOne: 'Eén keer {b} is gewoon {b}.', tryAgain: 'Probeer het nog eens!',
-    wellDone: 'Goed gedaan!', firstTry: '{n} van de {t} in één keer goed', again: 'Nog een keer', other: 'Andere tafels',
-    newSticker: 'Nieuwe sticker!', stickers: 'Stickerboek', stickerHow: 'Haal 3 sterren bij een tafel en win de sticker. De 3e ster haal je in de ronde door elkaar.',
-    stopQ: 'Stoppen met oefenen?', stop: 'Stoppen', keepGoing: 'Verder spelen', name: 'Naam', save: 'Opslaan', cancel: 'Annuleren',
-    addPlayer: 'Nieuwe speler', editPlayer: 'Speler aanpassen', grownTitle: 'Voor ouders', settings: 'Instellingen', language: 'Taal',
-    sound: 'Geluid', on: 'Aan', off: 'Uit', speed: 'Bewegende spellen', calm: 'Stil', slow: 'Langzaam', fast: 'Snel',
-    upTo: 'Sommen tot en met', players: 'Spelers', tricky: 'Lastig:', noTricky: 'nog niets lastig', notPlayed: 'nog niet gespeeld',
-    edit: 'Aanpassen', del: 'Verwijderen', reset: 'Voortgang wissen', delQ: '{name} en alle voortgang verwijderen?', resetQ: 'Alle voortgang van {name} wissen?',
-    yes: 'Ja', no: 'Nee', goal: 'GOAL!', saved: 'Gestopt!', strike: 'Strike!', liftoff: 'Lancering!', treasure: 'De schat!',
-    speedHelp: 'Hoe snel ballonnen en mollen bewegen. Bewegen maakt een antwoord nooit fout.',
-    upToHelp: 'Op volgorde: 1 × tot en met dit getal. Door elkaar gebruikt dezelfde sommen.',
-    statsHelp: 'Sterren per tafel en de sommen die het vaakst fout gingen (✗ fout, ✓ in één keer goed).',
-    newPlayerCard: 'Nieuwe speler', starsTotal: '{n} sterren', back: 'Terug',
-  },
-};
-const t = (k, v = {}) => (STR[D.lang][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
-const tr = o => o[D.lang] || o.en;
-
-/* ---------- Saved data ---------- */
-const KEY = 'times-tables:v1';
-const AVATARS = ['🦊', '🐼', '🦁', '🐯', '🐨', '🐸', '🐵', '🦄', '🐶', '🐱', '🐰', '🐧', '🦖', '🐢', '🐬'];
-function load() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!d || typeof d !== 'object') d = {};
-  return {
-    lang: d.lang === 'nl' || d.lang === 'en' ? d.lang : (/^nl\b/i.test(navigator.language || '') ? 'nl' : 'en'),
-    sound: d.sound !== false,
-    speed: ['calm', 'slow', 'fast'].includes(d.speed) ? d.speed : 'slow',
-    upTo: d.upTo === 12 ? 12 : 10,
-    players: Array.isArray(d.players) ? d.players.filter(p => p && p.id).map(p => ({
-      id: p.id, name: String(p.name || '?'), av: p.av || '🦊', stars: p.stars || {}, sums: p.sums || {},
-      sel: Array.isArray(p.sel) ? p.sel.filter(n => n >= 1 && n <= 12) : [], orderFirst: p.orderFirst !== false,
-    })) : [],
-    current: d.current || null,
-  };
-}
-const D = load();
-let saveTimer = 0;
-function save(now) {
-  clearTimeout(saveTimer);
-  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
-  if (now) w(); else saveTimer = setTimeout(w, 300);
-}
-addEventListener('pagehide', () => save(true));
-const player = () => D.players.find(p => p.id === D.current) || null;
-const starsOf = (p, b) => p.stars[b] || 0;
 
 /* ---------- Little helpers ---------- */
-const $ = s => document.querySelector(s);
+const $ = s => root.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rnd = n => Math.floor(Math.random() * n);
@@ -494,12 +109,12 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const anim = (el, kf, o) => { try { return el.animate(kf, typeof o === 'number' ? { duration: o, easing: 'ease-in-out', fill: 'forwards' } : { fill: 'forwards', ...o }).finished.catch(() => {}); } catch { return Promise.resolve(); } };
 const starRow = (n, of = 3) => `<span class="stars">${range(1, of).map(i => `<span class="s${i <= n ? ' on' : ''}">★</span>`).join('')}</span>`;
 function mk(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+const pick = a => a[rnd(a.length)];
 
 /* ---------- Sounds (made on the fly, no files) ---------- */
 let AC = null;
 function ac() {
-  if (!D.sound) return null;
+  if (!H().settings().sound) return null;
   try {
     if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
@@ -551,174 +166,88 @@ function toast(host, text, color = '#ffc21a', ms = 1100) {
     { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translate(-50%,-60%) scale(1)', opacity: 0 }], { duration: ms }).then(() => e.remove());
 }
 
-/* ---------- Screens and the Android back button ----------
-   Every screen opened with nav() gets a history entry, so the phone's back button goes back a screen.
-   During practice (intro, game) back asks whether to stop instead. */
-const SCREENS = { players: 'sPlayers', tables: 'sTables', intro: 'sIntro', game: 'sGame', results: 'sResults', stickers: 'sStickers', grown: 'sGrown' };
-let cur = 'players';
-const stack = ['players'];
-let leaving = false;
+/* ---------- Screens, opening and closing, and the Android back button ----------
+   Opening the tables adds one history entry. Back on the table picker closes the tables (back to
+   Unolinguo's home); during practice (intro, game) back asks whether to stop; on the results it goes
+   to the table picker. */
+const SCREENS = { tables: 'sTables', intro: 'sIntro', game: 'sGame', results: 'sResults' };
+let cur = 'tables', opened = false;
 function show(name) {
-  for (const [k, id] of Object.entries(SCREENS)) document.getElementById(id).hidden = k !== name;
+  for (const [k, id] of Object.entries(SCREENS)) root.getElementById(id).hidden = k !== name;
   cur = name;
-  if (name === 'players') drawPlayers();
-  if (name === 'tables') drawTables();
-  if (name === 'stickers') drawStickers();
-  if (name === 'grown') drawGrown();
+  if (name === 'tables') drawTables(true);
 }
-function nav(name) { stack.push(name); history.pushState({ n: stack.length }, ''); show(name); }
-function back() { history.back(); }
-addEventListener('popstate', () => {
-  if ((cur === 'game' || cur === 'intro') && !leaving) { history.pushState({ n: stack.length }, ''); askQuit(); return; }
-  leaving = false;
-  if (stack.length > 1) stack.pop();
-  if (cur === 'game' || cur === 'intro' || cur === 'results') endSession();
-  show(stack[stack.length - 1]);
-});
-document.addEventListener('click', e => {
-  if (e.target.closest('[data-back]')) { SFX.tap(); back(); }
-  else if (e.target.closest('[data-quit]')) { SFX.tap(); askQuit(); }
-});
-
 function applyLang() {
-  document.documentElement.lang = D.lang;
-  document.title = t('appTitle');
-  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
-  document.querySelectorAll('#langBtn [data-l]').forEach(e => e.classList.toggle('on', e.dataset.l === D.lang));
+  root.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  $('#ttBack').setAttribute('aria-label', t('back'));
 }
-$('#langBtn').addEventListener('click', () => { D.lang = D.lang === 'en' ? 'nl' : 'en'; save(); applyLang(); show(cur); SFX.tap(); });
+function open() {
+  if (!H().profile() || opened) return;
+  opened = true;
+  applyLang();
+  hostEl.hidden = false;
+  document.getElementById('app').hidden = true;
+  history.pushState({ tt: 1 }, '');
+  show('tables');
+}
+function close() {
+  if (!opened) return;
+  endSession();
+  if (askOv) askOv.done(false);
+  opened = false;
+  hostEl.hidden = true;
+  document.getElementById('app').hidden = false;
+  H().home();
+}
+addEventListener('popstate', () => {
+  if (!opened) return;
+  if (askOv) { history.pushState({ tt: 1 }, ''); askOv.done(false); return; }
+  if (cur === 'game' || cur === 'intro') { history.pushState({ tt: 1 }, ''); askQuit(); return; }
+  if (cur === 'results') { history.pushState({ tt: 1 }, ''); endSession(); show('tables'); return; }
+  close();
+});
+$('#ttBack').addEventListener('click', () => { SFX.tap(); if (history.state && history.state.tt) history.back(); else close(); });
+root.addEventListener('click', e => { if (e.target.closest('[data-quit]')) { SFX.tap(); askQuit(); } });
 
-function ask(text, yes, no = t('no')) {
+// Questions are asked the Unolinguo way: a sheet from the bottom with the cat (styled by taaltuin.css).
+let askOv = null;
+function ask(text, yes, no) {
   return new Promise(res => {
-    const d = $('#dlgAsk');
-    $('#daText').textContent = text; $('#daYes').textContent = yes; $('#daNo').textContent = no;
-    const done = v => { d.close(); res(v); };
-    $('#daYes').onclick = () => done(true); $('#daNo').onclick = () => done(false);
-    d.oncancel = e => { e.preventDefault(); done(false); };
-    d.showModal();
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = `<div class="sheet center">${cat('idle quit-cat')}<h2>${esc(text)}</h2>
+      <button class="primary wide" data-a="no">${esc(no)}</button><button class="ghost wide" data-a="yes">${esc(yes)}</button></div>`;
+    const done = v => { ov.remove(); askOv = null; res(v); };
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === 'yes'); });
+    document.body.appendChild(ov);
+    askOv = { done };
   });
 }
 
-/* ---------- Players ---------- */
-function drawPlayers() {
-  const box = $('#playerList');
-  box.innerHTML = D.players.map(p => {
-    const n = range(1, 12).reduce((s, b) => s + starsOf(p, b), 0);
-    return `<button class="prof" type="button" data-id="${esc(p.id)}"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="st">★ ${esc(t('starsTotal', { n }))}</span></button>`;
-  }).join('') + `<button class="prof add" type="button" id="addPlayer">＋<br>${esc(t('newPlayerCard'))}</button>`;
-}
-$('#playerList').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  SFX.tap();
-  if (b.id === 'addPlayer') { editPlayer(null); return; }
-  D.current = b.dataset.id; save(); nav('tables');
-});
-let dpAv = AVATARS[0], dpFor = null;
-function editPlayer(p) {
-  dpFor = p; dpAv = p ? p.av : AVATARS[D.players.length % AVATARS.length];
-  $('#dpTitle').textContent = t(p ? 'editPlayer' : 'addPlayer');
-  $('#dpName').value = p ? p.name : ''; $('#dpName').placeholder = t('name');
-  const g = $('#dpAv');
-  g.innerHTML = AVATARS.map(a => `<button type="button" class="${a === dpAv ? 'on' : ''}">${a}</button>`).join('');
-  $('#dlgPlayer').showModal();
-  if (!p) setTimeout(() => $('#dpName').focus(), 50);
-}
-$('#dpAv').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  dpAv = b.textContent; $('#dpAv').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); SFX.tap();
-});
-$('#dpCancel').addEventListener('click', () => $('#dlgPlayer').close());
-$('#dpName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#dpSave').click(); } });
-$('#dpSave').addEventListener('click', () => {
-  const name = $('#dpName').value.trim();
-  if (!name) { $('#dpName').focus(); return; }
-  if (dpFor) { dpFor.name = name; dpFor.av = dpAv; }
-  else D.players.push({ id: uid(), name, av: dpAv, stars: {}, sums: {}, sel: [], orderFirst: true });
-  save(); $('#dlgPlayer').close(); SFX.ok(); show(cur);
-});
-
-// Grown-ups: hold the button for 2 seconds.
-(() => {
-  const b = $('#grownBtn'); let timer = 0;
-  const stop = () => { clearTimeout(timer); b.classList.remove('holding'); };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('holding'); timer = setTimeout(() => { stop(); SFX.ok(); nav('grown'); }, 2000); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
-  b.addEventListener('contextmenu', e => e.preventDefault());
-})();
-
 /* ---------- Picking tables ---------- */
-function drawTables() {
-  const p = player(); if (!p) { show('players'); return; }
-  $('#sTables .who .av').textContent = p.av; $('#sTables .who .nm').textContent = p.name;
-  $('#tblGrid').innerHTML = range(1, 12).map(b => `<button type="button" class="tbl${p.sel.includes(b) ? ' on' : ''}" data-b="${b}" aria-pressed="${p.sel.includes(b)}">
-    ${starsOf(p, b) >= 3 ? '<span class="stk">🏅</span>' : ''}<span class="g">${GAMES[b].emoji}</span><span class="x">×${b}</span>${starRow(starsOf(p, b))}</button>`).join('');
-  $('#orderFirst').checked = p.orderFirst;
-  $('#allBtn').textContent = p.sel.length === 12 ? t('none') : t('all');
-  $('#startBtn').disabled = !p.sel.length;
+function drawTables(fresh) {
+  const p = H().profile(), T = data(); if (!p) { close(); return; }
+  if (fresh) {
+    $('#ttWho').textContent = p.avatar;
+    $('#ttBuddy').innerHTML = `${cat('idle')}<div class="bubble">${esc(say('catPick', { n: p.name }))}</div>`;
+    root.querySelector('#sTables .scroll').scrollTop = 0;
+  }
+  $('#tblGrid').innerHTML = range(1, 12).map(b => `<button type="button" class="tbl${T.sel.includes(b) ? ' on' : ''}" data-b="${b}" aria-pressed="${T.sel.includes(b)}">
+    ${starsOf(T, b) >= 3 ? '<span class="stk">🏅</span>' : ''}<span class="g">${GAMES[b].emoji}</span><span class="x">×${b}</span>${starRow(starsOf(T, b))}</button>`).join('');
+  $('#orderFirst').checked = T.orderFirst;
+  $('#allBtn').textContent = T.sel.length === 12 ? t('none') : t('all');
+  $('#startBtn').disabled = !T.sel.length;
 }
 $('#tblGrid').addEventListener('click', e => {
   const b = e.target.closest('.tbl'); if (!b) return;
-  const p = player(), n = +b.dataset.b;
-  p.sel = p.sel.includes(n) ? p.sel.filter(x => x !== n) : [...p.sel, n].sort((x, y) => x - y);
-  save(); SFX.tap(); drawTables();
+  const T = data(), n = +b.dataset.b;
+  T.sel = T.sel.includes(n) ? T.sel.filter(x => x !== n) : [...T.sel, n].sort((x, y) => x - y);
+  H().save(); SFX.tap(); drawTables();
 });
-$('#allBtn').addEventListener('click', () => { const p = player(); p.sel = p.sel.length === 12 ? [] : range(1, 12); save(); SFX.tap(); drawTables(); });
-$('#orderFirst').addEventListener('change', e => { player().orderFirst = e.target.checked; save(); });
-$('#stickerBtn').addEventListener('click', () => { SFX.tap(); nav('stickers'); });
+$('#allBtn').addEventListener('click', () => { const T = data(); T.sel = T.sel.length === 12 ? [] : range(1, 12); H().save(); SFX.tap(); drawTables(); });
+$('#orderFirst').addEventListener('change', e => { data().orderFirst = e.target.checked; H().save(); });
 $('#startBtn').addEventListener('click', () => { SFX.tap(); startSession(); });
 
-/* ---------- Sticker book ---------- */
-function drawStickers() {
-  const p = player(); if (!p) return;
-  $('#stkGrid').innerHTML = range(1, 12).map(b => `<div class="stk${starsOf(p, b) >= 3 ? ' won' : ''}" title="${esc(tr(GAMES[b].name))}"><span class="e">${GAMES[b].emoji}</span><span class="x">×${b}</span></div>`).join('');
-}
-
-/* ---------- Grown-ups ---------- */
-function seg(key, opts) {
-  return `<div class="seg" data-set="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(D[key]) === String(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
-}
-function tricky(p, b) {
-  const list = range(1, D.upTo).map(a => ({ a, s: p.sums[a + 'x' + b] })).filter(x => x.s && x.s.w > 0)
-    .sort((x, y) => y.s.w - x.s.w || x.s.r - y.s.r).slice(0, 4);
-  return list.map(x => `${x.a} × ${b} <b>✗${x.s.w}</b> ✓${x.s.r}`).join(', ');
-}
-function drawGrown() {
-  const h = [];
-  h.push(`<div class="sec"><h3>${esc(t('settings'))}</h3>
-    <div class="set"><span>${esc(t('language'))}</span>${seg('lang', [['en', 'English'], ['nl', 'Nederlands']])}</div>
-    <div class="set"><span>${esc(t('sound'))}</span>${seg('sound', [[true, t('on')], [false, t('off')]])}</div>
-    <div class="set"><span>${esc(t('speed'))}</span>${seg('speed', [['calm', t('calm')], ['slow', t('slow')], ['fast', t('fast')]])}</div>
-    <div class="muted" style="font-size:13px;margin:-2px 0 4px">${esc(t('speedHelp'))}</div>
-    <div class="set"><span>${esc(t('upTo'))}</span>${seg('upTo', [[10, '× 10'], [12, '× 12']])}</div>
-    <div class="muted" style="font-size:13px;margin:-2px 0 2px">${esc(t('upToHelp'))}</div></div>`);
-  h.push(`<p class="muted" style="font-size:14px;margin:4px 2px 10px">${esc(t('statsHelp'))}</p>`);
-  for (const p of D.players) {
-    const rows = range(1, 12).map(b => {
-      const played = range(1, 12).some(a => p.sums[a + 'x' + b]);
-      const tk = played ? tricky(p, b) : '';
-      return `<div class="trow"><span class="x">×${b}</span>${starRow(starsOf(p, b))}<span class="tr">${played ? (tk ? esc(t('tricky')) + ' ' + tk : esc(t('noTricky'))) : esc(t('notPlayed'))}</span></div>`;
-    }).join('');
-    h.push(`<div class="sec" data-pid="${esc(p.id)}"><div class="pl-head"><span class="av">${esc(p.av)}</span><span class="nm">${esc(p.name)}</span>
-      <button class="mini" type="button" data-act="edit">${esc(t('edit'))}</button></div>${rows}
-      <div class="btn-row" style="margin-top:10px"><button class="mini" type="button" data-act="reset">${esc(t('reset'))}</button><button class="mini" type="button" data-act="del" style="color:var(--red)">${esc(t('del'))}</button></div></div>`);
-  }
-  $('#grownBody').innerHTML = h.join('');
-}
-$('#grownBody').addEventListener('click', async e => {
-  const s = e.target.closest('.seg button');
-  if (s) {
-    const key = s.parentElement.dataset.set, raw = s.dataset.v;
-    D[key] = key === 'sound' ? raw === 'true' : key === 'upTo' ? +raw : raw;
-    save(); if (key === 'lang') applyLang(); drawGrown(); SFX.tap(); return;
-  }
-  const a = e.target.closest('[data-act]'); if (!a) return;
-  const p = D.players.find(x => x.id === a.closest('[data-pid]').dataset.pid); if (!p) return;
-  if (a.dataset.act === 'edit') editPlayer(p);
-  else if (a.dataset.act === 'reset' && await ask(t('resetQ', { name: p.name }), t('reset'))) { p.stars = {}; p.sums = {}; save(); drawGrown(); }
-  else if (a.dataset.act === 'del' && await ask(t('delQ', { name: p.name }), t('del'))) {
-    D.players = D.players.filter(x => x !== p); if (D.current === p.id) D.current = null; save(); drawGrown();
-  }
-});
 
 /* ---------- A practice session ----------
    One round per chosen table with its sums in order (1 × b … upTo × b, in that table's game), then one
@@ -726,8 +255,8 @@ $('#grownBody').addEventListener('click', async e => {
    mixed round a sum answered wrong also comes back a few questions later (at most twice). */
 let SES = null, S = null;
 const Q = (a, b) => ({ a, b, ans: a * b, k: a + 'x' + b, re: 0 });
-function mixedQs(tabs, p) {
-  const all = tabs.flatMap(b => range(1, D.upTo).map(a => Q(a, b)));
+function mixedQs(tabs, T) {
+  const all = tabs.flatMap(b => range(1, upTo()).map(a => Q(a, b)));
   const cap = Math.max(30, tabs.length * 3);
   if (all.length <= cap) return shuffle(all);
   // Every table gets its share; within a table, sums that went wrong before are picked more often.
@@ -735,7 +264,7 @@ function mixedQs(tabs, p) {
   shuffle(tabs.slice()).slice(0, cap % tabs.length).forEach(b => quota[b]++);
   const out = [];
   for (const b of tabs) {
-    const pool = range(1, D.upTo).map(a => { const s = p.sums[a + 'x' + b] || {}; return { q: Q(a, b), w: 1 + 2 * (s.w || 0) / (1 + (s.r || 0)) }; });
+    const pool = range(1, upTo()).map(a => { const s = T.sums[a + 'x' + b] || {}; return { q: Q(a, b), w: 1 + 2 * (s.w || 0) / (1 + (s.r || 0)) }; });
     for (let i = 0; i < quota[b] && pool.length; i++) {
       let x = Math.random() * pool.reduce((s, o) => s + o.w, 0), j = 0;
       while (j < pool.length - 1 && (x -= pool[j].w) > 0) j++;
@@ -745,27 +274,28 @@ function mixedQs(tabs, p) {
   return shuffle(out);
 }
 function startSession() {
-  const p = player(); if (!p || !p.sel.length) return;
-  const tabs = p.sel.slice().sort((x, y) => x - y), rounds = [];
-  if (p.orderFirst) for (const b of tabs) rounds.push({ kind: 'order', b, game: GAMES[b], qs: range(1, D.upTo).map(a => Q(a, b)) });
-  rounds.push({ kind: 'mixed', tabs, game: GAMES.mix, qs: mixedQs(tabs, p) });
-  SES = { p, tabs, rounds, i: 0, log: [] };
-  if (cur === 'results') show('intro'); else nav('intro');
+  const T = data(); if (!T || !T.sel.length) return;
+  const tabs = T.sel.slice().sort((x, y) => x - y), rounds = [];
+  if (T.orderFirst) for (const b of tabs) rounds.push({ kind: 'order', b, game: GAMES[b], qs: range(1, upTo()).map(a => Q(a, b)) });
+  rounds.push({ kind: 'mixed', tabs, game: GAMES.mix, qs: mixedQs(tabs, T) });
+  SES = { T, tabs, rounds, i: 0, log: [], xp: 0, secs: 0, fresh: [] };
+  show('intro');
   drawIntro();
 }
 function drawIntro() {
   const r = SES.rounds[SES.i], n = SES.rounds.length;
   $('#introRound').textContent = n > 1 ? t('roundOf', { i: SES.i + 1, n }) : '';
   if (r.kind === 'order') {
-    const rows = Math.ceil(D.upTo / 2);
+    const rows = Math.ceil(upTo() / 2);
     $('#introCard').innerHTML = `<div class="big">${r.game.emoji}</div><h2>${esc(t('tableOf', { b: r.b }))}</h2>
       <div class="sub">${esc(tr(r.game.name))} · ${esc(t('inOrder'))}</div><p>${esc(tr(r.game.how))}</p>
       <p style="margin:0 0 6px;font-weight:900">${esc(t('lookFirst'))}</p>
-      <div class="row-chips" style="grid-auto-flow:column;grid-template-rows:repeat(${rows},auto)">${range(1, D.upTo).map(a => `<div>${a} × ${r.b} = <b>${a * r.b}</b></div>`).join('')}</div>`;
+      <div class="row-chips" style="grid-auto-flow:column;grid-template-rows:repeat(${rows},auto)">${range(1, upTo()).map(a => `<div>${a} × ${r.b} = <b>${a * r.b}</b></div>`).join('')}</div>`;
   } else {
     $('#introCard').innerHTML = `<div class="big">${GAMES.mix.emoji}</div><h2>${esc(t('mixedTitle'))}</h2><div class="sub">${esc(t('mixedSub'))}</div>
       <p>${esc(t('mixedHow'))}</p><div class="tbl-chips">${r.tabs.map(b => `<span>×${b}</span>`).join('')}</div>`;
   }
+  $('#introCat').innerHTML = `${cat('idle')}<div class="bubble">${esc(H().catName())}: ${esc(say('catGo'))}</div>`;
   $('#sIntro .scroll').scrollTop = 0;
 }
 $('#goBtn').addEventListener('click', () => { SFX.tap(); startRound(); });
@@ -775,7 +305,7 @@ function startRound() {
   show('game');
   scene.className = 'scene'; scene.innerHTML = ''; scene.removeAttribute('style'); pad.innerHTML = '';
   $('#hint').hidden = true;
-  S = { r, game: r.game, scene, pad, queue: r.qs.map(q => ({ ...q })), total: r.qs.length, done: 0, idx: 0, q: null, tries: 0,
+  S = { r, game: r.game, scene, pad, start: Date.now(), queue: r.qs.map(q => ({ ...q })), total: r.qs.length, done: 0, idx: 0, q: null, tries: 0,
     busy: false, typed: '', items: [], mode: null, timers: new Set(), alive: true };
   $('#gLabel').textContent = r.kind === 'order' ? '×' + r.b : t('mixed');
   progress();
@@ -836,13 +366,13 @@ function at(el) {
   return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: s.width, h: s.height };
 }
 function every(fn, ms) { const me = S, id = setInterval(() => { if (S === me && me.alive) fn(); }, ms); me.timers.add(id); }
-const speed = () => D.speed;
+const speed = () => H().settings().ttSpeed || 'slow';
 
 async function answer(v, el) {
   const me = S; if (!me || me.busy || !me.alive) return;
   const q = me.q; me.busy = true;
   if (v === q.ans) {
-    if (!me.tries) stat(q, true);
+    if (!me.tries) { stat(q, true); H().tick(true); }
     if (!q.re) me.items.push({ b: q.b, a: q.a, first: !me.tries });
     me.done++; progress();
     setAns(String(q.ans), 'good'); SFX.ok();
@@ -853,7 +383,7 @@ async function answer(v, el) {
   } else {
     me.tries++;
     if (me.tries === 1) {
-      stat(q, false);
+      stat(q, false); H().tick(false);
       if (me.r.kind === 'mixed' && q.re < 2) { me.queue.splice(Math.min(3, me.queue.length), 0, { ...q, re: q.re + 1 }); me.total++; progress(); }
     }
     setAns(String(v), 'bad'); SFX.bad();
@@ -866,16 +396,17 @@ async function answer(v, el) {
   }
 }
 function stat(q, right) {
-  const p = SES.p, s = p.sums[q.k] || (p.sums[q.k] = { r: 0, w: 0 });
+  const T = SES.T, s = T.sums[q.k] || (T.sums[q.k] = { r: 0, w: 0 });
   if (right) s.r++; else s.w++;
-  save();
+  H().save();
 }
 function showHint(q) {
   const { a, b, ans } = q, two = S.tries >= 2;
-  let h = a === 1 ? `<div class="t">${esc(t('hintOne', { b }))}</div>`
-    : `<div class="t">${esc(t('hintCount', { b }))}</div><div class="chips">${range(1, a - 1).map(i => `<span>${i * b}</span>`).join('')}<span class="${two ? 'a' : 'q'}">${two ? ans : '?'}</span></div>`;
+  const who = esc(H().catName()) + ': ';
+  let h = a === 1 ? `<div class="t">${who}${esc(t('hintOne', { b }))}</div>`
+    : `<div class="t">${who}${esc(t('hintCount', { b }))}</div><div class="chips">${range(1, a - 1).map(i => `<span>${i * b}</span>`).join('')}<span class="${two ? 'a' : 'q'}">${two ? ans : '?'}</span></div>`;
   if (two) h += `<div class="eq">${a} × ${b} = ${ans}</div>`;
-  $('#hint').innerHTML = h; $('#hint').hidden = false;
+  $('#hint').innerHTML = `${cat('head')}<div class="hb">${h}</div>`; $('#hint').hidden = false;
 }
 
 /* Typing: a big keypad (the phone keyboard would cover the game), and the keyboard on a computer. */
@@ -899,7 +430,7 @@ $('#scene').addEventListener('click', e => {
   const c = e.target.closest('.tg'); if (c && !c.classList.contains('off')) answer(+c.dataset.v, c);
 });
 document.addEventListener('keydown', e => {
-  if (cur !== 'game' || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!opened || cur !== 'game' || askOv || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[0-9]$/.test(e.key)) key(e.key);
   else if (e.key === 'Backspace') key('del');
   else if (e.key === 'Enter') { e.preventDefault(); key('ok'); }
@@ -912,37 +443,46 @@ async function finishRound() {
   if (S !== me) return;
   me.alive = false; me.timers.forEach(clearInterval);
   SES.log.push({ kind: me.r.kind, b: me.r.b, items: me.items });
+  // A finished round counts in Unolinguo like a level (the mixed round like a boss level): XP, time, trophies.
+  const first = me.items.filter(x => x.first).length, secs = Math.round((Date.now() - me.start) / 1000);
+  const got = H().reward({ mixed: me.r.kind === 'mixed', firstTry: first, wrongs: me.items.length - first, secs });
+  SES.xp += got.xp; SES.secs += secs; SES.fresh.push(...got.fresh);
   SES.i++;
   if (SES.i < SES.rounds.length) { show('intro'); drawIntro(); } else showResults();
 }
 // Stars per table: 1 for finishing it in order, 2 for 80% right first time in order (or 70% mixed),
 // 3 (and the sticker) for 90% right first time in the mixed round with at least 3 of its sums.
 function applyStars() {
-  const p = SES.p, out = [], acc = it => it.filter(x => x.first).length / it.length;
+  const T = SES.T, out = [], acc = it => it.filter(x => x.first).length / it.length;
   const mix = SES.log.find(l => l.kind === 'mixed');
   for (const b of SES.tabs) {
     const ord = SES.log.find(l => l.kind === 'order' && l.b === b), mi = mix ? mix.items.filter(x => x.b === b) : [];
     if (!ord && !mi.length) continue;
     let s = ord ? (acc(ord.items) >= 0.8 ? 2 : 1) : 0;
     if (mi.length) s = Math.max(s, mi.length >= 3 && acc(mi) >= 0.9 ? 3 : acc(mi) >= 0.7 ? 2 : 1);
-    const old = starsOf(p, b);
-    if (s > old) p.stars[b] = s;
+    const old = starsOf(T, b);
+    if (s > old) T.stars[b] = s;
     out.push({ b, s, old });
   }
-  save(true);
+  H().save();
   return out;
 }
 function showResults() {
-  const res = applyStars(), all = SES.log.flatMap(l => l.items);
-  $('#resSub').textContent = t('firstTry', { n: all.filter(x => x.first).length, t: all.length });
+  const res = applyStars(), all = SES.log.flatMap(l => l.items), first = all.filter(x => x.first).length;
+  const frac = first / Math.max(1, all.length);
+  $('#resCat').innerHTML = `<div class="bubble">${esc(say(frac >= 0.9 ? 'done3' : frac >= 0.7 ? 'done2' : 'done1'))}</div>${cat('jump')}`;
+  $('#resSub').textContent = t('firstTry', { n: first, t: all.length });
+  $('#resStats').innerHTML = `<div><b>+${SES.xp}</b><small>XP</small></div><div><b>${Math.round(frac * 100)}%</b><small>${esc(t('right'))}</small></div>`
+    + `<div><b>${Math.floor(SES.secs / 60)}:${String(SES.secs % 60).padStart(2, '0')}</b><small>${esc(t('time'))}</small></div>`;
   const won = res.filter(r => r.s >= 3 && r.old < 3);
-  $('#resNew').innerHTML = won.length ? `<div class="new-stk">${esc(t('newSticker'))}<div class="row">${won.map(r => GAMES[r.b].emoji).join('')}</div></div>` : '';
+  $('#resNew').innerHTML = (won.length ? `<div class="new-stk">${esc(t('newSticker'))}<div class="row">${won.map(r => GAMES[r.b].emoji).join('')}</div></div>` : '')
+    + SES.fresh.map(x => `<div class="new-tr"><span class="e">${x.e}</span><div><small>${esc(t('newTrophy'))}</small><b>${esc(x.n)}</b><small>${esc(x.d)}</small></div></div>`).join('');
   $('#resList').innerHTML = res.map(r => `<div class="res"><span class="g">${GAMES[r.b].emoji}</span><span class="t">${esc(t('tableOf', { b: r.b }))}</span>${starRow(r.s)}</div>`).join('');
   show('results'); $('#sResults .scroll').scrollTop = 0;
   SFX.fanfare(); confetti($('#sResults'), 70);
 }
 $('#againBtn').addEventListener('click', () => { SFX.tap(); startSession(); });
-$('#otherBtn').addEventListener('click', () => { SFX.tap(); back(); });
+$('#otherBtn').addEventListener('click', () => { SFX.tap(); endSession(); show('tables'); });
 function endSession() {
   if (S) { S.alive = false; S.timers.forEach(clearInterval); }
   S = null; SES = null;
@@ -956,7 +496,7 @@ async function askQuit() {
   asking = false;
   if (!ok || !SES) return;
   if (SES.log.length) applyStars();
-  leaving = true; endSession(); back();
+  endSession(); show('tables');
 }
 
 /* ---------- The games ----------
@@ -1452,7 +992,7 @@ GAMES.mix = {
     S.scene.innerHTML = `<div class="isle" style="left:56%;right:4%;top:4%;bottom:62%"></div>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="path" d="M 12 90 C 30 98, 52 88, 44 74 S 10 62, 26 50 S 72 62, 66 46 S 46 32, 74 22" vector-effect="non-scaling-stroke"/></svg>
       <span class="deco" style="left:88%;top:16%">🌴</span><span class="deco" style="left:14%;top:22%">🏝️</span><span class="deco" style="left:88%;top:68%">🪨</span>
-      <span class="deco" style="left:34%;top:30%">🐬</span><span class="deco" style="left:84%;top:88%">🦀</span><span class="x" style="left:74%;top:22%">✖</span><span class="chest" style="left:80%;top:12%">🧰</span><div class="boat">⛵</div>`;
+      <span class="deco" style="left:34%;top:30%">🐬</span><span class="deco" style="left:84%;top:88%">🦀</span><span class="x" style="left:74%;top:22%">✖</span><span class="chest" style="left:80%;top:12%">🧰</span><div class="boat">${cat('head')}⛵</div>`;
     S.pathEl = S.scene.querySelector('.path'); S.len = S.pathEl.getTotalLength(); S.prog = 0;
     this.place(S);
   },
@@ -1482,10 +1022,51 @@ GAMES.mix = {
   },
 };
 
-/* ---------- Start ---------- */
-applyLang();
-show('players');
+/* ---------- For the parent view: stars and the most-missed sums per table ---------- */
+function tricky(T, b) {
+  const list = range(1, upTo()).map(a => ({ a, s: T.sums[a + 'x' + b] })).filter(x => x.s && x.s.w > 0)
+    .sort((x, y) => y.s.w - x.s.w || x.s.r - y.s.r).slice(0, 3);
+  return list.map(x => `${x.a} × ${b} <b>✗${x.s.w}</b> ✓${x.s.r}`).join(', ');
+}
+function report(p) {
+  const T = H().tafels(p);
+  const played = range(1, 12).filter(b => starsOf(T, b) || range(1, 12).some(a => T.sums[a + 'x' + b]));
+  if (!played.length) return '';
+  return `<p class="label">🧮 ${esc(t('title'))}</p><div class="pp-list">${played.map(b => {
+    const s = starsOf(T, b), tk = tricky(T, b);
+    return `<div><b>×${b} ${'★'.repeat(s) + '☆'.repeat(3 - s)}</b><span style="white-space:normal;text-align:right">${tk ? esc(t('tricky')) + ' ' + tk : esc(t('noTricky'))}</span></div>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- Progress from the separate Times Tables app that came before ----------
+   Once: players of times-tables:v1 whose name matches a kid here bring their stars and sums along. */
+function importOld() {
+  const st = H().settings();
+  if (st.ttImported) return;
+  st.ttImported = true;
+  let brought = false;
+  try {
+    const d = JSON.parse(localStorage.getItem('times-tables:v1'));
+    if (d && typeof d === 'object') {
+      if (d.upTo === 12) st.ttUpTo = 12;
+      if (['calm', 'slow', 'fast'].includes(d.speed)) st.ttSpeed = d.speed;
+      for (const op of Array.isArray(d.players) ? d.players : []) {
+        const name = String(op && op.name || '').trim().toLowerCase();
+        const p = name && H().profiles().find(x => String(x.name).trim().toLowerCase() === name);
+        if (!p) continue;
+        const T = H().tafels(p);
+        if (Object.keys(T.stars).length || Object.keys(T.sums).length) continue;
+        T.stars = op.stars || {}; T.sums = op.sums || {};
+        T.sel = Array.isArray(op.sel) ? op.sel.filter(n => n >= 1 && n <= 12) : [];
+        T.orderFirst = op.orderFirst !== false;
+        brought = true;
+      }
+    }
+  } catch { /* nothing to bring along */ }
+  H().save();
+  if (brought && H().profile()) H().home(); // the home screen was drawn before this ran
+}
+importOld();
+
+window.Tafels = { open, close, report, isOpen: () => opened };
 })();
-</script>
-</body>
-</html>
