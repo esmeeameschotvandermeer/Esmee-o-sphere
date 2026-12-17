@@ -768,16 +768,15 @@
 
   // Words are ordered from easy to harder and split into up to 6 groups. Difficulty 1 to 6 each bring the
   // next group of new words (mixed with a few from earlier groups), 7 and 8 practise each half, 9 and 10 everything.
+  // Each difficulty 1-8 brings its own group of about 12 new words (plus a few to review);
+  // difficulties 9 and 10 mix the whole path.
   function wordsFor(pa, d) {
-    const all = pw(pa), nG = Math.max(1, Math.min(6, Math.ceil(all.length / 8))), size = Math.ceil(all.length / nG);
+    const all = pw(pa), nG = Math.max(1, Math.min(8, Math.ceil(all.length / 12))), size = Math.ceil(all.length / nG);
     const g = Array.from({ length: nG }, (_, i) => all.slice(i * size, (i + 1) * size));
-    if (d <= 6) {
+    if (d <= 8) {
       const gi = Math.min(d - 1, nG - 1);
-      return g[gi].concat(shuffle(g.slice(0, gi).flat()).slice(0, Math.min(8, g[gi].length)));
+      return g[gi].concat(shuffle(g.slice(0, gi).flat()).slice(0, 6));
     }
-    const half = Math.ceil(nG / 2);
-    if (d === 7) return g.slice(0, half).flat();
-    if (d === 8) return (nG > 1 ? g.slice(half) : g).flat();
     return all;
   }
 
