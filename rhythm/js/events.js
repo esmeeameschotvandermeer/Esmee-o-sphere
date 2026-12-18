@@ -312,7 +312,7 @@ document.addEventListener('change', e => {
   if (t.dataset.gpfrom) { ui.gpFrom = isKey(t.value) ? t.value : null; sheet.keepScroll = true; renderSheet(); return; }
   if (t.dataset.sl) { if (isHM(t.value)) { sleepSet(t.dataset.k, t.dataset.sl, t.value); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } return; }
   if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }
-  if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
+  if (t.dataset.sharePhoto !== undefined && sheet) { sheet.photo = t.checked; S.share.photo = t.checked; save(); sheet.keepScroll = true; renderSheet(); makeShareImage(); return; }
   if (t.dataset.shareFood !== undefined) { S.share.food = t.checked; save(); makeShareImage(); return; }
   if (t.dataset.meal) {
     const m = S.meals.find(x => x.id === t.dataset.meal); if (!m) return;
@@ -356,18 +356,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
-readLoveHash();
-readGiftHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
-window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
-setTimeout(() => fetchWeather(false), 1500);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.
 const bootDone = bootStore().then(o => {
   if (o) { try { state = normalize(o); } catch (e) { console.error(e); } }
   booted = true; memoReset(); render();
-  if (idb && !idbReady) save(); // moves days saved the old way into the database
+  if (idb && !idbReady && Object.keys(state.days).length) save(); // moves days saved the old way into the database
+  // Gifts, love notes and the weather only change your data once your days are loaded,
+  // so they are added to your real diary instead of an empty one.
+  if (readLoveHash()) render(); else readGiftHash();
+  window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
+  setTimeout(() => fetchWeather(false), 1500);
   if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
   else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
   setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);

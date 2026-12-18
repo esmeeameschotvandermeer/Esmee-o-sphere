@@ -348,7 +348,7 @@ function normalize(raw) {
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
   { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
-  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true) };
+  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true), photo: !!(s.share && s.share.photo === true) };
   S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
@@ -512,7 +512,11 @@ async function bootStore() {
   try { idb = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]); } catch (_) { idb = null; return null; }
   let months; try { months = await idbMonths(); } catch (_) { idb = null; return null; }
   monthsSaved.clear(); for (const [mk, js] of Object.entries(months)) monthsSaved.set(mk, js);
-  if (obj && obj.daysIn === 'idb') { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } idbReady = true; return { ...obj, days }; }
+  const idbDays = () => { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } return days; };
+  if (obj && obj.daysIn === 'idb') { idbReady = true; return { ...obj, days: idbDays() }; }
+  // Safety net: localStorage lost its marker but has no days of its own, while the database still has them.
+  // Use the database's days instead of letting the next save wipe them.
+  if (obj && Object.keys(months).length && !(obj.days && Object.keys(obj.days).length)) { idbReady = true; return { ...obj, days: idbDays() }; }
   return null; // still the old single-block format (or a new user): the first save moves the days over
 }
 function daysByMonth() { const by = {}; for (const [k, d] of Object.entries(state.days)) (by[k.slice(0, 7)] = by[k.slice(0, 7)] || {})[k] = d; return by; }
@@ -543,6 +547,9 @@ function switchToDb() {
 function dbFailed() { idb = null; idbReady = false; try { saveMeta(true); } catch (_) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); } }
 function save() {
   memoReset();
+  // Before the start-up has read your days from the database, the state in memory has no days yet:
+  // saving it then would overwrite your saved data with an empty diary. Nothing may save that early.
+  if (!booted) { console.warn('Rhythm: save() before start-up finished was ignored'); return false; }
   try {
     if (idb) { saveDays(); saveMeta(!idbReady); } else saveMeta(true);
     return true;
