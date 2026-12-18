@@ -6,8 +6,8 @@
 // - Everything else: cache first, refreshed in the background.
 // All user data stays in the browser's storage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v78';
-const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/today.js', './js/fooddata.js', './js/food-worker.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/journey.js', './js/visuals.js', './js/share.js', './js/events.js',
+const CACHE_NAME = 'rhythm-shell-v80';
+const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/now.js', './js/today.js', './js/fooddata.js', './js/food-worker.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/journey.js', './js/visuals.js', './js/share.js', './js/events.js',
   './craft.html', './couple.html', './manifest.json', './icon-v2-192.png', './icon-v2-512.png', './icon-v2-maskable-512.png', './d3.min.js',
   './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];
 
@@ -66,5 +66,16 @@ self.addEventListener('fetch', (event) => {
     const update = fresh(req).then((res) => store(req, res)).catch(() => null);
     if (hit) { event.waitUntil(update); return hit; }
     return (await update) || (await caches.match(req, { ignoreSearch: true })) || Response.error();
+  })());
+});
+
+// A notification from Rhythm opens Rhythm (or brings it to the front).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = all.find((c) => /rhythm\.html/.test(c.url));
+    if (open) return open.focus();
+    return self.clients.openWindow((event.notification.data && event.notification.data.url) || './rhythm.html');
   })());
 });

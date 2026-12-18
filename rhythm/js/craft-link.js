@@ -362,7 +362,7 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d) {
   const gentle = modeOf() === 'gentle';
   const isT = k === keyOf(today());
-  return (isT ? giftCard() : '') + sceneCard(k, d) + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
+  return (isT ? giftCard() : '') + sceneCard(k, d) + (isT ? cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
 }
 // The full editor for a day: every fold, on its own page.
 function dayEditBody(k, d) {
@@ -403,7 +403,7 @@ function daySoFar(k, d) {
   h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
   if ((S.parts || {}).craft !== false) { const ce = cb && cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, cur = cb ? currentProject() : null; h += row('🎨', 'Craft', n ? 'crafted today ✓' : cur ? esc(cur.p.title || 'your project') + ' · projects, patterns, photos' : 'projects, patterns, photos', isT ? 'data-act="go-craft"' : 'data-act="fold-open" data-fold="craft"', n); }
   { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
-  if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
+  if (isT && backupDue()) h += (fbReady() ? row('💾', 'Update your backup file', 'the browser asks you to allow it once more', 'data-act="nw-fb-write"', false) : row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false));
   const yarn = yarnCard(k, d);
   // The yarn itself, with a small fold arrow in its corner. Folded, it is one slim line to open it again.
   if (yarn) { const yl = pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn';

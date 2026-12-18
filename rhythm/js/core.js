@@ -155,6 +155,7 @@ function normEat(e) {
   const o = { id: str(e.id, 40) || uid(), at: isHM(e.at) ? e.at : null, items: normItems(e.items), hb: clampInt(e.hb, 1, 10), fa: clampInt(e.fa, 1, 10), moods: normMoods(e.moods), note: str(e.note, 500) };
   if (e.quick === true) o.quick = true;
   if (e.imported === true) o.imported = true;
+  if (/^mp-[\w-]{4,60}$/.test(e.photo || '')) o.photo = e.photo;
   return o;
 }
 function normPause(p) {

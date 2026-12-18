@@ -361,7 +361,8 @@ function doImportCalorie(o) {
 async function buildBackup() {
   const photos = cb ? await cbAllPhotos() : {};
   const at = new Date().toISOString();
-  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos };
+  const mealPhotos = await mpAll();
+  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos, mealPhotos };
 }
 async function exportBackup(viaShare) {
   toast('Packing your backup…');
@@ -381,6 +382,8 @@ async function exportBackup(viaShare) {
 // Rhythm has no server to send notifications, so the phone's own calendar does it: two daily repeating
 // events with an alarm. Adding the file again after changing the times replaces them (same event ids).
 const hmBefore = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+// The afternoon check: halfway between lunch and dinner, so a long gap gets a gentle nudge.
+function eatCheckTime() { const l = toMin(mealDef('lunch').time) ?? 750, d = toMin(mealDef('dinner').time) ?? 1110, m = Math.round((l + d) / 2 / 5) * 5; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; }
 function remindersIcs() {
   const W = state.settings.windDown, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const start = keyOf(addDays(today(), 1)).replace(/-/g, ''), name = pomOn() ? pomName() : 'Rhythm';
@@ -389,6 +392,7 @@ function remindersIcs() {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Rhythm',
     ...ev('wake', W.wake, '🌅 Good morning from Rhythm', `${name} says good morning. Open Rhythm for your morning routine.`),
     ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
+    ...ev('eat', eatCheckTime(), '🍽️ Have you eaten?', `A gentle check from ${name}. If it has been a while, a small snack counts.`),
     'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 function downloadReminders() {
@@ -485,6 +489,7 @@ async function restoreBackup(o) {
     state = normalize(o); save();
     if (hasCraft) await cbWriteState(o.craft);
     if (hasPhotos) await cbWritePhotos(o.photos);
+    if (o.mealPhotos && typeof o.mealPhotos === 'object') await mpWrite(o.mealPhotos);
     render();
     toast('Backup restored', { label: 'Undo', fn: async () => {
       state = normalize(JSON.parse(prev)); save();

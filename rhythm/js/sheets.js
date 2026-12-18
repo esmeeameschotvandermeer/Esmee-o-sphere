@@ -163,7 +163,7 @@ function servPicker(x) {
 function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
-  let b = `<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>`;
+  let b = `${usualHtml()}<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>${mpBox()}`;
   {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
@@ -429,7 +429,8 @@ function pauseSheet() {
   if (st === 'feel') {
     const order = waysByFit(), best = waysScore()[order[0]] >= 2 ? order[0] : null;
     return ['🌊 Pause', `<p class="lead">Let the urge pass first. You can still eat afterwards if you want to: you choose, not the urge.</p>
-    <div class="dur">${[1, 3, 5].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
+    ${playbookHtml()}
+    <div class="dur">${[1, 3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
     <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way ${k === best ? 'best' : ''}" data-act="p-way" data-v="${k}">${k === best ? '<em>works for you</em>' : ''}<span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
     <button class="linkish" data-act="p-hungry" data-v="yes">🍽️ Actually, my stomach is really hungry</button>`, ''];
   }

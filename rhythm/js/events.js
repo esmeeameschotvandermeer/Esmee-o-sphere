@@ -130,7 +130,7 @@ document.addEventListener('click', e => {
     case 'gp-sum': openSheet({ kind: 'gpsum' }); break;
     case 'gp-set': { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.f, v = Number(t.dataset.v); if (g[f] === v) delete g[f]; else g[f] = v; if (!Object.keys(g).length) delete d.gp; save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'gp-copy': { const txt = gpSummaryText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied. Paste it in a message or email.')).catch(() => { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); }); break; }
-    case 'gp-print': { let pr = document.getElementById('print-root'); if (!pr) { pr = document.createElement('div'); pr.id = 'print-root'; document.body.append(pr); } pr.innerHTML = gpSummaryHtml().html; window.print(); break; }
+    case 'gp-print': gpPrint(); break;
     case 'ev-tick': {
       const w = t.dataset.what, v = t.dataset.v, k = keyOf(today()), d = dayOf(k, true), at = nowHM();
       if (w === 'meal') { const m = state.settings.meals.find(x => x.id === v); (d.meals = d.meals || {})[v] = { id: uid(), at: m ? m.time : at, items: [], moods: [], note: '', quick: true }; }
@@ -245,7 +245,7 @@ document.addEventListener('click', e => {
     case 'p-next': sheet.step = t.dataset.to; if (sheet.step !== 'surf') stopTimer(); renderSheet(); break;
     case 'p-hungry': sheet.p.hungry = t.dataset.v; sheet.step = t.dataset.v === 'yes' ? 'eat' : 'surf'; if (sheet.step === 'eat') { sheet.p.choice = 'eat'; savePause(); } renderSheet(); break;
     case 'p-log': { closeSheet(); ui.date = today(); ui.view = 'day'; render(); const d = state.days[keyOf(today())] || {}; const nm = activeMeals(d).find(m => m.on && !(d.meals && d.meals[m.id]) && Math.abs(toMin(m.time) - nowMin()) <= 90); openMeal(nm ? nm.id : 'extra'); break; }
-    case 'p-dur': sheet.dur = Math.min(5, Number(t.dataset.v) || 3); sheet.keepScroll = true; renderSheet(); break;
+    case 'p-dur': sheet.dur = Math.min(10, Number(t.dataset.v) || 3); sheet.keepScroll = true; renderSheet(); break;
     case 'p-start': startTimer(); break;
     case 'p-way': { stopTimer(); sheet.p.way = t.dataset.v; sheet.step = 'surf'; if (sheet.p.hungry == null) sheet.p.hungry = 'no'; startTimer(); break; }
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
@@ -382,7 +382,7 @@ const bootDone = bootStore().then(o => {
 });
 // The daily automatic copy, once your days and Craft are loaded, so projects and photos are included.
 Promise.all([bootDone, readCraftboard()]).then(([, c]) => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render();
-  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }), 2000); });
+  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }).finally(nowBoot), 2000); });
 // Ask the browser to keep Rhythm's data, so Safari is less likely to clear it when the app isn't on the home screen.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });
