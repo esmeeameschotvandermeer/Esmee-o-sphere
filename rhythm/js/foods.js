@@ -337,14 +337,14 @@ function foodDayTab() {
   }
   if (!nowDone) tl += nowLine();
   h += `<section class="card"><div class="fd-tl">${tl || '<p class="muted">No meals in your rhythm. Turn some on in Settings.</p>'}</div>
-    <div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ In between</button><button class="btn soft" data-act="reset">I ate more than I wanted</button></div>
+    <div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ In between</button><button class="btn" data-act="reset">I ate more than I wanted</button></div>
     <button class="linkbtn fd-kc" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></section>`;
   // This week: meals eaten per day, tap a day to open it.
   const mon = mondayOf(ui.date), tk = keyOf(today());
-  const wk = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), kk = keyOf(dt), dd = state.days[kk] || {}, ms = activeMeals(dd).filter(m => m.on); return { dt, kk, n: eatsOf(dd).length, of: Math.max(ms.length, 1) }; });
+  const wk = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), kk = keyOf(dt), dd = state.days[kk] || {}, ms = activeMeals(dd).filter(m => m.on); return { dt, kk, n: eatsOf(dd).length, m: ms.filter(m => dd.meals && dd.meals[m.id]).length, of: Math.max(ms.length, 1) }; });
   const mx = Math.max(...wk.map(w => Math.max(w.n, w.of)));
-  h += `<section class="card"><h2>${keyOf(mon) === keyOf(mondayOf(today())) ? 'This week' : 'That week'} <small>moments eaten</small></h2><div class="fd-wk">${wk.map(w => { const fut = w.kk > tk;
-    return `<button class="fd-wb ${w.kk === k ? 'on' : ''}" ${fut ? 'disabled' : `data-act="fd-day" data-k="${w.kk}"`} aria-label="${esc(dfmt(w.dt, { weekday: 'long' }))}: ${w.n} eaten"><span class="fd-bar"><i style="height:${fut ? 0 : Math.max(6, Math.round(w.n / mx * 100))}%"></i></span><small>${esc(dfmt(w.dt, { weekday: 'narrow' }))}</small><em>${fut ? '' : w.n}</em></button>`; }).join('')}</div></section>`;
+  h += `<section class="card"><h2>${keyOf(mon) === keyOf(mondayOf(today())) ? 'This week' : 'That week'} <small>meals and snacks eaten</small></h2><div class="fd-wk">${wk.map(w => { const fut = w.kk > tk;
+    return `<button class="fd-wb ${w.kk === k ? 'on' : ''}" ${fut ? 'disabled' : `data-act="fd-day" data-k="${w.kk}"`} aria-label="${esc(dfmt(w.dt, { weekday: 'long' }))}: ${w.m} of ${w.of} meals and snacks eaten"><span class="fd-bar"><i style="height:${fut ? 0 : Math.max(6, Math.round(w.n / mx * 100))}%"></i></span><small>${esc(dfmt(w.dt, { weekday: 'narrow' }))}</small><em>${fut ? '' : `${w.m} of ${w.of}`}</em></button>`; }).join('')}</div></section>`;
   // Most eaten this month
   const cnt = {}; const t0 = today(); for (let i = 0; i < 30; i++) for (const e of eatsOf(state.days[keyOf(addDays(t0, -i))] || {})) for (const it of e.items) cnt[it.name] = (cnt[it.name] || 0) + (it.n || 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -356,8 +356,10 @@ function foodMineTab() {
 }
 function foodFindTab() {
   const S = state.settings;
-  let h = `<section class="card"><h2>📚 Food database <small>2,311 foods</small></h2><p class="hint" style="margin:0 0 8px">In English and Dutch. Tap ☆ to keep a food in My foods. You can search it from any meal too.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div><p class="hint">${esc(NEVO_CREDIT)}. Plus USDA FoodData Central (public domain). Calories are a guide rather than exact numbers.</p></section>`;
-  h += `<section class="card"><h2>🍝 Plates & takeaway <small>${FOOD_DB.length}</small></h2><p class="hint" style="margin:0 0 8px">Whole meals with a usual portion. These come up first when you search from a meal.</p><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => { const have = state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase()); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${S.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }).join('')}</div>` : ''}<p class="hint">Calories are rounded averages for a usual portion, a guide rather than exact numbers.</p></section>`;
+  let h = `<section class="card"><h2>📚 Food database <small>2,311 foods</small></h2><p class="hint" style="margin:0 0 8px">In English and Dutch. Tap ☆ to keep a food in My foods. You can search it from any meal too.</p><input class="input" id="fdb-q" placeholder="Search, like ei, oat milk or kroket" value="${esc(ui.fdbQ || '')}" autocomplete="off"><div id="fdb-list">${fdbList()}</div></section>`;
+  h += `<section class="card"><h2>🍝 Plates & takeaway <small>${FOOD_DB.length}</small></h2><p class="hint" style="margin:0 0 8px">Whole meals with a usual portion. These come up first when you search from a meal.</p><div class="chips">${FOOD_CATS.map(([id, l]) => `<button class="chip ${ui.fdCat === id ? 'on' : ''}" data-act="fd-cat" data-v="${id}">${l}</button>`).join('')}</div>${ui.fdCat ? `<div class="fd-db">${FOOD_DB.map((f, i) => [f, i]).filter(([f]) => f[2] === ui.fdCat).map(([f, i]) => { const have = state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase()); return `<div class="fd-row"><span><b>${esc(f[0])}</b><small>${esc(f[3])}${S.showCalories ? ` · ${f[4]} kcal` : ''}</small></span>${have ? '<span class="muted">⭐</span>' : `<button class="btn sm" data-act="fd-keep" data-i="${i}" aria-label="Add ${esc(f[0])} to my foods">☆</button>`}</div>`; }).join('')}</div>` : ''}</section>`;
+  // Where the numbers come from, out of the way at the bottom.
+  h += `<details class="fd-about"><summary>About the data</summary><p class="hint">${esc(NEVO_CREDIT)} (NEVO, RIVM). Plus USDA FoodData Central, SR Legacy (public domain). Plates & takeaway use rounded averages for a usual portion. All calories are a guide rather than exact numbers.</p></details>`;
   return h;
 }
 function fdbList() {

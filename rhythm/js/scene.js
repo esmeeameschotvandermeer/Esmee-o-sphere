@@ -42,7 +42,7 @@ function sceneCard(k, d) {
 // everything you logged sits on it as a bead. No numbers.
 function enoughCard(d) {
   if (d.enough) return `<div class="enough on"><span>💛</span><div><b>Getting through today counts.</b><small>Nothing else needed. Rest when you can.</small></div><button class="btn sm" data-act="enough">Undo</button></div>`;
-  return `<button class="enough" data-act="enough"><span>😮‍💨</span><div><b>Hard day?</b><small>Tap to say "I'm getting through today". It counts as a full day for ${esc(pomName())}.</small></div></button>`;
+  return `<button class="enough" data-act="enough"><span>😮‍💨</span><div><b>Hard day?</b><small>Tap here and today counts as enough.</small></div></button>`;
 }
 // What you usually log within 90 minutes of this time, over the last 30 days.
 function plusScores() {

@@ -185,7 +185,7 @@ document.addEventListener('click', e => {
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
-    case 'yarn-toggle': ui.yarnShut = !!t.closest('details').open; break;
+    case 'yarn-toggle': ui.yarnShut = !ui.yarnShut; render(); break;
     case 'fold-open': ui.view = 'dayedit'; window.scrollTo(0, 0); ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'gift-new': openGiftSend(); break;
     case 'gift-pick': { giftSendRead(); sheet.pick = t.dataset.v; sheet.keepScroll = true; renderSheet(); break; }

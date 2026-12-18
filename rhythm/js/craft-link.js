@@ -397,7 +397,7 @@ function daySoFar(k, d) {
     h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${eve ? '🌙' : '🌅'}</span><span class="dsf-t"><b>Routines</b></span><button class="rt-pill ${!eve ? 'hot' : ''}" data-act="morning">Morning ${m}/${S.routine.morn.length}</button><button class="rt-pill ${eve ? 'hot' : ''}" data-act="evening">Evening ${w}/${S.routine.wind.length}</button></div>`; }
   if (isT) { const q = sleepQuick(); if (q) h += `<div class="dsf-r dsf-rt"><span class="dsf-i">${sleepingNow() ? '😴' : awakeDue() ? '🌅' : '🛏️'}</span><span class="dsf-t"><b>Sleep</b></span>${q}</div>`; }
   const cyl = isT && cycleActive() ? (() => { const ci = cyInfo(k); return ci.n ? `🩸 day ${ci.n}` : ''; })() : '';
-  h += row('😴', 'Sleep & body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body, cyl].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
+  h += row('😴', cycleActive() ? 'Sleep, body &amp; cycle' : 'Sleep &amp; body', esc([d.sleep ? sleepSummary(d.sleep) : 'not logged yet', body, cyl].filter(Boolean).join(' · ')), isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep);
   h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, isT ? 'data-act="nav" data-view="food"' : 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
   h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
@@ -405,8 +405,11 @@ function daySoFar(k, d) {
   { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }
   if (isT && backupDue()) h += row('💾', 'Weekly backup', 'one tap: save a copy to Files or Drive', 'data-act="backup-share"', false);
   const yarn = yarnCard(k, d);
-  if (yarn) h += `<details class="dsf-yarn" ${ui.yarnShut ? '' : 'open'}><summary data-act="yarn-toggle" class="dsf-r"><span class="dsf-i">🧶</span><span class="dsf-t"><b>${pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn'}</b><small>tap to ${ui.yarnShut ? 'open' : 'fold away'}</small></span><span class="dsf-a">›</span></summary>${yarn.replace(/^<section class="card">/, '<div class="dsf-yb">').replace(/<h2>.*?<\/h2>/, '').replace(/<\/section>$/, '</div>')}</details>`;
-  if (isT) h += d.enough ? `<button class="dsf-hard on" data-act="enough">💛 Getting through today counts. <u>Undo</u></button>` : `<button class="dsf-hard" data-act="enough">😮‍💨 Hard day? Tap to count today as a full day${pomOn() ? ` for ${esc(pomName())}` : ''}.</button>`;
+  // The yarn itself, with a small fold arrow in its corner. Folded, it is one slim line to open it again.
+  if (yarn) { const yl = pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn';
+    h += ui.yarnShut ? `<button class="dsf-yarn-open" data-act="yarn-toggle" aria-expanded="false"><span aria-hidden="true">🧶</span> ${yl}<span class="yf-a" aria-hidden="true">⌄</span></button>`
+      : `<div class="dsf-yarn"><button class="yarn-fold" data-act="yarn-toggle" aria-expanded="true" aria-label="Fold away ${yl}">⌃</button>${yarn.replace(/^<section class="card">/, '<div class="dsf-yb">').replace(/<h2>.*?<\/h2>/, '').replace(/<\/section>$/, '</div>')}</div>`; }
+  if (isT) h += d.enough ? `<button class="dsf-hard on" data-act="enough">💛 Getting through today counts. <u>Undo</u></button>` : `<button class="dsf-hard" data-act="enough">😮‍💨 Hard day? Tap here and today counts as enough.</button>`;
   return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}</section>`;
 }
 
@@ -430,7 +433,7 @@ function trioFor(k) {
 }
 function trioItem(k, id) {
   const d = state.days[k] || {};
-  if (id.startsWith('ch:')) { const c = CH[id.slice(3)]; return c ? { ico: c.ico, l: c.title, done: (d.ch || []).includes(c.id), act: 'ch-tick', id: c.id } : null; }
+  if (id.startsWith('ch:')) { const c = CH[id.slice(3)]; return c ? { ico: c.ico, l: c.title, wk: `this week: ${chWeek(c.id, mondayOf(parseKey(k)))} of ${c.target}`, done: (d.ch || []).includes(c.id), act: 'ch-tick', id: c.id } : null; }
   const t = TRIO_CHECKS[id]; if (!t) return null;
   const logged = !!t[2](d, k), off = (d.trioOff || []).includes(id);
   return { ico: t[0], l: t[1], done: logged && !off, act: logged ? 'trio-tog' : t[3], fold: logged ? null : t[4], id: logged ? id : undefined, auto: true };
@@ -439,7 +442,7 @@ const goldenDay = k => { if ((state.days[k] || {}).enough) return true; return g
 const goldenDay0 = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
-  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 All three done: a rare find tonight' : `Today's trio · ${n} of 3 done`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
+  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 All three done: a rare find tonight' : `Today's trio · ${n} of 3 done`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small>${i.wk ? `<em class="trio-wk">${esc(i.wk)}</em>` : ''}</button>`).join('')}</div></div>`;
 }
 // Levels grow with all the glow ever gathered; nothing is ever taken away.
 const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];
