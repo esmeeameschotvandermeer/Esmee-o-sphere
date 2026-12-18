@@ -476,9 +476,10 @@ function showResults() {
   $('#resStats').innerHTML = `<div><b>+${SES.xp}</b><small>XP</small></div><div><b>${Math.round(frac * 100)}%</b><small>${esc(t('right'))}</small></div>`
     + `<div><b>${Math.floor(SES.secs / 60)}:${String(SES.secs % 60).padStart(2, '0')}</b><small>${esc(t('time'))}</small></div>`;
   const won = res.filter(r => r.s >= 3 && r.old < 3);
-  $('#resNew').innerHTML = (won.length ? `<div class="new-stk">${esc(t('newSticker'))}<div class="row">${won.map(r => GAMES[r.b].emoji).join('')}</div></div>` : '')
+  $('#resNew').innerHTML = (won.length ? `<div class="new-stk">${esc(t('newSticker'))}<div class="row">${won.map(r => GAMES[r.b].emoji).join('')}</div>${H().toRhythm ? `<button class="ghost sm rhythm-btn" id="toRhythm">💌 ${esc(H().toRhythmLabel())}</button>` : ''}</div>` : '')
     + SES.fresh.map(x => `<div class="new-tr"><span class="e">${x.e}</span><div><small>${esc(t('newTrophy'))}</small><b>${esc(x.n)}</b><small>${esc(x.d)}</small></div></div>`).join('');
   $('#resList').innerHTML = res.map(r => `<div class="res"><span class="g">${GAMES[r.b].emoji}</span><span class="t">${esc(t('tableOf', { b: r.b }))}</span>${starRow(r.s)}</div>`).join('');
+  { const rb = $('#toRhythm'); if (rb) rb.onclick = () => { rb.disabled = true; H().toRhythm({ e: GAMES[won[0].b].emoji, n: won.length > 1 ? `${won.length} times-table stickers` : `Times table of ${won[0].b} sticker`, s: won.map(r => `${GAMES[r.b].emoji} ×${r.b}`).join(' ') }); }; }
   show('results'); $('#sResults .scroll').scrollTop = 0;
   SFX.fanfare(); confetti($('#sResults'), 70);
 }

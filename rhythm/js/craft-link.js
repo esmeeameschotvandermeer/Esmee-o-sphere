@@ -360,9 +360,9 @@ function fold(id, title, status, body, defOpen) {
 }
 // Today: the scene, the trio and one calm list. Everything else is one tap away.
 function todayBody(k, d) {
-  const gentle = modeOf() === 'gentle';
   const isT = k === keyOf(today());
-  return (isT ? giftCard() : '') + sceneCard(k, d) + (isT ? cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
+  const gentle = modeOf() === 'gentle' || (isT && lowSpoons(k));
+  return (isT ? giftCard() : '') + sceneCard(k, d) + (isT ? spoonCard(k) + cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
 }
 // The full editor for a day: every fold, on its own page.
 function dayEditBody(k, d) {

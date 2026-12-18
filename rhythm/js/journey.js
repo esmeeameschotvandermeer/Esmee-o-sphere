@@ -207,6 +207,7 @@ function renderJourneyNew() {
   }
   h += subs.map(([id, ic, name]) => { const g = JR[id].mini(P);
     return `<button class="card jr-subj" data-act="jr-subj" data-v="${id}"><span class="jr-st"><span class="jr-ic">${ic}</span><span class="jr-tt"><b>${esc(name)}</b><small>${esc(JR[id].sum(P))}</small></span><span class="dsf-a">›</span></span>${g ? `<span class="jr-g">${g}</span>` : ''}</button>`; }).join('');
+  if (P.sc !== 'day') h += patternFinderCard();
   if (P.sc === 'week') {
     const sun = addDays(P.mon, 6), tk = keyOf(today()), ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk), wk = state.weeks[keyOf(P.mon)] || {};
     ui.weekOf = P.mon;

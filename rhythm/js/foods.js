@@ -296,11 +296,11 @@ function foodSearch(q, limit) {
 }
 
 // ---- Food module: tabs for the day (a timeline), your own foods, and finding foods ----
-const FD_TABS = [['day', '🍽️ Day'], ['mine', '⭐ My foods'], ['find', '🔍 Find']];
+const FD_TABS = [['day', '🍽️ Day'], ['book', '📖 Cookbook'], ['mine', '⭐ My foods'], ['find', '🔍 Find']];
 function renderFood() {
   if (!FD_TABS.some(x => x[0] === ui.fdTab)) ui.fdTab = 'day';
   const tabs = `<div class="jr-tabs fd-tabs" role="tablist">${FD_TABS.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.fdTab ? 'on' : ''}" aria-selected="${id === ui.fdTab}" data-act="fd-tab" data-to="${id}">${l}</button>`).join('')}</div>`;
-  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : foodDayTab());
+  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : ui.fdTab === 'book' ? foodBookTab() : plannedToday(keyOf(ui.date)) + foodDayTab());
 }
 // The day as a line from morning to night: what you ate, what's still to come, and a "now" marker.
 function foodDayTab() {

@@ -291,6 +291,7 @@ document.addEventListener('change', e => {
 
 /* ---------- Start: runs once your days and Craft are loaded ---------- */
 function nowBoot() {
+  takeInbox();
   fbLoad().then(h => { if (h && (!NW.fileAt || keyOf(new Date(NW.fileAt)) !== keyOf(today()))) fbWrite(false).then(() => { if (!sheet && ui.view === 'settings') render(); }); });
   remTick(); setInterval(remTick, 60000);
   document.addEventListener('visibilitychange', remTick);

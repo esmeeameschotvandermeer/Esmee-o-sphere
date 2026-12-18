@@ -397,6 +397,7 @@ function normalize(raw) {
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
     if (dd.enough === true) o.enough = true;
+    { const sp = clampInt(dd.spoons, 1, 5); if (sp) o.spoons = sp; }
     { const pr = clampInt(dd.period, 0, 3); if (pr != null) o.period = pr; }
     if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
@@ -441,6 +442,9 @@ function normalize(raw) {
   const oldLove = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => loveToGift(l.m, l.t, Number(l.at) || Date.now(), !!l.seen));
   out.gifts = []; for (const g of [...oldLove, ...(Array.isArray(raw.gifts) ? raw.gifts : [])]) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
   out.gifts = out.gifts.slice(-200);
+  // Week plan (day → meals) and the shopping list's own items and ticks.
+  out.plan = {}; if (raw.plan && typeof raw.plan === 'object') { const from = keyOf(addDays(today(), -60)); for (const [k, l] of Object.entries(raw.plan)) if (isKey(k) && k >= from && Array.isArray(l)) { const v = l.map(p => p && str(p.t, 80) ? { t: str(p.t, 80), ...(str(p.key, 200) ? { key: str(p.key, 200) } : {}) } : null).filter(Boolean).slice(0, 8); if (v.length) out.plan[k] = v; } }
+  { const sh = raw.shop && typeof raw.shop === 'object' ? raw.shop : {}; out.shop = { manual: (Array.isArray(sh.manual) ? sh.manual : []).map(m => m && str(m.t, 60) ? { id: str(m.id, 40) || uid(), t: str(m.t, 60) } : null).filter(Boolean).slice(0, 100), done: (Array.isArray(sh.done) ? sh.done : []).filter(x => typeof x === 'string').map(x => x.slice(0, 120)).slice(-300) }; }
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };

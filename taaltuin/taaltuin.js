@@ -129,7 +129,7 @@
       importOk: 'Back-up teruggezet.', importBad: 'Dit bestand is geen back-up van deze app.', edit: 'Aanpassen',
       confirmDel: (n) => `Alle voortgang van ${n} verwijderen?`, about: 'Alles wordt alleen op dit apparaat bewaard. Maak af en toe een back-up.',
       trophies: 'Trofeeën', trophyNew: 'Nieuwe trofee!', trophyLocked: 'Nog niet gehaald', newDiff: (n) => `Niveau ${n} is open!`,
-      newOutfit: (cat, o) => `${cat} heeft ${o} gekregen!`, shareWA: 'Deel via WhatsApp', share: 'Delen',
+      newOutfit: (cat, o) => `${cat} heeft ${o} gekregen!`, shareWA: 'Deel via WhatsApp', share: 'Delen', toRhythm: 'Sticker naar Rhythm', toRhythmOk: 'Verstuurd! 💌',
       shareLevel: (n, s, p, l, d) => `${n} heeft ${s} ${s === 1 ? 'ster' : 'sterren'} gehaald in "${p}" (${l}, niveau ${d}) in ${APP}! ${'⭐'.repeat(s)}`,
       shareTrophy: (n, t) => `${n} heeft de trofee "${t}" gewonnen in ${APP}! 🏆`,
       shareAll: (n, t, x, l) => `${n} heeft al ${t} trofeeën en ${x} XP in ${APP} en leert ${l}! 🐱`,
@@ -166,7 +166,7 @@
       importOk: 'Backup restored.', importBad: "This file isn't a backup of this app.", edit: 'Edit',
       confirmDel: (n) => `Delete all of ${n}'s progress?`, about: 'Everything is stored only on this device. Save a backup now and then.',
       trophies: 'Trophies', trophyNew: 'New trophy!', trophyLocked: 'Not yet', newDiff: (n) => `Difficulty ${n} is open!`,
-      newOutfit: (cat, o) => `${cat} got ${o}!`, shareWA: 'Share on WhatsApp', share: 'Share',
+      newOutfit: (cat, o) => `${cat} got ${o}!`, shareWA: 'Share on WhatsApp', share: 'Share', toRhythm: 'Send sticker to Rhythm', toRhythmOk: 'Sent! 💌',
       shareLevel: (n, s, p, l, d) => `${n} got ${s} ${s === 1 ? 'star' : 'stars'} in "${p}" (${l}, difficulty ${d}) in ${APP}! ${'⭐'.repeat(s)}`,
       shareTrophy: (n, t) => `${n} won the "${t}" trophy in ${APP}! 🏆`,
       shareAll: (n, t, x, l) => `${n} already has ${t} trophies and ${x} XP in ${APP} and is learning ${l}! 🐱`,
@@ -402,11 +402,27 @@
     if (navigator.share) navigator.share({ title: APP, text, url: appUrl() }).catch(() => {});
     else shareWA(text);
   }
+  // ---------- stickers to Rhythm (the rhythm-gift v1 format, see ../rhythm/GIFT-FORMAT.md) ----------
+  // On the same device the sticker waits in Rhythm's inbox; a link is shared too, for a grown-up's own phone.
+  function sendToRhythm(o) {
+    const p = profile(), name = p ? String(p.name).slice(0, 24) : 'Unolinguo';
+    const g = { fmt: 'rhythm-gift', v: 1, id: 'uno-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), kind: 'gift', sent: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      from: { name, colours: ['#f2a03d', '#4fa877'] }, note: String(o.note || '').slice(0, 280), item: { emoji: String(o.e || '⭐').slice(0, 8), name: String(o.n || 'Sticker').slice(0, 40), story: String(o.s || '').slice(0, 200), colour: '#ffe9b0' } };
+    try { const box = JSON.parse(localStorage.getItem('rhythm.inbox') || '[]'); box.push(g); localStorage.setItem('rhythm.inbox', JSON.stringify(box.slice(-30))); } catch (_) { /* fine: the link still works */ }
+    let b = ''; for (const c of new TextEncoder().encode(JSON.stringify(g))) b += String.fromCharCode(c);
+    const url = new URL('../rhythm/gift/#gift=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), location.href).href;
+    const text = `${g.item.emoji} ${name}: ${g.item.name}`;
+    toast(ui().toRhythmOk);
+    if (navigator.share) navigator.share({ title: g.item.name, text, url }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
+  }
+  const rhythmBtn = (o) => `<button class="ghost sm rhythm-btn" data-rhythm="${esc(JSON.stringify(o))}">💌 ${esc(ui().toRhythm)}</button>`;
   const shareBtns = (text) => `<div class="share-row"><button class="wa" data-share-wa="${esc(text)}">${waIcon} ${esc(ui().shareWA)}</button>${navigator.share ? `<button class="ghost sm" data-share="${esc(text)}">📤 ${esc(ui().share)}</button>` : ''}</div>`;
   const waIcon = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.7-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3z"/></svg>';
   function bindShare(root = document) {
     $$('[data-share-wa]', root).forEach((b) => b.onclick = () => shareWA(b.dataset.shareWa));
     $$('[data-share]', root).forEach((b) => b.onclick = () => shareAny(b.dataset.share));
+    $$('[data-rhythm]', root).forEach((b) => b.onclick = () => { try { sendToRhythm(JSON.parse(b.dataset.rhythm)); b.disabled = true; } catch (_) {} });
   }
 
   // ---------- screens ----------
@@ -1243,6 +1259,7 @@
       ${fresh.map((t) => `<div class="new-trophy"><span class="tr-e">${t.e}</span><div><small>${esc(s.trophyNew)}</small><b>${esc(t.n[L2])}</b><small>${esc(t.d[L2])}</small></div>
         <button class="wa sm" data-share-wa="${esc(s.shareTrophy(p.name, t.n[L2]))}">${waIcon}</button></div>`).join('')}
       ${shareBtns(shareText)}
+      ${stars ? `<div class="share-row">${rhythmBtn({ e: stars === 3 ? '🌟' : pa.emoji, n: `${pathTitle(pa)}: ${'⭐'.repeat(stars)}`, s: shareText })}</div>` : ''}
       <div class="row-btns col">
         ${hasNext ? `<button class="primary wide" id="next">${esc(s.nextLevel)} →</button>` : ''}
         <button class="${hasNext ? 'ghost' : 'primary'} wide" id="again">${esc(s.again)}</button>
@@ -1256,6 +1273,7 @@
 
   // ---------- what tafels.js (the times tables) needs from here ----------
   window.TT_HOST = {
+    toRhythm: (o) => sendToRhythm(o), toRhythmLabel: () => ui().toRhythm,
     lang: uiLang, profile, profiles: () => db.profiles, settings: () => db.settings, save, home: () => renderHome(),
     tafels: (p) => tafelsOf(p),
     catSVG: (cls) => { const p = profile(); return catSVG(p ? p.cat : { color: 'ginger' }, p ? outfitsFor(p) : [], cls); },

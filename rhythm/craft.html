@@ -444,6 +444,15 @@ nav.tabs button{flex:0 1 140px!important;min-height:40px!important;font-size:.85
 .tm-total{margin:8px 0 0}
 .timer-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:none;border-radius:99px;padding:8px 14px;background:var(--accent,#b0207a);color:#fff;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer-pill .tclock{font-variant-numeric:tabular-nums;opacity:.9}
+.ctr{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.ctr-name{flex:1;text-align:left;border:none;background:none;font:inherit;font-weight:600;color:inherit;padding:4px 0}
+.ctr-v{min-width:56px;text-align:center;font-size:28px;font-variant-numeric:tabular-nums}
+.ctr-plus{width:64px;height:52px;border:none;border-radius:14px;background:var(--accent,#b0207a);color:#fff;font-size:26px;font-weight:700}
+.newproj-row{display:flex;gap:8px}.newproj-row .newproj{flex:1}.newproj-row .newproj+.newproj{flex:0 0 auto}
+.lib{display:grid;gap:10px;margin-top:10px;max-height:55vh;overflow:auto}
+.lib-p{border:1px solid var(--line,#e6dde3);border-radius:12px;padding:8px 10px}
+.lib-t{display:block;width:100%;text-align:left;border:none;background:none;font:inherit;color:inherit;padding:2px 0 6px}
+.lib-f{display:block;width:100%;text-align:left;border:none;background:var(--bg2,rgba(0,0,0,.04));border-radius:8px;padding:7px 9px;margin-top:4px;font:inherit;font-size:14px;color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <style>
 /* ---------- Rhythm integration: one look, one navigation ---------- */
@@ -2039,7 +2048,7 @@ function renderProjects(v) {
   if (!groupOpts.some((o) => o[0] === ui.group)) ui.group = 'status';
   v.innerHTML = `
     ${projViewSeg()}
-    <button type="button" class="btn primary block newproj" id="newProj">＋ New project</button>
+    <div class="newproj-row"><button type="button" class="btn primary newproj" id="newProj">＋ New project</button><button type="button" class="btn newproj" id="libBtn">📚 Patterns</button></div>
     ${ui.view === 'calendar' ? '' : `<div class="toolbar">
       <input type="search" id="q" placeholder="🔍  Search projects, materials, notes…" value="${esc(ui.q)}" aria-label="Search">
       ${ui.view === 'list' ? `<div class="chips" role="group" aria-label="Status filter">
@@ -2055,6 +2064,7 @@ function renderProjects(v) {
     <div id="plist"></div>`;
   bindProjViewSeg(v);
   $('#newProj', v).onclick = () => $('#fab').click();
+  $('#libBtn', v).onclick = () => openLibrary();
   const mf = $('.morefilters', v); if (mf) mf.ontoggle = () => { ui.filtersOpen = mf.open; };
   const on = (sel, ev, fn) => { const el = $(sel, v); if (el) el[ev] = fn; };
   on('#q', 'oninput', (e) => { ui.q = e.target.value; renderProjectBody(); });
@@ -2467,6 +2477,37 @@ function secPhotos(p) {
       </div>
     </div>`;
 }
+/* ---------- row counters: one or more per project, big buttons for while you knit ---------- */
+function secCounter(p) {
+  if (p.status === 'idea' || p.status === 'done') return '';
+  const cs = Array.isArray(p.counters) && p.counters.length ? p.counters : [{ n: 'Rows', v: 0 }];
+  return `<div class="card section" id="secCounter"><h3>🔢 Row counter</h3>
+    ${cs.map((c, i) => `<div class="ctr"><button type="button" class="ctr-name" data-ctr-name="${i}" aria-label="Rename counter">${esc(c.n)}</button>
+      <button type="button" class="iconbtn" data-ctr-minus="${i}" aria-label="One less">−</button><b class="ctr-v">${c.v}</b><button type="button" class="ctr-plus" data-ctr-plus="${i}" aria-label="One more">＋</button>
+      <button type="button" class="iconbtn" data-ctr-menu="${i}" aria-label="Reset or remove">⋯</button></div>`).join('')}
+    <button type="button" class="btn small" data-ctr-add="1">＋ Another counter</button><p class="small muted" style="margin:6px 0 0">For rows, repeats or rounds. It remembers where you were.</p></div>`;
+}
+function ctrList(p) { if (!Array.isArray(p.counters) || !p.counters.length) p.counters = [{ n: 'Rows', v: 0 }]; return p.counters; }
+/* ---------- pattern library: every pattern PDF and link, across all projects ---------- */
+const linkShort = (u) => String(u).replace(/^https?:[/][/](www[.])?/, '').slice(0, 60);
+function openLibrary() {
+  const ps = state.projects.filter((p) => p.files.length || p.link).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (b.updated || 0) - (a.updated || 0));
+  const n = ps.reduce((a, p) => a + p.files.length + (p.link ? 1 : 0), 0);
+  const html = ps.length ? `<p class="small muted" style="margin:0 0 8px">${plural(n, 'pattern')} in ${plural(ps.length, 'project')}.</p><input type="search" id="libQ" placeholder="🔍  Search patterns" aria-label="Search patterns">
+    <div class="lib">${ps.map((p) => { const di = discById(p.disciplineId), st = STATUS.find((x) => x.id === p.status);
+      return `<div class="lib-p" data-lib-text="${esc((p.title + ' ' + p.files.map((f) => f.name).join(' ') + ' ' + (p.link || '')).toLowerCase())}"><button type="button" class="lib-t" data-lib-proj="${esc(p.id)}">${di ? esc(di.emoji) + ' ' : ''}<b>${esc(p.title || 'Untitled')}</b> <small class="muted">${st ? st.emoji + ' ' + esc(st.label) : ''}</small></button>
+        ${p.files.map((f, i) => `<button type="button" class="lib-f" data-lib-file="${esc(p.id)}:${i}">📄 ${esc(f.name)}</button>`).join('')}
+        ${p.link && /^https?:/i.test(p.link) ? `<a class="lib-f" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(linkShort(p.link))}</a>` : ''}</div>`; }).join('')}</div>`
+    : '<p class="muted">No patterns yet. Open a project and add a PDF pattern or a link, and it shows up here.</p>';
+  modal({ title: '📚 Pattern library', html, cls: 'libmodal', actions: [{ label: 'Close', value: null }], onOpen: (box, done) => {
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lib-file],[data-lib-proj]'); if (!b) return;
+      if (b.dataset.libProj) { done(null); return openProject(b.dataset.libProj); }
+      const [id, i] = b.dataset.libFile.split(':'), q = proj(id); if (q && q.files[+i]) fileOpen(q.files[+i]);
+    });
+    const q = $('#libQ', box); if (q) q.addEventListener('input', () => { const t = q.value.toLowerCase().trim(); $$('.lib-p', box).forEach((el) => { el.hidden = !!t && !el.dataset.libText.includes(t); }); });
+  } });
+}
 // Patterns and other PDFs, kept on this device next to the photos.
 function secFiles(p) {
   const kb = (n) => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
@@ -2550,7 +2591,7 @@ function renderSheet(opts = {}) {
     <div class="seg" role="group" aria-label="Status" style="margin:10px 0 14px">
       ${STATUS.map((s) => `<button type="button" data-setstatus="${s.id}" aria-pressed="${p.status === s.id}">${s.emoji}<br>${s.label}</button>`).join('')}
     </div>
-    ${secProgress(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secFiles(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
+    ${secProgress(p)}${secCounter(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secFiles(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
     <p class="small muted" style="text-align:center">Created ${esc(fmtDate(toISO(new Date(p.created))))} · changes are saved automatically</p>`;
   hydratePhotos($('#sheetBody'));
   sheet.scrollTop = keep;
@@ -2654,6 +2695,10 @@ sheet.addEventListener('click', (e) => {
   if (act === 'pin') return togglePin(p);
   if (act === 'menu') return projectMenu(p);
   if (act === 'worked') { toggleWorkedToday(p); buzz(8); return renderSheet(); }
+  if (b.dataset.ctrPlus || b.dataset.ctrMinus) { const c = ctrList(p)[+(b.dataset.ctrPlus || b.dataset.ctrMinus)]; if (c) { c.v = Math.max(0, c.v + (b.dataset.ctrPlus ? 1 : -1)); touch(p); buzz(8); partial('secCounter', secCounter); } return; }
+  if (b.dataset.ctrAdd) { promptBox('New counter', 'Name', 'Repeats').then((n) => { if (!n) return; ctrList(p).push({ n: n.slice(0, 30), v: 0 }); touch(p); partial('secCounter', secCounter); }); return; }
+  if (b.dataset.ctrName) { const c = ctrList(p)[+b.dataset.ctrName]; promptBox('Rename counter', 'Name', c.n).then((n) => { if (!n) return; c.n = n.slice(0, 30); touch(p); partial('secCounter', secCounter); }); return; }
+  if (b.dataset.ctrMenu) { const i = +b.dataset.ctrMenu, cs = ctrList(p); modal({ title: esc(cs[i].n), html: `<p class="muted">At ${cs[i].v}.</p>`, actions: [{ label: 'Cancel', value: null }, ...(cs.length > 1 ? [{ label: 'Remove', value: 'del' }] : []), { label: 'Back to 0', value: 'reset', kind: 'primary' }] }).then((v) => { if (v === 'reset') cs[i].v = 0; else if (v === 'del') cs.splice(i, 1); else return; touch(p); partial('secCounter', secCounter); }); return; }
   if (act === 'timer-start') { timerStart(p); buzz(8); return renderSheet(); }
   if (act === 'timer-stop') { timerStop(p); buzz(8); return renderSheet(); }
   if (act === 'lesson-today') { const was = state.days[todayISO()]?.projects.includes(p.id); toggleWorkedToday(p); buzz(8); renderSheet(); renderLevelPill(); if (!was) toast(`🎓 Lesson done`); return; }
