@@ -1,6 +1,6 @@
 // Esmee-o-sphere: overview of my apps, their daily actions and stats.
 // Tracker data lives in this browser's localStorage. Connected apps on the
-// same site (Craftboard, Calorie tracker) are only READ, never written to.
+// same site (Rhythm and its Craft page) are only READ, never written to.
 
 const STORAGE_KEY = "esmee-o-sphere:v1";
 const COLORS = ["#d9603b", "#3f8f6b", "#4a74c9", "#b5539b", "#d6a531", "#6b5bd1"];
@@ -23,16 +23,16 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 /* ---------------- Connected apps ---------------- */
 const SOURCES = {
   craftboard: {
-    name: "Craftboard",
+    name: "Craft",
     url: "rhythm/craft.html",
     rules: [["cb.checkin", "Checked in today"], ["cb.worked", "Worked on a project"]],
     shortcuts: [["Check in", "?checkin=1"], ["Quick add", "?quick=1"], ["New idea", "?new=idea"]],
   },
   calorie: {
-    name: "Calorie tracker",
+    name: "Rhythm",
     url: "rhythm/rhythm.html",
-    rules: [["cal.logged", "Logged any food"], ["cal.meals", "Breakfast, lunch and dinner logged"], ["cal.goal", "Meals logged and within calorie goal"]],
-    shortcuts: [["Log food", ""]],
+    rules: [["cal.logged", "Logged any food"], ["cal.meals", "Breakfast, lunch and dinner logged"], ["rh.feel", "Noted how I felt"], ["rh.move", "Moved today"], ["rh.sleep", "Logged my sleep"]],
+    shortcuts: [["Open Rhythm", ""]],
   },
 };
 const RULE_LABEL = Object.fromEntries(Object.values(SOURCES).flatMap(s => s.rules));
@@ -40,8 +40,8 @@ const RULE_LABEL = Object.fromEntries(Object.values(SOURCES).flatMap(s => s.rule
 // Data read from the connected apps; null = not available (yet).
 const ext = { craftboard: null, calorie: null };
 
-// Food comes from Rhythm, which replaced the Calorie tracker. Days from before Rhythm (and the
-// calorie goal) still come from the old Calorie tracker data when it is on this phone.
+// Food, feelings, moving and sleep come from Rhythm, which replaced the Calorie tracker. Days from
+// before Rhythm still come from the old Calorie tracker data when it is on this phone.
 async function readCalorie() {
   let old = null;
   try {
@@ -58,9 +58,7 @@ async function readCalorie() {
     for (const e of Array.isArray(d && d.extra) ? d.extra : []) add("extra", e);
     if (entries.length) days[k] = { entries };
   }
-  const goal = Number(old?.settings?.dailyGoal) || 0;
-  const tol = Number(old?.settings?.tolerancePct) || 0;
-  return { days, goal, limit: goal * (1 + tol / 100) };
+  return { days, rdays: rhythm || {} };
 }
 
 // Rhythm keeps small things in localStorage and its days in IndexedDB ("rhythm-data", one record per
@@ -125,7 +123,7 @@ function calDay(key) {
     slots.add(e.slot);
   }
   const meals = ["breakfast", "lunch", "dinner"].every(s => slots.has(s));
-  return { count: entries.length, kcal, meals, withinGoal: meals && c && c.goal > 0 && kcal <= c.limit, slots };
+  return { count: entries.length, kcal, meals, slots };
 }
 function cbDay(key) {
   const e = ext.craftboard?.days?.[key];
@@ -135,10 +133,17 @@ function cbDay(key) {
 
 // Is a connected-app rule met on a given day? null = data not available.
 function ruleMet(rule, key) {
+  if (rule.startsWith("rh.")) {
+    if (!ext.calorie) return null;
+    const d = ext.calorie.rdays[key] || {};
+    return rule === "rh.feel" ? Array.isArray(d.checkins) && d.checkins.length > 0
+      : rule === "rh.move" ? (Array.isArray(d.moves) && d.moves.length > 0) || (Array.isArray(d.ch) && d.ch.length > 0)
+      : Boolean(d.sleep);
+  }
   if (rule.startsWith("cal.")) {
     if (!ext.calorie) return null;
     const d = calDay(key);
-    return rule === "cal.logged" ? d.count > 0 : rule === "cal.meals" ? d.meals : Boolean(d.withinGoal);
+    return rule === "cal.logged" ? d.count > 0 : d.meals;
   }
   if (rule.startsWith("cb.")) {
     if (!ext.craftboard) return null;
@@ -153,17 +158,17 @@ const daily = () => ({ type: "daily", days: [], times: 3 });
 function defaultApps() {
   return [
     {
-      id: uid(), name: "Craftboard", url: SOURCES.craftboard.url, color: COLORS[0], source: "craftboard",
+      id: uid(), name: "Rhythm", url: SOURCES.calorie.url, color: COLORS[1], source: "calorie",
       actions: [
-        { id: uid(), text: "Check in", schedule: daily(), auto: "cb.checkin" },
-        { id: uid(), text: "Work on a project", schedule: { type: "weekly", days: [], times: 3 }, auto: "cb.worked" },
+        { id: uid(), text: "Log breakfast, lunch and dinner", schedule: daily(), auto: "cal.meals" },
+        { id: uid(), text: "Note how I feel", schedule: daily(), auto: "rh.feel" },
       ],
     },
     {
-      id: uid(), name: "Calorie tracker", url: SOURCES.calorie.url, color: COLORS[1], source: "calorie",
+      id: uid(), name: "Craft", url: SOURCES.craftboard.url, color: COLORS[0], source: "craftboard",
       actions: [
-        { id: uid(), text: "Log breakfast, lunch and dinner", schedule: daily(), auto: "cal.meals" },
-        { id: uid(), text: "Stay within my calorie goal", schedule: daily(), auto: "cal.goal" },
+        { id: uid(), text: "Check in", schedule: daily(), auto: "cb.checkin" },
+        { id: uid(), text: "Work on a project", schedule: { type: "weekly", days: [], times: 3 }, auto: "cb.worked" },
       ],
     },
   ];
@@ -198,7 +203,14 @@ function normalize(s) {
     if (app.url === "craftboard/craftboard.html") app.url = "rhythm/craft.html";
     if (app.url === "calorie-tracker/calorie-tracker.html") app.url = "rhythm/rhythm.html";
     if (!app.url && app.source) app.url = SOURCES[app.source].url;
-    app.actions = (Array.isArray(a.actions) ? a.actions : []).map(x => ({
+    // The old apps' names become the names they have inside Rhythm.
+    if (app.name === "Calorie tracker" && app.source === "calorie") app.name = "Rhythm";
+    if (app.name === "Craftboard" && app.source === "craftboard") app.name = "Craft";
+    // Rhythm has no calorie goal: the old "within calorie goal" action becomes "Note how I feel".
+    const oldActions = (Array.isArray(a.actions) ? a.actions : []).map(x => x && x.auto === "cal.goal"
+      ? (x.text === "Stay within my calorie goal" ? { id: uid(), text: "Note how I feel", schedule: daily(), auto: "rh.feel" } : Object.assign({}, x, { auto: "" }))
+      : x);
+    app.actions = oldActions.filter(Boolean).map(x => ({
       id: x.id || uid(), text: String(x.text || ""),
       schedule: Object.assign(daily(), x.schedule || {}),
       auto: x.auto && RULE_LABEL[x.auto] ? x.auto : "",
@@ -486,12 +498,14 @@ function appCard(app, today, key) {
 
 function liveChips(source, key) {
   if (source === "calorie" && ext.calorie) {
-    const d = calDay(key), c = ext.calorie;
-    const over = c.goal && d.kcal > c.limit;
+    const d = calDay(key), r = ext.calorie.rdays[key] || {};
     const meal = (s, l) => el("span", { class: "meal" + (d.slots.has(s) ? " on" : "") }, l);
+    const feel = Array.isArray(r.checkins) ? r.checkins.flatMap(c => Array.isArray(c.emotions) ? c.emotions : []) : [];
     return el("div", { class: "live" },
-      el("span", { class: "chip" + (over ? " warn" : "") }, `${fmtNum(d.kcal)}${c.goal ? ` / ${fmtNum(c.goal)}` : ""} kcal`),
-      el("span", { class: "chip meals" }, meal("breakfast", "B"), meal("lunch", "L"), meal("dinner", "D")));
+      el("span", { class: "chip" + (d.count ? " ok" : "") }, d.count ? `${d.count} eaten` : "Nothing eaten logged"),
+      el("span", { class: "chip meals" }, meal("breakfast", "B"), meal("lunch", "L"), meal("dinner", "D")),
+      feel.length ? el("span", { class: "chip ok" }, `Feeling ${feel.slice(-2).map(w => String(w).replace(/_/g, " ")).join(", ")}`) : null,
+      r.sleep && Number(r.sleep.h) ? el("span", { class: "chip" }, `Slept ${String(r.sleep.h).replace(".5", "½")}h`) : null);
   }
   if (source === "craftboard" && ext.craftboard) {
     const s = ext.craftboard, d = cbDay(key);
@@ -691,15 +705,18 @@ function renderStats() {
 function appExtraStats(source) {
   const today = today0(), mon = mondayOf(today);
   if (source === "calorie" && ext.calorie) {
-    let logged = 0, sum = 0, within = 0;
+    let logged = 0, three = 0, felt = 0, moved = 0;
     for (let d = mon; d <= today; d = addDays(d, 1)) {
-      const c = calDay(dayKey(d));
-      if (c.count) { logged++; sum += c.kcal; }
-      if (c.withinGoal) within++;
+      const k = dayKey(d), c = calDay(k);
+      if (c.count) logged++;
+      if (c.meals) three++;
+      if (ruleMet("rh.feel", k)) felt++;
+      if (ruleMet("rh.move", k)) moved++;
     }
+    const days = n => `${n} day${n === 1 ? "" : "s"}`;
     return el("p", { class: "muted small" },
-      logged ? `This week: ${fmtNum(sum / logged)} kcal a day on average (goal ${fmtNum(ext.calorie.goal)}), ${within} day${within === 1 ? "" : "s"} within goal.`
-        : "No food logged this week yet.");
+      logged || felt || moved ? `This week: food logged on ${days(logged)} (all three meals on ${days(three)}), feelings noted on ${days(felt)}, moved on ${days(moved)}.`
+        : "Nothing logged in Rhythm this week yet.");
   }
   if (source === "craftboard" && ext.craftboard) {
     let checkins = 0, worked = 0;

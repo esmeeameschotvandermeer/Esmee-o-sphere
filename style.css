@@ -101,7 +101,7 @@ body.editing .edit-btn { display: inline-block; }
 .week .dot.full { background: var(--done); }
 .week .today .dot { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-.launcher { margin-top: 26px; }
+.launcher { margin: 4px 0 18px; }
 .launcher h2 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; }
 .launcher-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .tile {
@@ -200,8 +200,10 @@ button.small, .primary.small, .ghost.small { padding: 6px 12px; font-size: 14px;
   padding: 12px; font-size: 16px; resize: vertical; color: var(--ink);
 }
 .note-status { margin: 4px 2px 0; font-size: 12px; color: var(--muted); min-height: 1em; }
-.launcher-grid { grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 480px) { .launcher-grid { grid-template-columns: repeat(4, 1fr); } }
+/* The app tiles sit on top as one row of four. */
+.launcher-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.launcher .tile { padding: 10px 4px 8px; font-size: 12px; line-height: 1.2; }
+.launcher .tile img { width: 40px; height: 40px; }
 
 /* Stats */
 #view-stats { display: grid; gap: 14px; margin-top: 14px; }

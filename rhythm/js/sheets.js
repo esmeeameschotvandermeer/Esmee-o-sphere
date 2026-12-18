@@ -626,7 +626,8 @@ function renderMove() {
   const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
   const strip = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), ms = (state.days[k] || {}).moves || [], fut = k > tk;
     return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
-  let h = `<button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
+  let h = `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>🏃 Moving</strong><small>this week, small steps, bingo and weight</small></div><span class="navbtn" style="visibility:hidden"></span></div>
+    <button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
     <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
     <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
   const rows = [];

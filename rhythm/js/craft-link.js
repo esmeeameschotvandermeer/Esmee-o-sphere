@@ -377,7 +377,7 @@ function dayEditBody(k, d) {
     ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
   const ps = (d.pauses || []).length + (d.resets || []).length;
   ed += fold('more', '✨ Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard());
-  return `<div class="periodbar"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>✏️ ${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>everything to change or add</small></div><span class="navbtn" style="visibility:hidden"></span></div>${ed}`;
+  return `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>✏️ ${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>everything to change or add</small></div><span class="navbtn" style="visibility:hidden"></span></div>${ed}`;
 }
 // One calm list of the day. Each row opens the place to change it.
 function partOn(p) { const P = state.settings.parts || {}; if (p === 'craft') return P.craft !== false && !!cb; return P[p] !== false; }
@@ -439,7 +439,7 @@ const goldenDay = k => { if ((state.days[k] || {}).enough) return true; return g
 const goldenDay0 = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
-  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 Golden thread! A rare find tonight' : `Today's trio · ${n}/3 for a golden thread`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
+  return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 All three done: a rare find tonight' : `Today's trio · ${n} of 3 done`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></button>`).join('')}</div></div>`;
 }
 // Levels grow with all the glow ever gathered; nothing is ever taken away.
 const POM_LEVELS = [[0, 'Little Pom'], [20, 'Cosy scarf'], [60, 'Rainbow beanie'], [130, 'Adventure backpack'], [230, 'Flower crown'], [380, 'Starry cape']];

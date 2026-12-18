@@ -3,7 +3,7 @@
 function render() {
   if (!booted) return;
   applyTheme();
-  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view || (b.dataset.view === 'day' && (ui.view === 'dayedit' || ui.view === 'move')); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   patchMain($('#main'), (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
@@ -342,7 +342,7 @@ function renderSettings() {
     <div class="presets">${Object.entries(PRESETS).map(([id, P]) => `<button class="preset ${pr === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${pr === id}"><b>${P.label}</b><small>${esc(P.hint)}</small></button>`).join('')}</div>
     <p class="hint">${pr ? 'You can still fine-tune everything below.' : 'Your own mix. Pick one above to reset to a preset.'}</p></section>
   <section class="card" id="routines"><h2>🌅 🌙 Morning and evening routines</h2>
-    <p class="hint" style="margin:0 0 10px">Based on CBT for insomnia: get up at the same time every day, and give yourself a calm window before bed. Both routines sit at the top of Today, and you can open them any time.</p>
+    <p class="hint" style="margin:0 0 10px">Based on CBT for insomnia: get up at the same time every day, and give yourself a calm window before bed. Both routines are the first row of Today so far, and you can open them any time.</p>
     <div class="rt-times"><div class="field"><label for="wake">Wake-up time</label><input class="input" type="time" id="wake" value="${S.windDown.wake}" data-setting="windDown.wake"></div>
     <div class="field"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div></div>
     <div class="field"><label for="win">Evening routine starts</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes before bed</option>`).join('')}</select></div>

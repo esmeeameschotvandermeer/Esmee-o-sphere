@@ -32,6 +32,27 @@
   <!-- ================= Today ================= -->
   <div id="view-today">
     <div id="backup-banner" class="banner" hidden></div>
+    <section class="launcher" aria-labelledby="launcher-title">
+      <h2 id="launcher-title">My apps</h2>
+      <div class="launcher-grid">
+        <a class="tile" href="rhythm/rhythm.html">
+          <img src="rhythm/icon-v2-192.png" alt="" width="48" height="48">
+          <span>Rhythm</span>
+        </a>
+        <a class="tile" href="klimaat-de-bilt/klimaat-de-bilt.html">
+          <img src="klimaat-de-bilt/icon-192.png" alt="" width="48" height="48">
+          <span>Klimaat De Bilt</span>
+        </a>
+        <a class="tile" href="paint-98/paint-98.html">
+          <img src="paint-98/icon-192.png" alt="" width="48" height="48">
+          <span>Paint 98</span>
+        </a>
+        <a class="tile" href="taaltuin/">
+          <img src="taaltuin/icon-192.png" alt="" width="48" height="48">
+          <span>Unolinguo</span>
+        </a>
+      </div>
+    </section>
 
     <section class="summary" aria-live="polite">
       <div class="ring" id="ring">
@@ -56,27 +77,6 @@
       <p class="note-status" id="note-status" aria-live="polite"></p>
     </section>
 
-    <section class="launcher" aria-labelledby="launcher-title">
-      <h2 id="launcher-title">My apps</h2>
-      <div class="launcher-grid">
-        <a class="tile" href="rhythm/rhythm.html">
-          <img src="rhythm/icon-v2-192.png" alt="" width="48" height="48">
-          <span>Rhythm</span>
-        </a>
-        <a class="tile" href="klimaat-de-bilt/klimaat-de-bilt.html">
-          <img src="klimaat-de-bilt/icon-192.png" alt="" width="48" height="48">
-          <span>Klimaat De Bilt</span>
-        </a>
-        <a class="tile" href="paint-98/paint-98.html">
-          <img src="paint-98/icon-192.png" alt="" width="48" height="48">
-          <span>Paint 98</span>
-        </a>
-        <a class="tile" href="taaltuin/">
-          <img src="taaltuin/icon-192.png" alt="" width="48" height="48">
-          <span>Unolinguo</span>
-        </a>
-      </div>
-    </section>
 
     <footer class="edit-only footer">
       <button class="ghost" id="export">Export backup</button>
@@ -96,8 +96,8 @@
       <label>Connected app
         <select name="source" id="source-select">
           <option value="">None</option>
-          <option value="craftboard">Craftboard</option>
-          <option value="calorie">Calorie tracker</option>
+          <option value="craftboard">Craft (in Rhythm)</option>
+          <option value="calorie">Rhythm</option>
         </select>
         <small class="hint">Connected apps show live numbers and can tick actions for you.</small>
       </label>

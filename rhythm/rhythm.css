@@ -59,6 +59,8 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
 
 /* day nav */
 .periodbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+/* Pages opened from Today keep their title and back arrow in view while scrolling. */
+.page-head{position:sticky;top:calc(57px + env(safe-area-inset-top));z-index:9;background:var(--bg);margin:-14px -16px 12px;padding:10px 16px;box-shadow:0 6px 10px -8px rgba(0,0,0,.18)}
 .navbtn{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:20px;line-height:1}
 .navbtn:disabled{opacity:.35;cursor:default}
 .period-label{flex:1;text-align:center}
@@ -409,6 +411,9 @@ textarea.input{min-height:72px;resize:vertical}
 .pom-item small{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.2}
 .pom-item.on{border-color:var(--calm);background:var(--calm-soft)}
 .pom-item.locked{opacity:.45;border-style:dashed}
+.pom-left{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12px;color:var(--muted)}
+.pom-left span{display:flex;gap:3px}
+.pom-left i{width:9px;height:9px;border-radius:50%;border:1.5px dashed var(--muted);opacity:.6}
 .pom-item.locked span{font-size:18px;font-weight:700;color:var(--muted);height:30px;display:grid;place-items:center}
 @media (prefers-reduced-motion: reduce){.pom-svg,.pom-glow i.on,.pom-find{animation:none!important}}
 

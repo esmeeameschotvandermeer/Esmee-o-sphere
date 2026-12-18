@@ -20,7 +20,6 @@ function sceneCard(k, d) {
   const hr = new Date().getHours(), mood = g >= GLOW_FULL ? 'joy' : isT && ph === 'night' && (hr >= 23 || hr < 6) ? 'sleep' : g >= GLOW_ADV ? 'joy' : '';
   const ev = yarnEvents(k, d), hasYarn = ev.cis.length + ev.marks.length >= 1;
 
-  const L = pomOn() ? pomLevel() : null;
   const btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
   const fx = wk === 'rain' || wk === 'storm' ? `<div class="fx rain">${'<i></i>'.repeat(26)}</div>` : wk === 'snow' ? `<div class="fx snow">${'<i></i>'.repeat(22)}</div>` : '';
   const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
@@ -31,7 +30,7 @@ function sceneCard(k, d) {
   const seasonFx = wk === 'snow' || wk === 'rain' || wk === 'storm' ? '' : `<div class="season ${season}" aria-hidden="true">${Array.from({ length: sdeco[1] }, (_, i) => `<i style="left:${(i * 61) % 97}%;animation-delay:${(i * 0.9) % 7}s;animation-duration:${7 + (i % 4)}s">${sdeco[0]}</i>`).join('')}</div>`;
   return `<section class="scene ${ph} ${wk || ''} ${mq ? 'mood-' + mq : ''} s-${season}">${seasonFx}
     ${mq ? `<div class="mood-tint" style="--mt:${QUAD[mq][2]}" title="${MOOD_SKY[mq]}"></div>` : ''}${stars}${rainbowFor(wk, season, ph)}<span class="${ph === 'night' ? 'moon' : 'sun'}"></span>${clouds}${fx}${wk === 'fog' ? '<div class="fog"></div>' : ''}
-    <div class="sc-top"><span><button class="sc-prev" data-act="day-prev" aria-label="Previous day">‹</button>${esc(dfmt(dt, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${isT ? '' : '<button class="sc-prev" data-act="day-next" aria-label="Next day">›</button>'}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : !isT || state.settings.weather ? '' : ' · <button class="sc-wx" data-act="wx-geo">📍 weather</button>'}</span><button class="sc-glow" data-act="how-pom">${L ? `Lv ${L.i + 1} · ` : ''}✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} ❓</button></div>
+    <div class="sc-top"><span><button class="sc-prev" data-act="day-prev" aria-label="Previous day">‹</button>${esc(dfmt(dt, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today().getFullYear() ? undefined : 'numeric' }))}${isT ? '' : '<button class="sc-prev" data-act="day-next" aria-label="Next day">›</button>'}${w ? ` · ${WX_ICON(w.c)} ${w.t}°` : ''}</span><button class="sc-glow" data-act="how-pom" aria-label="How ${esc(pomName())} grows">${g >= GLOW_FULL ? `✨ ${esc(pomName())} is glowing` : `✨ glow ${g} of ${GLOW_FULL}`}</button></div>
     <div class="sc-bubble"><span>${isT ? '' : `<small class="sc-hi">${esc(dfmt(dt, { weekday: 'long' }))}</small>`}${esc(n.t)}</span>${btn}</div>
     <div class="hill h1"></div><div class="hill h2"></div>
     ${pomOn() ? `<button class="sc-pom ${isT && visitorToday() ? 'with-guest' : ''}" data-act="nav" data-view="pom" aria-label="${esc(pomName())}">${pomSvg(92, mood)}<span class="pom-outfit" aria-hidden="true">${sdeco[2]}</span></button>` : ''}${isT && pomOn() && visitorToday() ? `<div class="sc-guest" title="${esc(state.visitor.n)} is visiting">${pomSvg(70, 'joy', { guest: true, cols: state.visitor.cols })}${hasData(d) ? '<span class="sc-five">🙌</span>' : '<span class="sc-heart">💞</span>'}<small>${esc(state.visitor.n)}</small></div>` : ''}
@@ -177,7 +176,7 @@ function howPomCard() {
       ${row('✨', '1. Everything you log gives glow', 'A meal, check-in, sleep or movement gives +1. A craving pause, a kind reset or crafting gives +2. Finishing a project gives +3. You can never lose glow.')}
       ${row('🌙', `2. Glow sends ${esc(n)} on night adventures`, `With ${GLOW_ADV} glow or more, ${esc(n)} goes out at night and brings back a find for the nook. You hear the story the next morning.`)}
       ${row('🧵', '3. Your daily trio is a golden thread', 'Do all three small things on Today and a rare find is guaranteed that night. Six glow in a day also gives a chance at one.')}
-      ${row('🏅', '4. Stickers come from your small steps', 'Each small step has a weekly goal, like taking the stairs 3 times a week. Reach it and a sticker goes in the sticker book. Pick your steps on the Move tab.')}
+      ${row('🏅', '4. Stickers come from your small steps', 'Each small step has a weekly goal, like taking the stairs 3 times a week. Reach it and a sticker goes in the sticker book. Pick your steps on the Move page (Today › Move).')}
       ${row('🧣', '5. Outfits come from all your glow together', `At 20, 60, 130, 230 and 380 glow ${esc(n)} gets a scarf, beanie, backpack, flower crown and starry cape. You have ${L.g} glow${L.next ? `, so ${L.next[0] - L.g} to go for the ${esc(L.next[1].toLowerCase())}` : ''}.`)}
     </ol>
     <p class="hint">No streaks and no losing. A quiet day is just a rest day.</p></details>`;
@@ -185,8 +184,8 @@ function howPomCard() {
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
-  const body = visitorCard() + howPomCard() + pomNookSheet()[1] + giftShelfCard();
-  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div><button class="btn sm" data-act="nav" data-view="settings" style="margin-left:auto">⚙️ Settings</button></div>${body}${constellationCard()}`;
+  const body = visitorCard() + giftShelfCard() + howPomCard() + pomNookSheet()[1];
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div>${body}${constellationCard()}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }

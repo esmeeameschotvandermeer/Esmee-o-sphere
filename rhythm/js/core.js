@@ -316,15 +316,17 @@ function pomStorySheet() {
   const text = s.text.replace(/\{n\}/g, n).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
   const left = C.stories.filter(x => !x.seen && x !== s).length;
   return [`🌙 ${esc(dfmt(parseKey(s.k), { weekday: 'long' }))} night`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div>
-    <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · it will bloom in your year garden' : ''}</p>` : ''}</div>`,
+    <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · a flower for your nook' : ''}</p>` : ''}</div>`,
     `<button class="btn primary block" data-act="pom-seen" data-k="${s.k}">${left ? `Next story (${left} more)` : 'Lovely'}</button>`];
 }
 function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
-  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds and flowers'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
   const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
-    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
+    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0])), left = its.length - got.length;
+      // Only the finds get a tile; what is still out there is one small line, so the page stays short.
+      return `<h3 class="pom-h">${l} <small>${got.length}/${its.length}</small></h3>${got.length ? `<div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''}${left ? `<p class="pom-left"><span aria-hidden="true">${'?'.repeat(Math.min(left, 12)).split('').map(() => '<i></i>').join('')}</span>${left === its.length ? `all ${left} still out there` : `${left} more still out there`}</p>` : ''}`; }).join('')}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
   return [`🏡 ${n}'s nook`, body, ''];
 }
