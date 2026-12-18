@@ -7,7 +7,7 @@ A phone-friendly web app that gives an overview of all my apps, tracks my daily 
 - One card per app with its actions to tick off, a streak and the last 7 days
 - **Connected apps** (Craftboard, Calorie tracker) show live numbers and can tick actions automatically:
   - Craftboard: *checked in today*, *worked on a project*
-  - Calorie tracker: *logged any food*, *breakfast, lunch and dinner logged*, *meals logged and within calorie goal*
+  - Calorie tracker: *logged any food*, *breakfast, lunch and dinner logged*, *meals logged and within calorie goal*. Food is read from Rhythm (which replaced the Calorie tracker); days from before Rhythm and the calorie goal still come from the old Calorie tracker data if it is on the phone.
 - Shortcut buttons that open the connected app on the right screen (Check in, Quick add, New idea, Log food)
 - Flexible schedules per action: every day, weekdays, weekends, specific days, or N times per week
 - A note for each day

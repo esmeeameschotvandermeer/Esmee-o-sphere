@@ -40,16 +40,58 @@ const RULE_LABEL = Object.fromEntries(Object.values(SOURCES).flatMap(s => s.rule
 // Data read from the connected apps; null = not available (yet).
 const ext = { craftboard: null, calorie: null };
 
-function readCalorie() {
+// Food comes from Rhythm, which replaced the Calorie tracker. Days from before Rhythm (and the
+// calorie goal) still come from the old Calorie tracker data when it is on this phone.
+async function readCalorie() {
+  let old = null;
   try {
-    const raw = localStorage.getItem("calorie-tracker.v1");
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    if (!s || typeof s.days !== "object") return null;
-    const goal = Number(s.settings?.dailyGoal) || 0;
-    const tol = Number(s.settings?.tolerancePct) || 0;
-    return { days: s.days, goal, limit: goal * (1 + tol / 100) };
-  } catch (_) { return null; }
+    const s = JSON.parse(localStorage.getItem("calorie-tracker.v1") || "null");
+    if (s && s.days && typeof s.days === "object") old = s;
+  } catch (_) { /* unreadable: ignore */ }
+  const rhythm = await readRhythmDays();
+  if (!old && !rhythm) return null;
+  const days = Object.assign({}, old ? old.days : {});
+  for (const [k, d] of Object.entries(rhythm || {})) {
+    const entries = [];
+    const add = (slot, e) => { if (e && typeof e === "object") entries.push({ slot, kcal: (Array.isArray(e.items) ? e.items : []).reduce((a, i) => a + (Number(i && i.kcal) || 0) * (Number(i && i.n) || 1), 0) }); };
+    for (const [slot, e] of Object.entries(d && d.meals || {})) add(slot, e);
+    for (const e of Array.isArray(d && d.extra) ? d.extra : []) add("extra", e);
+    if (entries.length) days[k] = { entries };
+  }
+  const goal = Number(old?.settings?.dailyGoal) || 0;
+  const tol = Number(old?.settings?.tolerancePct) || 0;
+  return { days, goal, limit: goal * (1 + tol / 100) };
+}
+
+// Rhythm keeps small things in localStorage and its days in IndexedDB ("rhythm-data", one record per
+// month). Read-only: if the database doesn't exist the open is aborted, so none is created.
+function readRhythmDays() {
+  let meta = null;
+  try { meta = JSON.parse(localStorage.getItem("rhythm.v1") || "null"); } catch (_) { /* unreadable */ }
+  const own = meta && meta.days && typeof meta.days === "object" ? meta.days : {};
+  return new Promise(resolve => {
+    // If Rhythm's days are in the database and it can't be read, say "not available" (null) rather
+    // than "nothing logged", so no ticks are taken away.
+    const done = months => resolve(months ? Object.assign({}, months, own) : meta && meta.daysIn !== "idb" ? own : null);
+    if (!("indexedDB" in window)) return done(null);
+    let req;
+    try { req = indexedDB.open("rhythm-data"); } catch (_) { return done(null); }
+    req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (_) { /* ignore */ } };
+    req.onerror = () => done(null);
+    req.onblocked = () => done(null);
+    req.onsuccess = () => {
+      const db = req.result, out = {};
+      try {
+        const c = db.transaction("months", "readonly").objectStore("months").openCursor();
+        c.onsuccess = () => {
+          const cur = c.result;
+          if (cur) { try { Object.assign(out, JSON.parse(cur.value)); } catch (_) { /* skip a broken month */ } cur.continue(); }
+          else { db.close(); done(out); }
+        };
+        c.onerror = () => { db.close(); done(null); };
+      } catch (_) { db.close(); done(null); }
+    };
+  });
 }
 
 // Opens Craftboard's IndexedDB read-only. If the database doesn't exist yet the
@@ -173,13 +215,15 @@ function normalize(s) {
 }
 
 function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch (_) { return defaultState(); }
+  if (!raw) return defaultState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && Array.isArray(s.apps) && s.log && typeof s.log === "object") return normalize(s);
-    }
-  } catch (_) { /* fall through */ }
+    const s = JSON.parse(raw);
+    if (s && Array.isArray(s.apps) && s.log && typeof s.log === "object") return normalize(s);
+  } catch (_) { /* unreadable: kept below */ }
+  // Saved data that can't be read is kept under its own key before the fresh start saves over it.
+  try { localStorage.setItem(`${STORAGE_KEY}.unreadable-${new Date().toISOString()}`, raw); } catch (_) { /* storage full */ }
   return defaultState();
 }
 
@@ -291,7 +335,7 @@ function syncAuto() {
 }
 
 async function refreshExternal() {
-  ext.calorie = readCalorie();
+  ext.calorie = await readCalorie();
   ext.craftboard = await readCraftboard();
   syncAuto();
   render();

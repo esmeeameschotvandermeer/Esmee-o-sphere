@@ -60,7 +60,7 @@ const hostEl = document.createElement('div');
 hostEl.id = 'tt'; hostEl.hidden = true;
 document.body.appendChild(hostEl);
 const root = hostEl.attachShadow({ mode: 'open' });
-root.innerHTML = `<link rel="stylesheet" href="tafels.css?v=1"><div class="ttapp">
+root.innerHTML = `<link rel="stylesheet" href="tafels.css?v=2"><div class="ttapp">
 <section id="sTables" class="screen">
   <div class="top"><button class="icon-btn" id="ttBack" type="button" aria-label="Back">‹</button><div class="title">🧮 <span data-t="title"></span></div><div class="who" id="ttWho"></div></div>
   <div class="scroll">
@@ -183,6 +183,7 @@ function applyLang() {
 }
 function open() {
   if (!H().profile() || opened) return;
+  importOld(true); // a kid added since the app opened may have stars waiting in the old app
   opened = true;
   applyLang();
   hostEl.hidden = false;
@@ -1040,20 +1041,20 @@ function report(p) {
 
 /* ---------- Progress from the separate Times Tables app that came before ----------
    Once: players of times-tables:v1 whose name matches a kid here bring their stars and sums along. */
-function importOld() {
+function importOld(quiet) {
   const st = H().settings();
   if (st.ttImported) return;
-  st.ttImported = true;
-  let brought = false;
+  // Done for good only once every old player has found their kid here: a kid added later with the
+  // same name still gets their stars.
+  let brought = false, waiting = false;
   try {
     const d = JSON.parse(localStorage.getItem('times-tables:v1'));
     if (d && typeof d === 'object') {
-      if (d.upTo === 12) st.ttUpTo = 12;
-      if (['calm', 'slow', 'fast'].includes(d.speed)) st.ttSpeed = d.speed;
+      if (!st.ttSettingsImported) { st.ttSettingsImported = true; if (d.upTo === 12) st.ttUpTo = 12; if (['calm', 'slow', 'fast'].includes(d.speed)) st.ttSpeed = d.speed; }
       for (const op of Array.isArray(d.players) ? d.players : []) {
         const name = String(op && op.name || '').trim().toLowerCase();
         const p = name && H().profiles().find(x => String(x.name).trim().toLowerCase() === name);
-        if (!p) continue;
+        if (!p) { if (name) waiting = true; continue; }
         const T = H().tafels(p);
         if (Object.keys(T.stars).length || Object.keys(T.sums).length) continue;
         T.stars = op.stars || {}; T.sums = op.sums || {};
@@ -1063,8 +1064,9 @@ function importOld() {
       }
     }
   } catch { /* nothing to bring along */ }
+  if (!waiting) st.ttImported = true;
   H().save();
-  if (brought && H().profile()) H().home(); // the home screen was drawn before this ran
+  if (brought && !quiet && H().profile()) H().home(); // the home screen was drawn before this ran
 }
 importOld();
 

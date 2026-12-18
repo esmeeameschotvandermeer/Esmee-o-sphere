@@ -349,11 +349,18 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.
-window.addEventListener('storage', e => { if (e.key === STORE && !sheet) setTimeout(() => bootStore().then(o => { try { state = o ? normalize(o) : load(); } catch (_) {} memoReset(); render(); }), 300); });
+const reloadState = () => { const was = [idb, idbReady, storeLocked, loadIssue.msg];
+  return bootStore().then(o => {
+    // The database didn't answer this time: keep the days already on screen and the open connection.
+    if (!o && storeLocked && !was[2]) { [idb, idbReady, storeLocked, loadIssue.msg] = was; return; }
+    try { state = o ? normalize(o) : load(); } catch (_) {} memoReset(); render(); }); };
+window.addEventListener('storage', e => { if (e.key === STORE && !sheet) setTimeout(reloadState, 300); });
 // d3 is only needed for pictures: fetch it after the first screen is up, then draw them.
 setTimeout(() => loadScript('d3.min.js', () => { if (!sheet) render(); }), 30);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
-window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
+// Back from the Craft tab with the back button: this page was kept as it was, so read what changed there
+// (the Craft tab can change the shared theme) before anything here saves an older copy over it.
+window.addEventListener('pageshow', e => { if (e.persisted) { if (!sheet && booted) reloadState(); readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);

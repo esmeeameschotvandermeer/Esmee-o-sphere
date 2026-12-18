@@ -437,7 +437,7 @@ async function autoRestore(k) {
 const autoLabel = m => `${dfmt(parseKey(m.k), { weekday: 'short', day: 'numeric', month: 'short' })} · ${plural(m.days, 'day')}${m.projects ? ` · ${plural(m.projects, 'project')}` : ''}${m.photos ? ` · ${plural(m.photos, 'photo')}` : ''}`;
 // Shown on Today when Rhythm opens without any data but a copy is still here.
 function autoOfferCard() {
-  const m = autoCopies[0]; if (!m || ui.autoOffer === false) return '';
+  const m = autoCopies[0]; if (!m || ui.autoOffer === false || storeLocked) return '';
   return `<section class="card"><h2>💾 Bring your data back?</h2><p class="hint" style="margin:0 0 8px">Rhythm opened without any data, but an automatic copy is still on this device: ${esc(autoLabel(m))}.</p>
     <div class="btn-row"><button class="btn primary" data-act="auto-restore" data-k="${m.k}">Restore this copy</button><button class="btn" data-act="auto-dismiss">Start fresh</button></div></section>`;
 }
@@ -474,6 +474,7 @@ async function readFile(input, kind) {
 }
 // Restores a backup object; Undo puts Rhythm, the Craft projects and any overwritten photos back.
 async function restoreBackup(o) {
+  if (storeLocked) return toast('Rhythm could not open your saved days, so nothing can be restored now. Close it completely and open it again.');
   try {
     const prev = JSON.stringify(state);
     const hasCraft = o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects), hasPhotos = o.photos && typeof o.photos === 'object';

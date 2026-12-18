@@ -245,10 +245,14 @@
 
   // ---------- storage ----------
   function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
     try {
-      const d = JSON.parse(localStorage.getItem(KEY));
+      const d = JSON.parse(raw);
       if (d && Array.isArray(d.profiles)) return Object.assign({ settings: {} }, d);
-    } catch (e) { /* fresh start */ }
+    } catch (e) { /* unreadable: kept below */ }
+    // Progress that can't be read is kept under its own key before the fresh start saves over it.
+    if (raw) { try { localStorage.setItem(`${KEY}.unreadable-${new Date().toISOString()}`, raw); } catch (e) { /* storage full */ } }
     return { profiles: [], settings: {}, active: null };
   }
   let db = load();

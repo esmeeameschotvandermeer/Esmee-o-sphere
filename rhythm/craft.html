@@ -1224,8 +1224,20 @@ function parseQuick(text) {
 /* ---------- saving: every change is saved right away ---------- */
 let saveTimer = null;
 let lastSnapJSON = null;
+let storedJSON = null; // the state as this page last read or wrote it
 function commit() { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 200); }
-function flush() { clearTimeout(saveTimer); saveTimer = null; return kvSet('state', state).catch((e) => toast('Could not save: ' + e.message)); }
+function flush() { clearTimeout(saveTimer); saveTimer = null; const json = JSON.stringify(state); return kvSet('state', state).then(() => { storedJSON = json; }).catch((e) => toast('Could not save: ' + e.message)); }
+// Rhythm also writes here (craft logged from Today, a craft photo, a restored backup). When this page
+// comes back (from another tab, or the browser's back button), take the newer copy before anything
+// saves, so the old copy in this page never overwrites what was added there.
+async function refreshFromStore() {
+  if (saveTimer || storedJSON === null) return; // a change of our own is about to be saved
+  let saved; try { saved = await kvGet('state'); } catch (_) { return; }
+  if (!saved || saveTimer || JSON.stringify(saved) === storedJSON) return;
+  state = normalizeState(saved); storedJSON = JSON.stringify(saved);
+  applyTheme(); renderView();
+  if (sheet.classList.contains('open')) { if (proj(currentId)) renderSheet(); else hideSheet(); }
+}
 function touch(p) { p.updated = Date.now(); commit(); }
 
 /* ---------- snapshots: one each time the app is closed or put away, max 10 ---------- */
@@ -1251,9 +1263,10 @@ function takeSnapshot(label, force) {
 function onHide() { flush(); takeSnapshot('App closed'); }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') onHide();
-  else { checkUpdate(); if (ui.tab === 'today' && !sheet.classList.contains('open')) renderView(); }
+  else { checkUpdate(); if (ui.tab === 'today' && !sheet.classList.contains('open')) renderView(); refreshFromStore(); }
 });
 window.addEventListener('pagehide', onHide);
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshFromStore(); });
 
 async function cleanupPhotos() {
   const used = new Set();
@@ -3402,7 +3415,7 @@ function handleLaunchParams() {
   try {
     const saved = await kvGet('state');
     state = normalizeState(saved);
-    if (!saved) await flush();
+    if (saved) storedJSON = JSON.stringify(saved); else await flush();
     const snaps = (await snapAll()).sort((a, b) => b.id - a.id);
     lastSnapJSON = snaps.length ? snaps[0].data : JSON.stringify(state);
   } catch (e) {

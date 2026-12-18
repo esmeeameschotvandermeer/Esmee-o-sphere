@@ -2,9 +2,9 @@
 // and falls back to the cached copy when offline (so the kids can practise anywhere).
 // The network fetch uses cache: 'no-cache' (a cheap check with the server), so a new
 // version shows on the next open instead of up to 10 minutes later from the HTTP cache.
-const CACHE_NAME = 'unolinguo-shell-v4';
-const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=4', './taaltuin.js?v=4', './words.js?v=4',
-  './tafels.js?v=1', './tafels.css?v=1', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'unolinguo-shell-v5';
+const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=5', './taaltuin.js?v=5', './words.js?v=5',
+  './tafels.js?v=2', './tafels.css?v=2', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -502,21 +502,37 @@ function idbOpen() {
   return new Promise((res, rej) => { let r; try { r = indexedDB.open(IDB_NAME, 1); } catch (e) { return rej(e); }
     r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
 }
-function idbMonths() {
-  return new Promise((res, rej) => { const out = {}, c = idb.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).openCursor();
+function idbMonths(d = idb) {
+  return new Promise((res, rej) => { const out = {}, c = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).openCursor();
     c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; c.onerror = () => rej(c.error); });
 }
 // Runs once at start: opens the database and returns the full saved data if the days live there.
+// When your days live in the database but it can't be opened (it can be slow right after the phone
+// wakes up), nothing may be saved in this session: saving would replace your diary with an empty one.
+let storeLocked = false;
 async function bootStore() {
   let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; } catch (_) { return null; }
-  try { idb = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]); } catch (_) { idb = null; return null; }
-  let months; try { months = await idbMonths(); } catch (_) { idb = null; return null; }
+  const daysInDb = !!(obj && obj.daysIn === 'idb');
+  const openRead = async wait => { const d = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), wait))]); return [d, await idbMonths(d)]; };
+  let months = null;
+  for (const wait of daysInDb ? [4000, 12000] : [4000]) { // your days are in there: give it a second, longer try
+    try { [idb, months] = await openRead(wait); break; } catch (_) { idb = null; }
+  }
+  if (!idb) {
+    if (daysInDb) { storeLocked = true; loadIssue.msg = 'Rhythm could not open your saved days just now. Nothing was changed and nothing will be saved until it can: close Rhythm completely and open it again.'; }
+    return null;
+  }
+  storeLocked = false; if (loadIssue.msg && loadIssue.msg.startsWith('Rhythm could not open')) loadIssue.msg = null;
   monthsSaved.clear(); for (const [mk, js] of Object.entries(months)) monthsSaved.set(mk, js);
   const idbDays = () => { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } return days; };
-  if (obj && obj.daysIn === 'idb') { idbReady = true; return { ...obj, days: idbDays() }; }
-  // Safety net: localStorage lost its marker but has no days of its own, while the database still has them.
-  // Use the database's days instead of letting the next save wipe them.
-  if (obj && Object.keys(months).length && !(obj.days && Object.keys(obj.days).length)) { idbReady = true; return { ...obj, days: idbDays() }; }
+  if (daysInDb) { idbReady = true; return { ...obj, days: idbDays() }; }
+  // Safety net: localStorage lost its marker (or kept days there after the database failed once), while
+  // the database still has days. Put both together instead of letting the next save wipe the database's.
+  if (obj && Object.keys(months).length) {
+    const own = obj.days && typeof obj.days === 'object' ? obj.days : {};
+    idbReady = !Object.keys(own).length; // own days: the first save writes them all into the database
+    return { ...obj, days: { ...idbDays(), ...own } };
+  }
   return null; // still the old single-block format (or a new user): the first save moves the days over
 }
 function daysByMonth() { const by = {}; for (const [k, d] of Object.entries(state.days)) (by[k.slice(0, 7)] = by[k.slice(0, 7)] || {})[k] = d; return by; }
@@ -550,6 +566,7 @@ function save() {
   // Before the start-up has read your days from the database, the state in memory has no days yet:
   // saving it then would overwrite your saved data with an empty diary. Nothing may save that early.
   if (!booted) { console.warn('Rhythm: save() before start-up finished was ignored'); return false; }
+  if (storeLocked) { toast('Not saved: Rhythm could not open your saved days. Close it completely and open it again.'); return false; }
   try {
     if (idb) { saveDays(); saveMeta(!idbReady); } else saveMeta(true);
     return true;
