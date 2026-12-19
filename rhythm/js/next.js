@@ -28,13 +28,15 @@ function patternFinds() {
       rows.push({ k, crave: (d.pauses || []).length + (d.resets || []).length > 0, short: d.sleep ? !!isShort(d.sleep) : null,
         regular: eatsOf(d).length ? eaten >= meals.length : null, moved: (d.moves || []).length + (d.ch || []).length > 0, crafted: !!(ce && (ce.projects || []).length),
         pleasant: (d.checkins || []).length ? d.checkins.some(c => c.emotions.some(w => EMO[w] === 'yellow' || EMO[w] === 'green')) : null,
-        low: d.spoons ? d.spoons <= 2 : null, lut: ph ? ph === 'lut' : null }); }
+        low: d.spoons ? d.spoons <= 2 : null, mornKept: rtFrac(d, 'morn') == null ? null : rtFrac(d, 'morn') >= 0.5, lut: ph ? ph === 'lut' : null }); }
     const tests = [
       ['short', 'crave', 'After a short night', 'After other nights', 'you had a craving'],
       ['regular', 'crave', 'On days with all your meals', 'On days with a meal missed', 'you had a craving'],
       ['crafted', 'crave', 'On days you crafted', 'On other days', 'you had a craving'],
       ['moved', 'pleasant', 'On days you moved', 'On other days', 'you noted a pleasant feeling'],
       ['moved', 'crave', 'On days you moved', 'On other days', 'you had a craving'],
+      ['mornKept', 'crave', 'On days you did most of your morning routine', 'On other days', 'you had a craving'],
+      ['mornKept', 'pleasant', 'On days you did most of your morning routine', 'On other days', 'you noted a pleasant feeling'],
       ['low', 'crave', 'On low-spoon days', 'On other days', 'you had a craving'],
       ['lut', 'crave', 'In the days before your period', 'In the rest of your cycle', 'you had a craving'],
       ['short', 'pleasant', 'After a short night', 'After other nights', 'you noted a pleasant feeling'],

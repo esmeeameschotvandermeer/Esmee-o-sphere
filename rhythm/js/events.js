@@ -8,7 +8,7 @@ document.addEventListener('click', e => {
   if (act === 'fold-open' && ui.view !== 'day' && ui.view !== 'dayedit') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
   // Undo for every tick: remember today before a tick-type action, and offer to put it back.
-  const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine' };
+  const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine', 'rt-no': 'Not today', 'rt-rest-no': 'Not today' };
   const undoSnap = act in UNDO && UNDO[act] ? JSON.stringify(state.days) : null;
   if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
@@ -208,9 +208,10 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
-    case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = S.routine.morn[Number(t.dataset.i)]; if (!i) break; d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }
+    case 'morn': case 'wind': rtMark(act, Number(t.dataset.i)); render(); if (sheet && (sheet.kind === 'morning' || sheet.kind === 'evening')) { sheet.keepScroll = true; renderSheet(); } break;
+    case 'rt-no': rtMark(t.dataset.k, Number(t.dataset.i), 'no'); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
+    case 'rt-rest-no': rtRestNo(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'morning': openMorning(); break;
-    case 'wind': { const d = dayOf(keyOf(today()), true), i = S.routine.wind[Number(t.dataset.i)]; if (!i) break; d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
     case 'close': closeSheet(); break;
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
     // sheet controls

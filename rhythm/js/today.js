@@ -150,7 +150,7 @@ function routinesCard(k, d) {
   if (k !== keyOf(today())) return '';
   const S = state.settings, W = S.windDown, h = new Date().getHours(), eve = h >= 12 || h < 4;
   const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
-  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
+  const part = (act, ico, title, sub, n, tot, hot) => { const kd = act === 'morning' ? 'morn' : 'wind', set = rtAnswered(k, kd); return `<button class="rt-btn ${hot && !set ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : set ? 'settled' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`; };
   return `<section class="routine-top">${part('morning', '🌅', 'Morning', `up at ${W.wake}`, m, S.routine.morn.length, !eve)}${part('evening', '🌙', 'Evening', `from ${hmMinus(W.bed, W.win)} · bed ${W.bed}`, w, S.routine.wind.length, eve)}</section>`;
 }
 function windCard(d) {
@@ -161,7 +161,7 @@ function windCard(d) {
   const done = d.wind || [];
   return `<section class="card wind"><h2>Wind down <small>bedtime ${S.windDown.bed}</small></h2>
     <p class="muted" style="font-size:13.5px">More sleep is one of the strongest levers for calmer eating tomorrow.</p>
-    ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}</section>`;
+    ${rtList('wind')}</section>`;
 }
 
 /* ---------- Rendering: Week ---------- */

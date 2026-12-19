@@ -5,7 +5,7 @@
    compared side by side. */
 const JR_SCALES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
 const jrSubjects = () => [
-  ['sleep', '😴', 'Sleep & body'], ...(cycleActive() ? [['cycle', '🩸', 'Cycle']] : []), ['food', '🍽️', 'Food'], ['feel', '💭', 'Feelings'],
+  ['routine', '🌅', 'Routines'], ['sleep', '😴', 'Sleep & body'], ...(cycleActive() ? [['cycle', '🩸', 'Cycle']] : []), ['food', '🍽️', 'Food'], ['feel', '💭', 'Feelings'],
   ['move', '🏃', 'Move'], ...(cb && cb.days && (state.settings.parts || {}).craft !== false ? [['craft', '🎨', 'Craft']] : []), ['moments', '✨', 'Moments'],
 ];
 function jrAt() { if (!(ui.jrAt instanceof Date)) ui.jrAt = today(); return ui.jrAt; }

@@ -233,9 +233,9 @@ function storySheet() {
   if (sheet.step === 'body') return ['🩺 Your body today', `<p class="lead" style="margin-top:0">One tap for today, then winding down.</p>${gpForm(d, 'pm')}`, '<span class="spacer"></span><button class="btn primary" data-act="ev-wind">On to winding down</button>'];
   if (sheet.step === 'wind') {
     const done = d.wind || [];
-    return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do.</p>
+    return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do, or tap Not today.</p>
       <p class="hint">Your wind-down window starts ${state.settings.windDown.win} minutes before bed. Tomorrow you get up at ${S.windDown.wake}, whatever happens tonight.</p>
-      ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${sleepingNow() ? '' : '<button class="btn block" data-act="sleep-now" style="margin-top:10px">🌙 I\'m going to sleep now</button>'}`,
+      ${rtList('wind')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${sleepingNow() ? '' : '<button class="btn block" data-act="sleep-now" style="margin-top:10px">🌙 I\'m going to sleep now</button>'}`,
       '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
   }
   const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
@@ -249,7 +249,7 @@ function storySheet() {
 function openMorning() {
   const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
   if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
-  if ((d.morn || []).filter(x => state.settings.routine.morn.includes(x)).length < state.settings.routine.morn.length) steps.push('wake');
+  if (!rtAnswered(tk, 'morn')) steps.push('wake');
   if (bodyMissing(tk)) steps.push('body');
   { const it = trioFor(tk).map(id => trioItem(tk, id)).filter(Boolean); if (modeOf() !== 'gentle' && it.some(i => !i.done)) steps.push('trio'); }
   if (backupDue()) steps.push('backup');
@@ -267,8 +267,8 @@ function morningSheet() {
   }
   if (st === 'wake') {
     const done = (state.days[keyOf(today())] || {}).morn || [];
-    return [`🌅 Morning routine · up at ${state.settings.windDown.wake}`, `<p class="lead">The same wake time every day, also at weekends and after a bad night, is the strongest anchor for better sleep. Tick what you did.</p>
-      ${state.settings.routine.morn.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="morn" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${dots}`, next];
+    return [`🌅 Morning routine · up at ${state.settings.windDown.wake}`, `<p class="lead">The same wake time every day, also at weekends and after a bad night, is the strongest anchor for better sleep. Tick what you did. Didn't get to something? Tap Not today, that's an answer too.</p>
+      ${rtList('morn')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${dots}`, next];
   }
   if (st === 'alldone') return ['🌅 Good morning', '<p class="lead">Everything for this morning is already done. Have a gentle day. 💛</p>', '<span class="spacer"></span><button class="btn primary" data-act="close">Thanks</button>'];
   if (st === 'backup') return ['💾 Weekly backup', `<p class="lead" style="margin-top:0">It's been a week. One tap saves a copy of everything (photos too). Choose Files, iCloud Drive or Google Drive in the share menu.</p><button class="btn primary" data-act="backup-share">💾 Save backup</button>${dots}`, next];
@@ -419,6 +419,7 @@ function gpSummaryHtml() {
     topFeel.length ? `Feelings noted most: ${topFeel.join(', ')}.` : '',
     `Movement: moved on ${movedDays} of ${n} days${mins ? `, ${mins} minutes in total` : ''}.`,
     `Crafting (my way to relax): on ${craftDays} of ${n} days.`,
+    ...rtGpLines(rows.map(r => r.k)),
   ].filter(Boolean);
   const lines = [`${ui.gpFrom ? `Since ${dfmt(parseKey(ui.gpFrom), { day: 'numeric', month: 'long' })}` : `Last ${ui.gpDays || 14} days`}, ${n} with notes${n ? ` (${dfmt(rows[0].dt, { day: 'numeric', month: 'long' })} to ${dfmt(rows[n - 1].dt, { day: 'numeric', month: 'long' })})` : ''}.`, ...body, ...life];
   const cyOn = cycleActive() && cycleStarts().length > 0, cyS = cyOn ? cycleStarts() : []; rows.forEach(r => { r.cday = cyOn ? cycleDayOf(r.k, cyS) : null; });
