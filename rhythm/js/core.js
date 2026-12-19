@@ -399,7 +399,7 @@ function normalize(raw) {
     if (dd.enough === true) o.enough = true;
     { const sp = clampInt(dd.spoons, 1, 5); if (sp) o.spoons = sp; }
     { const pr = clampInt(dd.period, 0, 3); if (pr != null) o.period = pr; }
-    if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
+    if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const hd = clampInt(g.head, 0, 3); if (hd != null) q.head = hd; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;

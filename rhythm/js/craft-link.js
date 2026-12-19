@@ -385,7 +385,7 @@ function daySoFar(k, d) {
   const S = state.settings, isT = k === keyOf(today()), meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
   const items = eatsOf(d).flatMap(e => e.items || []).slice(0, 3).map(itemLabel).join(', ');
   const cis = d.checkins || [], mv = d.moves || [], g = d.gp || {};
-  const body = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}` : ''].filter(Boolean).join(', ');
+  const body = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}` : '', g.head ? `${GP_HEAD[g.head].toLowerCase()} headache` : ''].filter(Boolean).join(', ');
   const row = (ico, l, st, attrs, on) => `<button class="dsf-r ${on ? 'on' : ''}" ${attrs}><span class="dsf-i">${ico}</span><span class="dsf-t"><b>${l}</b><small>${st}</small></span><span class="dsf-a">›</span></button>`;
   let h = '';
   // Messages waiting for you
