@@ -1,5 +1,5 @@
 'use strict';
-state = load();
+state = load(); noteBase();
 /* ---------- Events ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
@@ -351,18 +351,24 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.
-const reloadState = () => { const was = [idb, idbReady, storeLocked, loadIssue.msg];
+const reloadState = () => { const was = [idb, idbReady, storeLocked, loadIssue.msg, metaSeen, metaBase];
+  reloadDue = false;
   return bootStore().then(o => {
     // The database didn't answer this time: keep the days already on screen and the open connection.
-    if (!o && storeLocked && !was[2]) { [idb, idbReady, storeLocked, loadIssue.msg] = was; return; }
-    try { state = o ? normalize(o) : load(); } catch (_) {} memoReset(); render(); }); };
-window.addEventListener('storage', e => { if (e.key === STORE && !sheet) setTimeout(reloadState, 300); });
+    if (!o && storeLocked && !was[2]) { [idb, idbReady, storeLocked, loadIssue.msg, metaSeen, metaBase] = was; return; }
+    try { state = o ? normalize(o) : load(); noteBase(); } catch (_) {} memoReset(); if (!sheet) render(); else reloadDue = true; }); };
+// Another copy of Rhythm (a browser tab, the installed app, the Craft tab) saved something. A copy that sat in
+// the background, or had a sheet open, catches up as soon as you are back, so it never shows an old day.
+window.addEventListener('storage', e => { if (e.key === STORE && booted) { if (!sheet) setTimeout(reloadState, 300); else reloadDue = true; } });
+const catchUp = () => { if (!booted || !storeChanged()) return; if (!sheet) reloadState(); else reloadDue = true; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
+window.addEventListener('focus', catchUp);
 // d3 is only needed for pictures: fetch it after the first screen is up, then draw them.
 setTimeout(() => loadScript('d3.min.js', () => { if (!sheet) render(); }), 30);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
 // Back from the Craft tab with the back button: this page was kept as it was, so read what changed there
 // (the Craft tab can change the shared theme) before anything here saves an older copy over it.
-window.addEventListener('pageshow', e => { if (e.persisted) { if (!sheet && booted) reloadState(); readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { if (booted) { if (!sheet) reloadState(); else reloadDue = true; } readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
@@ -371,7 +377,7 @@ document.addEventListener('toggle', e => { const f = e.target; if (f.matches && 
 // Start: fetch your days from the browser's database, then draw the first screen.
 const bootDone = bootStore().then(o => {
   if (o) { try { state = normalize(o); } catch (e) { console.error(e); } }
-  booted = true; memoReset(); render();
+  noteBase(); booted = true; memoReset(); render();
   if (idb && !idbReady && Object.keys(state.days).length) save(); // moves days saved the old way into the database
   // Gifts, love notes and the weather only change your data once your days are loaded,
   // so they are added to your real diary instead of an empty one.

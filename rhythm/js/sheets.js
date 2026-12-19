@@ -8,6 +8,8 @@ function closeSheet() {
   ui.rPick = null;
   stopTimer(); sheet = null; $('#sheet-root').innerHTML = ''; document.body.style.overflow = '';
   if (back) { ui.evBack = false; setTimeout(() => { if (!sheet) openSheet({ kind: 'evening', step: 'catch' }); }, 80); }
+  // Something was saved elsewhere while this sheet was open: read it in now that the sheet is closed.
+  else if (booted && (reloadDue || storeChanged())) setTimeout(() => { if (!sheet) reloadState(); }, 0);
 }
 function renderSheet() {
   if (!sheet) return;

@@ -1,12 +1,12 @@
-// Service worker: makes the app installable and opens it instantly.
-// - Pages open from the cache right away, while a fresh copy is fetched in the background.
-//   If that copy differs, open pages are told, so they can offer a refresh. The next open
-//   always uses the fresh copy, so an update is never more than one open behind.
+// Service worker: makes the app installable and lets it open without a network.
+// - Pages open from the network when it answers within 2.5 seconds, so an update (and every fix)
+//   is used on the very next open. Offline or on a slow network the saved copy opens instead,
+//   and open pages are told when the fresh copy differs, so they can offer a refresh.
 // - Files with ?v= in their address never change, so they come straight from the cache.
 // - Everything else: cache first, refreshed in the background.
 // All user data stays in the browser's storage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v85';
+const CACHE_NAME = 'rhythm-shell-v86';
 const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/now.js', './js/next.js', './js/routines.js', './js/today.js', './js/fooddata.js', './js/food-worker.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/journey.js', './js/visuals.js', './js/share.js', './js/events.js',
   './craft.html', './couple.html', './manifest.json', './icon-v2-192.png', './icon-v2-512.png', './icon-v2-maskable-512.png', './d3.min.js',
   './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];
@@ -35,22 +35,30 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // Pages: the fresh copy first, so a fix reaches you on the very next open (a gift link opens a new page
+    // too). Only when the network is slow or away does the saved copy open, and the fresh one follows.
     event.respondWith((async () => {
       const cached = await caches.match(req, { ignoreSearch: true });
       const oldText = cached ? cached.clone().text() : Promise.resolve(null); // read before the page uses the body
       const update = fresh(req).then(async (res) => {
         if (!res || !res.ok) return res;
-        const [a, b] = [await res.clone().text(), await oldText];
         await store(req, res.clone());
-        if (cached && a !== b) {
-          // tell open pages, including the one that is opening right now
+        return res;
+      }).catch(() => null);
+      const quick = await Promise.race([update, new Promise((r) => setTimeout(() => r('slow'), cached ? 2500 : 15000))]);
+      if (quick && quick !== 'slow' && quick.ok) return quick;
+      if (cached) {
+        // tell open pages, including the one that is opening right now, when the fresh copy differs
+        event.waitUntil(update.then(async (res) => {
+          if (!res || !res.ok) return;
+          const [a, b] = [await res.clone().text(), await oldText];
+          if (a === b) return;
           const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
           const ids = new Set(all.map((c) => c.id)); if (event.resultingClientId && !ids.has(event.resultingClientId)) { const c = await self.clients.get(event.resultingClientId); if (c) all.push(c); }
           all.forEach((c) => c.postMessage({ type: 'rhythm-update' }));
-        }
-        return res;
-      }).catch(() => null);
-      if (cached) { event.waitUntil(update); return cached; }
+        }));
+        return cached;
+      }
       return (await update) || (await caches.match('./rhythm.html')) || Response.error();
     })());
     return;

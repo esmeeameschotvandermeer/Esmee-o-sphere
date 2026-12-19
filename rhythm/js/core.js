@@ -458,6 +458,7 @@ function load() {
   let raw = null;
   try { raw = localStorage.getItem(STORE); }
   catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return defaultState(); }
+  noteMeta(raw);
   if (!raw) return normalize(defaultState());
   try { return normalize(JSON.parse(raw)); }
   catch (e) {
@@ -521,7 +522,7 @@ function idbMonths(d = idb) {
 // wakes up), nothing may be saved in this session: saving would replace your diary with an empty one.
 let storeLocked = false;
 async function bootStore() {
-  let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+  let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; noteMeta(raw); } catch (_) { return null; }
   const daysInDb = !!(obj && obj.daysIn === 'idb');
   const openRead = async wait => { const d = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), wait))]); return [d, await idbMonths(d)]; };
   let months = null;
@@ -546,18 +547,104 @@ async function bootStore() {
   return null; // still the old single-block format (or a new user): the first save moves the days over
 }
 function daysByMonth() { const by = {}; for (const [k, d] of Object.entries(state.days)) (by[k.slice(0, 7)] = by[k.slice(0, 7)] || {})[k] = d; return by; }
-function saveMeta(full) {
-  if (full) { localStorage.setItem(STORE, JSON.stringify(state)); return; }
-  const { days, ...meta } = state; localStorage.setItem(STORE, JSON.stringify({ ...meta, daysIn: 'idb' }));
+/* ---------- Saving safely when Rhythm is open more than once ----------
+   Rhythm can be open twice at the same time: the installed app plus a browser tab that a gift link
+   opened, or a page the back button brings back. Each copy holds your data in memory. A copy that
+   was opened earlier doesn't know what the other one saved since, so if it simply wrote everything
+   it holds, it would put its older picture of today over your newer progress.
+   So every save is a merge: Rhythm remembers what it last read from (or wrote to) storage, and only
+   the parts this copy changed since then are written. Everything else keeps what is in storage now,
+   and comes into this copy too. */
+// Compares data by content: the same fields in another order count as the same.
+const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
+const J = v => JSON.stringify(v === undefined ? null : canon(v));
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && typeof x.id === 'string');
+function merge3(base, mine, theirs) {
+  const jm = J(mine), jb = J(base), jt = J(theirs);
+  if (jm === jb || jm === jt) return theirs; // this copy changed nothing here (or the same thing)
+  if (jt === jb) return mine; // nobody else changed it
+  if (isObj(mine) && isObj(theirs)) { // both changed something inside: merge field by field
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) { const v = merge3(b[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; }
+    return out;
+  }
+  if (hasIds(mine) && hasIds(theirs)) { // lists of things with an id (gifts, meals, check-ins): keep both sides' new ones
+    const by = a => new Map((hasIds(a) ? a : []).map(x => [x.id, x])), B = by(base), M = by(mine), T = by(theirs), out = [];
+    for (const id of new Set([...T.keys(), ...M.keys()])) {
+      if ((B.has(id) && !M.has(id) && J(T.get(id)) === J(B.get(id))) || (B.has(id) && !T.has(id) && J(M.get(id)) === J(B.get(id)))) continue; // removed on one side
+      const v = merge3(B.get(id), M.get(id), T.get(id)); if (v !== undefined) out.push(v);
+    }
+    return out;
+  }
+  return mine; // both changed the same small thing: the change made here, just now, wins
 }
+// What this copy last read from or wrote to localStorage (the raw text and the data in it).
+let metaSeen = null, metaBase = null, reloadDue = false; const monthsBase = new Map();
+function noteMeta(raw) { metaSeen = raw == null ? null : raw; try { metaBase = raw ? JSON.parse(raw) : null; } catch (_) { metaBase = null; } }
+// Called whenever the data on screen was just read from storage: this is what "unchanged" means for the next save.
+function noteBase() {
+  try { metaBase = JSON.parse(JSON.stringify(state)); } catch (_) {}
+  monthsBase.clear(); for (const [mk, o] of Object.entries(daysByMonth())) monthsBase.set(mk, JSON.parse(JSON.stringify(o)));
+}
+const storeChanged = () => { try { return localStorage.getItem(STORE) !== metaSeen; } catch (_) { return false; } };
+const META_SKIP = new Set(['daysIn', 'rev']);
+const metaPart = (o, withDays) => { const out = {}; if (o) for (const k of Object.keys(o)) if (!META_SKIP.has(k) && (withDays || k !== 'days')) out[k] = o[k]; return out; };
+// Puts what another copy saved into the data on screen, checked the same way as on start-up.
+function takeTheirs(fresh, keys) {
+  if (!keys.length) return;
+  let n; try { n = normalize({ settings: state.settings, ...fresh }); } catch (_) { return; }
+  for (const k of keys) state[k] = k in n ? n[k] : fresh[k];
+  memoReset(); if (sheet) reloadDue = true;
+}
+function saveMeta(full) {
+  const mine = metaPart(state, full);
+  let raw = null; try { raw = localStorage.getItem(STORE); } catch (_) {}
+  let out = mine;
+  if (raw !== metaSeen && raw) { // another copy saved since this one last looked: merge
+    let theirs = null; try { theirs = JSON.parse(raw); } catch (_) {}
+    if (isObj(theirs) && theirs.settings) {
+      out = merge3(metaPart(metaBase, full), mine, metaPart(theirs, full));
+      const keys = Object.keys(out).filter(k => k !== 'days' && J(out[k]) !== J(mine[k]));
+      takeTheirs(out, keys);
+      if (full && J(out.days) !== J(mine.days)) { try { state.days = normalize({ settings: state.settings, days: out.days }).days; reloadDue = true; } catch (_) {} }
+    }
+  }
+  const js = JSON.stringify(full ? { ...out, rev: uid() } : { ...out, days: undefined, daysIn: 'idb', rev: uid() });
+  localStorage.setItem(STORE, js); noteMeta(js);
+}
+const parseMonth = js => { try { const o = js ? JSON.parse(js) : {}; return isObj(o) ? o : {}; } catch (_) { return {}; } };
 function saveDays() {
-  const by = daysByMonth(), put = [], del = [];
-  for (const [mk, o] of Object.entries(by)) { const js = JSON.stringify(o); if (monthsSaved.get(mk) !== js) put.push([mk, js]); }
-  for (const mk of monthsSaved.keys()) if (!by[mk]) del.push(mk);
-  if (!put.length && !del.length) { if (!idbReady) switchToDb(); return; }
+  const by = daysByMonth(), todo = [];
+  for (const mk of new Set([...Object.keys(by), ...monthsSaved.keys()])) { const js = by[mk] ? JSON.stringify(by[mk]) : null; if (js !== (monthsSaved.has(mk) ? monthsSaved.get(mk) : null)) todo.push([mk, js]); }
+  if (!todo.length) { if (!idbReady) switchToDb(); return; }
   let tx; try { tx = idb.transaction(IDB_STORE, 'readwrite'); } catch (_) { dbFailed(); return; }
-  const st = tx.objectStore(IDB_STORE); put.forEach(([mk, js]) => st.put(js, mk)); del.forEach(mk => st.delete(mk));
-  tx.oncomplete = () => { put.forEach(([mk, js]) => monthsSaved.set(mk, js)); del.forEach(mk => monthsSaved.delete(mk)); if (!idbReady) switchToDb(); };
+  // Each changed month is read and written in one go, so a save from another copy can't slip in between.
+  const st = tx.objectStore(IDB_STORE), wrote = [], newer = {};
+  for (const [mk, js] of todo) {
+    const base = monthsSaved.has(mk) ? monthsSaved.get(mk) : null, r = st.get(mk);
+    r.onsuccess = () => {
+      const now = r.result == null ? null : r.result;
+      let out = js;
+      if (now !== base) { // another copy saved this month since: keep its days and changes
+        const mine = by[mk] || {}, m = merge3(monthsBase.has(mk) ? monthsBase.get(mk) : parseMonth(base), mine, parseMonth(now)) || {};
+        for (const k of new Set([...Object.keys(m), ...Object.keys(mine)])) if (J(m[k]) !== J(mine[k])) newer[k] = m[k];
+        out = Object.keys(m).length ? JSON.stringify(m) : null;
+      }
+      if (out) st.put(out, mk); else st.delete(mk);
+      wrote.push([mk, out]);
+    };
+  }
+  tx.oncomplete = () => {
+    wrote.forEach(([mk, js]) => { if (js) { monthsSaved.set(mk, js); monthsBase.set(mk, parseMonth(js)); } else { monthsSaved.delete(mk); monthsBase.delete(mk); } });
+    const ks = Object.keys(newer);
+    if (ks.length) {
+      let n = {}; try { n = normalize({ settings: state.settings, days: Object.fromEntries(ks.filter(k => newer[k]).map(k => [k, newer[k]])) }).days; } catch (_) {}
+      for (const k of ks) { if (n[k]) state.days[k] = n[k]; else delete state.days[k]; }
+      memoReset(); if (!sheet) render(); else reloadDue = true;
+    }
+    if (!idbReady) switchToDb();
+  };
   tx.onerror = tx.onabort = () => dbFailed();
 }
 // First move: check that every day is in the database before localStorage lets go of them.
