@@ -197,14 +197,13 @@ function eveningDue() {
 function eveMissing() {
   const k = keyOf(today()), d = state.days[k] || {}, now = nowMin(), out = [];
   for (const m of activeMeals(d)) if (m.on && !(d.meals && d.meals[m.id]) && toMin(m.time) <= now) out.push({ id: 'meal:' + m.id, e: '🍽️', l: m.name || 'Meal', s: `planned around ${m.time}`, act: 'ev-go', what: 'meal', v: m.id });
-  if (!(d.checkins || []).length) out.push({ id: 'mood', e: '💭', l: 'How was your day?', s: 'one quick mood check-in', act: 'ev-go', what: 'mood' });
+  if (!gpActive() && !(d.checkins || []).length) out.push({ id: 'mood', e: '💭', l: 'How was your day?', s: 'one quick mood check-in', act: 'ev-go', what: 'mood' });
   if (!(d.moves || []).length) out.push({ id: 'move', e: '🏃', l: 'Did you move today?', s: 'a walk counts, so do stairs', act: 'ev-go', what: 'move' });
   const cur = cb && partOn('craft') ? currentProject() : null, e = cbDay(k);
   if (cur && !(e && (e.projects || []).length)) out.push({ id: 'craft', e: '🎨', l: `Crafted on ${cur.p.title || 'your project'}?`, s: 'tap if you did, even 10 minutes', act: 'ev-go', what: 'craft', v: cur.p.id });
   return out;
 }
-function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: eveMissing().length ? 'catch' : eveBodyMissing() ? 'body' : 'wind' }); }
-const eveBodyMissing = () => { const d = state.days[keyOf(today())] || {}; return gpActive() && !(d.gp && d.gp.fogPM); };
+function openEvening() { state.eveRitual = keyOf(today()); save(); openSheet({ kind: 'evening', step: eveMissing().length ? 'catch' : 'wind' }); }
 // One long serial (js/story.js). The next episode unlocks on a new day, once the last one was opened.
 function storyState() { return state.settings.story || { ep: 0, readOn: null }; }
 function storyEp(k) { const s = storyState(); if (!storyReady()) return s.ep; return Math.min(STORY.length - 1, s.readOn && s.readOn < k ? s.ep + 1 : s.ep); }
@@ -235,7 +234,7 @@ function storySheet() {
     const done = d.wind || [];
     return [`🌙 Wind down · bedtime ${S.windDown.bed}`, `<p class="lead">More sleep is one of the strongest levers for calmer eating tomorrow. Tick what you do, or tap Not today.</p>
       <p class="hint">Your wind-down window starts ${state.settings.windDown.win} minutes before bed. Tomorrow you get up at ${S.windDown.wake}, whatever happens tonight.</p>
-      ${rtList('wind')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${sleepingNow() ? '' : '<button class="btn block" data-act="sleep-now" style="margin-top:10px">🌙 I\'m going to sleep now</button>'}`,
+      ${rtList('wind')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${gpActive() ? `<h3 class="sl-h rt-body-h">🩺 Your body this evening</h3>${gpForm(d, 'pm-r')}` : ''}${sleepingNow() ? '' : '<button class="btn block" data-act="sleep-now" style="margin-top:10px">🌙 I\'m going to sleep now</button>'}`,
       '<span class="spacer"></span><button class="btn primary" data-act="ev-next">Next</button>'];
   }
   const { g } = dayGlow(k), golden = goldenDay(k), n = pomName();
@@ -249,8 +248,8 @@ function storySheet() {
 function openMorning() {
   const tk = keyOf(today()), d = state.days[tk] || {}, steps = [];
   if (pomOn() && state.companion.stories.some(s => !s.seen)) steps.push('story');
-  if (!rtAnswered(tk, 'morn')) steps.push('wake');
-  if (bodyMissing(tk)) steps.push('body');
+  if (!((d.sleep && d.sleep.bed))) steps.push('body');
+  if (!rtAnswered(tk, 'morn') || bodyOpen(tk, 'am')) steps.push('wake');
   { const it = trioFor(tk).map(id => trioItem(tk, id)).filter(Boolean); if (modeOf() !== 'gentle' && it.some(i => !i.done)) steps.push('trio'); }
   if (backupDue()) steps.push('backup');
   if (!steps.length) steps.push('alldone');
@@ -268,11 +267,11 @@ function morningSheet() {
   if (st === 'wake') {
     const done = (state.days[keyOf(today())] || {}).morn || [];
     return [`🌅 Morning routine · up at ${state.settings.windDown.wake}`, `<p class="lead">The same wake time every day, also at weekends and after a bad night, is the strongest anchor for better sleep. Tick what you did. Didn't get to something? Tap Not today, that's an answer too.</p>
-      ${rtList('morn')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${dots}`, next];
+      ${rtList('morn')}<button class="btn sm ghost-edit" data-act="routine-edit">✏️ Edit activities</button>${gpActive() ? `<h3 class="sl-h rt-body-h">🩺 Your body this morning</h3>${gpForm(state.days[keyOf(today())] || {}, 'am-r')}` : ''}${dots}`, next];
   }
   if (st === 'alldone') return ['🌅 Good morning', '<p class="lead">Everything for this morning is already done. Have a gentle day. 💛</p>', '<span class="spacer"></span><button class="btn primary" data-act="close">Thanks</button>'];
   if (st === 'backup') return ['💾 Weekly backup', `<p class="lead" style="margin-top:0">It's been a week. One tap saves a copy of everything (photos too). Choose Files, iCloud Drive or Google Drive in the share menu.</p><button class="btn primary" data-act="backup-share">💾 Save backup</button>${dots}`, next];
-  if (st === 'body') { const tk = keyOf(today()); return ['😴 Sleep & body', `<p class="lead" style="margin-top:0">Last night, and how your body feels now. Skip anything.</p>${awakeDue() ? '<button class="btn primary block" data-act="awake-now" style="margin-bottom:10px">🌅 I just woke up</button>' : ''}${sleepCompact(tk)}${gpActive() ? `<h3 class="sl-h">🩺 This morning</h3>${gpForm(state.days[tk] || {}, 'am')}` : ''}${dots}`, next]; }
+  if (st === 'body') { const tk = keyOf(today()); return ['😴 Last night', `<p class="lead" style="margin-top:0">How you slept. Skip anything.</p>${awakeDue() ? '<button class="btn primary block" data-act="awake-now" style="margin-bottom:10px">🌅 I just woke up</button>' : ''}${sleepCompact(tk)}${dots}`, next]; }
   const k = keyOf(today()), it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean);
   return ['🧵 Today\'s trio', `<p class="lead">Three small things for today. Do all three and you spin a golden thread, which means a rare find tonight. Missing them costs nothing.</p><div class="trio-row big">${it.map(i => `<div class="trio-i ${i.done ? 'on' : ''}"><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small></div>`).join('')}</div>${dots}`, next];
 }
@@ -337,7 +336,6 @@ function sleepForm(k) {
 }
 function sleepSummary(s) { if (!s) return 'not logged yet'; return s.bed && s.up ? `${s.bed}–${s.up} · ${fmtH(s.h)}${s.wk ? ` · awake ${SL_WK[s.wk].toLowerCase()}` : ''}` : fmtH(s.h); }
 // What the morning still needs: sleep not saved, body questions open, or a period question that matters now.
-function bodyMissing(k) { const d = state.days[k] || {}, g = d.gp || {}; return !(d.sleep && d.sleep.bed) || (gpActive() && (g.dizzy == null || !g.fogAM)) || (periodAsk(k) && d.period == null); }
 function periodAsk(k) {
   if (!cycleActive()) return false; const ci = cyInfo(k), y = state.days[keyOf(addDays(parseKey(k), -1))] || {}, d = state.days[k] || {};
   return !ci.starts.length || d.period >= 1 || y.period >= 1 || (ci.n && ci.n >= ci.L - 3) || !!ui.cyAsk;
@@ -361,25 +359,39 @@ const GP_SRC = [
 ];
 function gpSources(open) { return `<details class="gp-src" ${open ? 'open' : ''}><summary>📚 Sources: thuisarts.nl</summary><ul>${GP_SRC.map(([l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(l)}</a> <small>${u.replace('https://www.', '')}</small></li>`).join('')}</ul></details>`; }
 function gpActive() { return state.settings.body !== false; }
+// Body notes twice a day: the morning part (am) and the evening part (pm). Without a part, both (the Body sheet).
+// Dizzy, headache and brain fog are asked in both; bleeding is one answer for the day; the routine also asks your mood.
 function gpForm(d, part) {
-  const g = d.gp || {}, chip = (f, v, l, on) => `<button class="chip calm ${on ? 'on' : ''}" data-act="gp-set" data-f="${f}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`;
-  let h = '';
-  if (part !== 'pm') {
-    h += `<div class="field"><span class="lab">When you stood up this morning</span><div class="chips">${GP_DIZZY.map((l, i) => chip('dizzy', i, l, g.dizzy === i)).join('')}</div></div>
-    <div class="field"><span class="lab">Your head right now</span><div class="chips">${[1, 2, 3, 4, 5].map(i => chip('fogAM', i, GP_FOG[i], g.fogAM === i)).join('')}</div></div>
-    ${part === 'am' && !g.pl && !usedLately(x => x.gp && x.gp.pl) ? '' : `<details class="gp-more" ${g.pl || g.ps ? 'open' : ''}><summary>Optional: pulse lying down and standing</summary><p class="hint">Lie down 5 minutes, count your pulse for a minute. Then stand up and count again after 3 minutes. Only if you feel up to it.</p>
-      <div class="inline"><input class="input" type="number" inputmode="numeric" min="30" max="220" placeholder="lying" data-gp="pl" value="${g.pl || ''}" aria-label="Pulse lying"><input class="input" type="number" inputmode="numeric" min="30" max="220" placeholder="standing" data-gp="ps" value="${g.ps || ''}" aria-label="Pulse standing"></div></details>`}`;
-  }
-  h += `<div class="field"><span class="lab">🤕 Headache today</span><div class="chips">${GP_HEAD.map((l, i) => chip('head', i, l, g.head === i)).join('')}</div></div>`;
-  if (cycleActive()) h += !part || periodAsk(keyOf(today())) ? `<div class="field"><span class="lab">🩸 Bleeding today?</span>${periodChips(keyOf(today()))}</div>` : '<button class="linkbtn" data-act="cy-ask">🩸 Period today?</button>';
-  if (part !== 'am') h += `<div class="field"><span class="lab">${part === 'pm' ? 'Brain fog today, overall' : 'This evening: brain fog today, overall'}</span><div class="chips">${[1, 2, 3, 4, 5].map(i => chip('fogPM', i, GP_FOG[i], g.fogPM === i)).join('')}</div></div>`;
-  if (part === 'pm' && !g.note && !ui.noteShow && !usedLately(x => x.gp && x.gp.note)) h += '<button class="linkbtn" data-act="note-show">＋ Add a note</button>';
-  else if (part !== 'am') h += `<div class="field"><label for="gp-note">Anything else? <span style="font-weight:400">(optional)</span></label><input class="input" id="gp-note" data-gp="note" maxlength="300" value="${esc(g.note || '')}" placeholder="e.g. very busy day, skipped lunch, took a painkiller"></div>`;
+  if (!part) return `<h3 class="sl-h">🌅 This morning</h3>${gpForm(d, 'am')}<h3 class="sl-h">🌙 This evening</h3>${gpForm(d, 'pm')}${cycleActive() ? `<div class="field"><span class="lab">🩸 Bleeding today?</span>${periodChips(keyOf(today()))}</div>` : ''}${gpNote(d, false)}`;
+  const g = d.gp || {}, am = part !== 'pm' && part !== 'pm-r', r = part.endsWith('-r'), chip = (f, v, l, on) => `<button class="chip calm ${on ? 'on' : ''}" data-act="gp-set" data-f="${f}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`;
+  const dz = am ? 'dizzy' : 'dizzyPM', hd = am ? 'head' : 'headPM', fg = am ? 'fogAM' : 'fogPM';
+  let h = r ? rtMoodRow(am ? 'am' : 'pm') : '';
+  h += `<div class="field"><span class="lab">${am ? '💫 When you stood up this morning' : '💫 Standing up during the day'}</span><div class="chips">${GP_DIZZY.map((l, i) => chip(dz, i, l, g[dz] === i)).join('')}</div></div>
+    <div class="field"><span class="lab">${am ? '🤕 Headache right now' : '🤕 Headache this evening'}</span><div class="chips">${GP_HEAD.map((l, i) => chip(hd, i, l, g[hd] === i)).join('')}</div></div>
+    <div class="field"><span class="lab">${am ? '🌫️ Your head right now' : '🌫️ Brain fog today, overall'}</span><div class="chips">${[1, 2, 3, 4, 5].map(i => chip(fg, i, GP_FOG[i], g[fg] === i)).join('')}</div></div>`;
+  if (r && cycleActive()) h += `<div class="field"><span class="lab">🩸 Bleeding today?</span>${periodChips(keyOf(today()))}</div>`;
+  if (am && (g.pl || usedLately(x => x.gp && x.gp.pl))) h += `<details class="gp-more" ${g.pl || g.ps ? 'open' : ''}><summary>Optional: pulse lying down and standing</summary><p class="hint">Lie down 5 minutes, count your pulse for a minute. Then stand up and count again after 3 minutes. Only if you feel up to it.</p>
+      <div class="inline"><input class="input" type="number" inputmode="numeric" min="30" max="220" placeholder="lying" data-gp="pl" value="${g.pl || ''}" aria-label="Pulse lying"><input class="input" type="number" inputmode="numeric" min="30" max="220" placeholder="standing" data-gp="ps" value="${g.ps || ''}" aria-label="Pulse standing"></div></details>`;
+  if (!am) h += gpNote(d, true);
   return h;
+}
+function gpNote(d, fold) {
+  const g = d.gp || {};
+  if (fold && !g.note && !ui.noteShow && !usedLately(x => x.gp && x.gp.note)) return '<button class="linkbtn" data-act="note-show">＋ Add a note</button>';
+  return `<div class="field"><label for="gp-note">Anything else? <span style="font-weight:400">(optional)</span></label><input class="input" id="gp-note" data-gp="note" maxlength="300" value="${esc(g.note || '')}" placeholder="e.g. very busy day, skipped lunch, took a painkiller"></div>`;
+}
+// Worst of morning and evening, for charts and summaries. null when neither was noted.
+const gpMax = (g, a, b) => { g = g || {}; return g[a] == null && g[b] == null ? null : Math.max(g[a] ?? 0, g[b] ?? 0); };
+const gpDizzy = g => gpMax(g, 'dizzy', 'dizzyPM'), gpHead = g => gpMax(g, 'head', 'headPM');
+// Is the morning or evening body part of the routine still open?
+function bodyOpen(k, part) {
+  if (!gpActive()) return false;
+  const d = state.days[k] || {}, g = d.gp || {}, am = part === 'am';
+  return g[am ? 'dizzy' : 'dizzyPM'] == null || g[am ? 'head' : 'headPM'] == null || !g[am ? 'fogAM' : 'fogPM'] || !rtMoodOf(k, part) || (cycleActive() && d.period == null);
 }
 function gpLine(k, d) {
   if (!gpActive()) return '';
-  const g = d.gp || {}, bits = [g.dizzy != null ? GP_DIZZY[g.dizzy].toLowerCase() + ' standing up' : '', g.fogAM ? `fog ${g.fogAM}/5 morning` : '', g.fogPM ? `${g.fogPM}/5 evening` : '', g.head ? `${GP_HEAD[g.head].toLowerCase()} headache` : '', d.period ? `🩸 ${PERIOD[d.period].toLowerCase()}` : '', cycleActive() && cycleDayOf(k) ? `cycle day ${cycleDayOf(k)}` : ''].filter(Boolean);
+  const g = d.gp || {}, bits = [gpDizzy(g) != null ? GP_DIZZY[gpDizzy(g)].toLowerCase() + ' standing up' : '', g.fogAM ? `fog ${g.fogAM}/5 morning` : '', g.fogPM ? `${g.fogPM}/5 evening` : '', gpHead(g) ? `${GP_HEAD[gpHead(g)].toLowerCase()} headache` : '', d.period ? `🩸 ${PERIOD[d.period].toLowerCase()}` : '', cycleActive() && cycleDayOf(k) ? `cycle day ${cycleDayOf(k)}` : ''].filter(Boolean);
   return `<div class="gp-line"><b>🩺 Body</b><span>${bits.length ? esc(bits.join(' · ')) : 'nothing noted today'}</span><button class="btn sm" data-act="gp-open">${bits.length ? 'Edit' : 'Note'}</button><button class="btn sm" data-act="gp-sum">For my GP</button></div>`;
 }
 const gpSpan = () => ui.gpFrom && isKey(ui.gpFrom) && ui.gpFrom <= keyOf(today()) ? Math.min(366, kDiff(ui.gpFrom, keyOf(today())) + 1) : (ui.gpDays || 14);
@@ -392,7 +404,7 @@ function gpRows() {
 }
 function gpSummaryHtml() {
   const rows = gpRows().filter(r => Object.keys(r.g).length || r.d.period || r.sleep || r.eats.length || r.moods.length || r.moves.length || r.crafted), S = state.settings;
-  const n = rows.length, dz = rows.filter(r => r.g.dizzy >= 1).length, dark = rows.filter(r => r.g.dizzy >= 2).length, sit = rows.filter(r => r.g.dizzy === 3).length;
+  const n = rows.length, dz = rows.filter(r => gpDizzy(r.g) >= 1).length, dark = rows.filter(r => gpDizzy(r.g) >= 2).length, sit = rows.filter(r => gpDizzy(r.g) === 3).length;
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const wakes = rows.map(r => toMin(wokeAt(r.d))).filter(m => m != null), early = wakes.filter(m => m < 330).length;
   const avgT = a => { if (!a.length) return '–'; const m = Math.round(avg(a)); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
@@ -407,9 +419,9 @@ function gpSummaryHtml() {
   const craftDays = rows.filter(r => r.crafted).length;
   const body = [
     `${rows.some(r => r.sleep && r.sleep.bed) ? '' : `Usual bedtime ${S.windDown.bed}. `}Woke on average at ${avgT(wakes)}${wakes.length ? `, before 05:30 on ${early} of ${wakes.length} mornings` : ''}.`,
-    `Standing up in the morning: dizzy on ${dz} of ${n} days, vision went dark on ${dark}, had to sit down or hold on on ${sit}.`,
+    `Standing up (morning or during the day): dizzy on ${dz} of ${n} days, vision went dark on ${dark}, had to sit down or hold on on ${sit}.`,
     `Brain fog (1 clear to 5 can't think): average ${fogs.length ? avg(fogs).toFixed(1) : '–'}, foggy (3 or more) on ${rows.filter(r => (r.g.fogAM || 0) >= 3 || (r.g.fogPM || 0) >= 3).length} of ${n} days.`,
-    rows.some(r => r.g.head != null) ? `Headache on ${rows.filter(r => r.g.head >= 1).length} of ${n} days, bad or terrible on ${rows.filter(r => r.g.head >= 2).length}.` : '',
+    rows.some(r => gpHead(r.g) != null) ? `Headache on ${rows.filter(r => gpHead(r.g) >= 1).length} of ${n} days, bad or terrible on ${rows.filter(r => gpHead(r.g) >= 2).length}.` : '',
     pulses.length ? `Pulse lying to standing (after 3 min): ${pulses.map(r => `${r.g.pl}→${r.g.ps}`).join(', ')}.` : '',
   ].filter(Boolean);
   const life = [
@@ -424,7 +436,7 @@ function gpSummaryHtml() {
   const lines = [`${ui.gpFrom ? `Since ${dfmt(parseKey(ui.gpFrom), { day: 'numeric', month: 'long' })}` : `Last ${ui.gpDays || 14} days`}, ${n} with notes${n ? ` (${dfmt(rows[0].dt, { day: 'numeric', month: 'long' })} to ${dfmt(rows[n - 1].dt, { day: 'numeric', month: 'long' })})` : ''}.`, ...body, ...life];
   const cyOn = cycleActive() && cycleStarts().length > 0, cyS = cyOn ? cycleStarts() : []; rows.forEach(r => { r.cday = cyOn ? cycleDayOf(r.k, cyS) : null; });
   const cell = v => `<td>${v}</td>`;
-  const table = `<div class="gp-scroll"><table class="gp-table"><thead><tr><th>Day</th>${cyOn ? '<th>Cycle</th>' : ''}<th>Woke</th><th>Slept</th><th>Standing up</th><th>Fog</th><th>Headache</th><th>Meals</th><th>Feelings</th><th>Moved</th><th>Craft</th></tr></thead><tbody>${rows.map(r => `<tr>${cell(esc(dfmt(r.dt, { weekday: 'short', day: 'numeric', month: 'short' })))}${cyOn ? cell(`${r.cday || '–'}${r.d.period ? ' 🩸' : ''}`) : ''}${cell(esc(wokeAt(r.d) || '–'))}${cell(r.sleep ? fmtH(r.sleep.h) : '–')}${cell(r.g.dizzy != null ? esc(GP_DIZZY[r.g.dizzy]) : '–')}${cell(`${r.g.fogAM || '–'}/${r.g.fogPM || '–'}`)}${cell(r.g.head != null ? esc(r.g.head ? GP_HEAD[r.g.head] : 'None') : '–')}${cell(r.eats.length || '–')}${cell(esc(r.moods.slice(0, 2).map(emoLabel).join(', ') || '–'))}${cell(r.moves.length ? esc(r.moves.map(m => m.mins ? `${m.mins}m` : '✓').join(' ')) : '–')}${cell(r.crafted ? '✓' : '–')}</tr>`).join('')}</tbody></table></div>`;
+  const table = `<div class="gp-scroll"><table class="gp-table"><thead><tr><th>Day</th>${cyOn ? '<th>Cycle</th>' : ''}<th>Woke</th><th>Slept</th><th>Dizzy am/pm</th><th>Fog am/pm</th><th>Headache am/pm</th><th>Meals</th><th>Feelings</th><th>Moved</th><th>Craft</th></tr></thead><tbody>${rows.map(r => `<tr>${cell(esc(dfmt(r.dt, { weekday: 'short', day: 'numeric', month: 'short' })))}${cyOn ? cell(`${r.cday || '–'}${r.d.period ? ' 🩸' : ''}`) : ''}${cell(esc(wokeAt(r.d) || '–'))}${cell(r.sleep ? fmtH(r.sleep.h) : '–')}${cell(r.g.dizzy != null || r.g.dizzyPM != null ? `${r.g.dizzy ?? '–'}/${r.g.dizzyPM ?? '–'}` : '–')}${cell(`${r.g.fogAM || '–'}/${r.g.fogPM || '–'}`)}${cell(r.g.head != null || r.g.headPM != null ? `${r.g.head ?? '–'}/${r.g.headPM ?? '–'}` : '–')}${cell(r.eats.length || '–')}${cell(esc(r.moods.slice(0, 2).map(emoLabel).join(', ') || '–'))}${cell(r.moves.length ? esc(r.moves.map(m => m.mins ? `${m.mins}m` : '✓').join(' ')) : '–')}${cell(r.crafted ? '✓' : '–')}</tr>`).join('')}</tbody></table></div>`;
   const notes = rows.filter(r => r.g.note).map(r => `<li>${esc(dfmt(r.dt, { day: 'numeric', month: 'short' }))}: ${esc(r.g.note)}</li>`).join('');
   return { lines, body, life, html: `<div class="gp-sum"><h1>Notes for my GP</h1><p class="gp-sub">${esc(lines[0])}</p>${gpQs().length ? `<h2>My questions</h2><ol>${gpQs().map(q => `<li>${esc(q.t)}</li>`).join('')}</ol>` : ''}<h2>Symptoms</h2><ul>${body.map(l => `<li>${esc(l)}</li>`).join('')}</ul><h2>Daily life</h2><ul>${life.map(l => `<li>${esc(l)}</li>`).join('')}</ul>${table}${cyOn ? `<h2>Cycle</h2>${cycleHtml(true)}` : ''}${notes ? `<h2>My notes</h2><ul>${notes}</ul>` : ''}<h2>Sources</h2><ul class="gp-srclist">${GP_SRC.map(([l, u]) => `<li>${esc(l)}: <a href="${u}" target="_blank" rel="noopener">${u.replace('https://www.', '')}</a></li>`).join('')}</ul><p class="gp-foot">My own daily notes from the Rhythm app, written down to make the appointment easier. Not a diagnosis.</p></div>` };
 }

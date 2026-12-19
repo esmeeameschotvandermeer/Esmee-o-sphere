@@ -112,7 +112,8 @@ document.addEventListener('click', e => {
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
-    case 'ev-wind': sheet.step = sheet.step === 'catch' && eveBodyMissing() ? 'body' : 'wind'; renderSheet(); break;
+    case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'rt-mood': rtMood(t.dataset.p, t.dataset.v); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'sl-set': { sleepSet(t.dataset.k, t.dataset.f, Number(t.dataset.v)); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'sl-ok': { sleepSet(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }

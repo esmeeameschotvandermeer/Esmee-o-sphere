@@ -6,7 +6,7 @@
 // - Everything else: cache first, refreshed in the background.
 // All user data stays in the browser's storage and never passes through here.
 
-const CACHE_NAME = 'rhythm-shell-v83';
+const CACHE_NAME = 'rhythm-shell-v84';
 const SHELL_ASSETS = ['./rhythm.html', './rhythm.css', './js/core.js', './js/now.js', './js/next.js', './js/routines.js', './js/today.js', './js/fooddata.js', './js/food-worker.js', './js/foods.js', './js/sheets.js', './js/craft-link.js', './js/story.js', './js/scene.js', './js/cycle.js', './js/charts.js', './js/journey.js', './js/visuals.js', './js/share.js', './js/events.js',
   './craft.html', './couple.html', './manifest.json', './icon-v2-192.png', './icon-v2-512.png', './icon-v2-maskable-512.png', './d3.min.js',
   './shortcut-checkin.png', './shortcut-idea.png', './shortcut-quick.png'];

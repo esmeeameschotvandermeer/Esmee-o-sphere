@@ -120,7 +120,7 @@ const JR = {
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>😴 That night</h2><p>${esc(sleepSummary(d.sleep))}</p>${gpLine(k, d)}<button class="btn sm" data-act="goto-day" data-k="${k}">Open this day</button></section>`; }
       else h += jrCard(`😴 Sleep <small>hours a night</small>`, jrBars(P, jrAvg(P, sleepH), 9, 'var(--calm)', 70, v => fmtH(Math.round(v * 2) / 2)))
         + jrCard(`🌫️ Brain fog <small>1 to 5, lower is clearer</small>`, jrBars(P, jrAvg(P, fogOf), 5, '#8a7f86', 50, v => v.toFixed(1)), true)
-        + jrCard(`💫 Dizzy standing up <small>0 to 3</small>`, jrBars(P, jrAvg(P, d => d.gp && d.gp.dizzy != null ? d.gp.dizzy : null), 3, '#5b8fd6', 40, v => v.toFixed(1)), true);
+        + jrCard(`💫 Dizzy standing up <small>0 to 3</small>`, jrBars(P, jrAvg(P, d => gpDizzy(d.gp)), 3, '#5b8fd6', 40, v => v.toFixed(1)), true);
       if (P.sc === 'month') h += sleepBandCard(P.mk) + monthBlocksCard(P.mk, 'sleep');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'sleep');
       if (gpActive()) h += '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button></div></section>';

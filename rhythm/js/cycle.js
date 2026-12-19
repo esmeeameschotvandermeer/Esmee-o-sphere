@@ -41,8 +41,8 @@ const PHASE_GENERAL = {
 // Per-day values used for the phase comparison.
 const CY_METRICS = [
   { id: 'fog', l: 'Brain fog', u: '/5', f: v => v.toFixed(1), th: 0.4, worse: 1, v: d => { const g = d.gp || {}, m = Math.max(g.fogAM || 0, g.fogPM || 0); return m || null; }, line: (a, o) => `${a > o ? 'More' : 'Less'} brain fog than usual (${a.toFixed(1)} vs ${o.toFixed(1)} out of 5)` },
-  { id: 'dizzy', l: 'Dizzy standing up', u: '/3', f: v => v.toFixed(1), th: 0.3, worse: 1, v: d => d.gp && d.gp.dizzy != null ? d.gp.dizzy : null, line: (a, o) => `${a > o ? 'More' : 'Less'} dizzy when standing up` },
-  { id: 'head', l: 'Headache', u: '/3', f: v => v.toFixed(1), th: 0.3, worse: 1, v: d => d.gp && d.gp.head != null ? d.gp.head : null, line: (a, o) => `${a > o ? 'More' : 'Fewer'} headaches than usual` },
+  { id: 'dizzy', l: 'Dizzy standing up', u: '/3', f: v => v.toFixed(1), th: 0.3, worse: 1, v: d => gpDizzy(d.gp), line: (a, o) => `${a > o ? 'More' : 'Less'} dizzy when standing up` },
+  { id: 'head', l: 'Headache', u: '/3', f: v => v.toFixed(1), th: 0.3, worse: 1, v: d => gpHead(d.gp), line: (a, o) => `${a > o ? 'More' : 'Fewer'} headaches than usual` },
   { id: 'sleepH', l: 'Sleep', u: 'h', f: v => fmtH(Math.round(v * 2) / 2), th: 0.33, worse: -1, v: d => d.sleep ? d.sleep.h : null, line: (a, o) => `Sleep about ${Math.round(Math.abs(a - o) * 60)} min ${a < o ? 'shorter' : 'longer'} than usual` },
   { id: 'wake', l: 'Awake in the night', u: '%', f: v => Math.round(v * 100) + '%', th: 0.15, worse: 1, v: d => d.sleep && d.sleep.bed ? (d.sleep.wk ? 1 : 0) : null, line: (a, o) => `Awake in the night ${a > o ? 'more' : 'less'} often (${Math.round(a * 100)}% vs ${Math.round(o * 100)}% of nights)` },
   { id: 'early', l: 'Woke before 05:30', u: '%', f: v => Math.round(v * 100) + '%', th: 0.15, worse: 1, v: d => wokeAt(d) ? (toMin(wokeAt(d)) < 330 ? 1 : 0) : null, line: (a, o) => `Woke before 05:30 ${a > o ? 'more' : 'less'} often` },
@@ -111,8 +111,8 @@ function cycleLogSheet() {
 const CY_ROWS = [
   ['bleed', '🩸 Bleeding', d => d.period != null ? d.period / 3 : null],
   ['fog', '🌫️ Brain fog', d => { const g = d.gp || {}, v = Math.max(g.fogAM || 0, g.fogPM || 0); return v ? (v - 1) / 4 : null; }],
-  ['dizzy', '💫 Standing up', d => d.gp && d.gp.dizzy != null ? d.gp.dizzy / 3 : null],
-  ['head', '🤕 Headache', d => d.gp && d.gp.head != null ? d.gp.head / 3 : null],
+  ['dizzy', '💫 Standing up', d => gpDizzy(d.gp) != null ? gpDizzy(d.gp) / 3 : null],
+  ['head', '🤕 Headache', d => gpHead(d.gp) != null ? gpHead(d.gp) / 3 : null],
   ['early', '⏰ Woke early', d => wokeAt(d) ? (toMin(wokeAt(d)) < 330 ? 1 : 0) : null],
   ['sleep', '😴 Short sleep', d => d.sleep ? Math.max(0, Math.min(1, (8 - d.sleep.h) / 3)) : null],
   ['low', '🌧️ Low mood', d => (d.checkins || []).length ? ((d.checkins || []).some(c => (c.emotions || []).some(w => EMO[w] === 'blue')) ? 1 : 0) : null],

@@ -73,7 +73,7 @@ function cycleRingChart() {
     const L = Math.max(ci.L, 21);
     const M = [
       { l: 'Brain fog', c: '#7048e8', v: d => { const g = d.gp || {}; const m = Math.max(g.fogAM || 0, g.fogPM || 0); return m ? m / 5 : null; } },
-      { l: 'Dizzy', c: '#f08c00', v: d => d.gp && d.gp.dizzy != null ? d.gp.dizzy / 3 : null },
+      { l: 'Dizzy', c: '#f08c00', v: d => gpDizzy(d.gp) != null ? gpDizzy(d.gp) / 3 : null },
       { l: 'Low mood', c: '#5b8fd6', v: d => (d.checkins || []).length ? ((d.checkins || []).some(c => (c.emotions || []).some(w => EMO[w] === 'blue')) ? 1 : 0) : null },
       { l: 'Short sleep', c: '#2f8f9d', v: d => d.sleep && d.sleep.h ? (d.sleep.h < 6.5 ? 1 : 0) : null },
     ];

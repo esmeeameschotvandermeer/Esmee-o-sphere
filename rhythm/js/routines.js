@@ -57,8 +57,8 @@ function rtSteps(keys, kind) {
 const RT_BODY = [
   { id: 'fog', l: 'brain fog', u: ' out of 5', th: 0.4, worse: 1, f: v => v.toFixed(1), v: d => { const g = d.gp || {}, m = Math.max(g.fogAM || 0, g.fogPM || 0); return m || null; } },
   { id: 'fogAM', l: 'morning brain fog', u: ' out of 5', th: 0.4, worse: 1, f: v => v.toFixed(1), v: d => (d.gp || {}).fogAM || null },
-  { id: 'dizzy', l: 'dizzy standing up', u: ' out of 3', th: 0.3, worse: 1, f: v => v.toFixed(1), v: d => d.gp && d.gp.dizzy != null ? d.gp.dizzy : null },
-  { id: 'head', l: 'headache', u: ' out of 3', th: 0.3, worse: 1, f: v => v.toFixed(1), v: d => d.gp && d.gp.head != null ? d.gp.head : null },
+  { id: 'dizzy', l: 'dizzy standing up', u: ' out of 3', th: 0.3, worse: 1, f: v => v.toFixed(1), v: d => gpDizzy(d.gp) },
+  { id: 'head', l: 'headache', u: ' out of 3', th: 0.3, worse: 1, f: v => v.toFixed(1), v: d => gpHead(d.gp) },
   { id: 'spoons', l: 'energy', u: ' spoons', th: 0.4, worse: -1, f: v => v.toFixed(1), v: d => d.spoons || null },
   { id: 'crave', l: 'a craving', pct: true, th: 0.2, worse: 1, v: d => hasData(d) ? ((d.pauses || []).length + (d.resets || []).length > 0 ? 1 : 0) : null },
   { id: 'sleepH', l: 'sleep', u: '', th: 0.33, worse: -1, f: v => fmtH(Math.round(v * 2) / 2), v: d => d.sleep && d.sleep.h ? d.sleep.h : null },
@@ -126,4 +126,22 @@ function rtGpLines(keys) {
     const n = all + part + none; if (!n) return '';
     return `${kind === 'morn' ? 'Morning' : 'Evening'} routine (${state.settings.routine[kind].length} steps): all done on ${all} of ${n} days noted, partly on ${part}, not at all on ${none}.`;
   }).filter(Boolean);
+}
+
+/* ---- Mood in the routine: one check-in for the morning and one for the evening ---- */
+// Saved as a normal check-in (so it counts everywhere moods do), with a fixed id per day and part.
+const RT_MOODS = [['calm', '😌'], ['happy', '😊'], ['tired', '😮‍💨'], ['stressed', '😣'], ['sad', '😔']];
+const rtMoodId = (k, part) => `rt-${part}-${k}`;
+function rtMoodOf(k, part) { const c = ((state.days[k] || {}).checkins || []).find(x => x.id === rtMoodId(k, part)); return c ? c.emotions[0] : null; }
+function rtMood(part, w) {
+  if (!EMO[w]) return;
+  const k = keyOf(today()), d = dayOf(k, true), id = rtMoodId(k, part), L = d.checkins = d.checkins || [], c = L.find(x => x.id === id);
+  if (c && c.emotions[0] === w) d.checkins = L.filter(x => x !== c);
+  else if (c) c.emotions = [w];
+  else L.push({ id, at: nowHM(), emotions: [w], people: [], places: [], events: [], note: '' });
+  cleanDay(k); save();
+}
+function rtMoodRow(part) {
+  const cur = rtMoodOf(keyOf(today()), part);
+  return `<div class="field"><span class="lab">💭 ${part === 'am' ? 'How do you feel this morning?' : 'How do you feel this evening?'}</span><div class="rt-faces">${RT_MOODS.map(([w, f]) => `<button class="${cur === w ? 'on' : ''}" data-act="rt-mood" data-p="${part}" data-v="${w}" aria-pressed="${cur === w}"><span>${f}</span><small>${esc(emoLabel(w))}</small></button>`).join('')}</div></div>`;
 }
