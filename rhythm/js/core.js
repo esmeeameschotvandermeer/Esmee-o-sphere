@@ -393,6 +393,9 @@ function normalize(raw) {
     const rdone = (v, def) => Array.isArray(v) ? [...new Set(v.map(x => typeof x === 'number' ? def[x] : str(x, 80)).filter(Boolean))].slice(0, 20) : [];
     const wind = rdone(dd.wind, WIND); if (wind.length) o.wind = wind;
     const morn = rdone(dd.morn, MORN); if (morn.length) o.morn = morn;
+    // Steps marked "not today" (as their names); a step can't be done and not done at once.
+    const windNo = rdone(dd.windNo, WIND).filter(x => !wind.includes(x)); if (windNo.length) o.windNo = windNo;
+    const mornNo = rdone(dd.mornNo, MORN).filter(x => !morn.includes(x)); if (mornNo.length) o.mornNo = mornNo;
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
