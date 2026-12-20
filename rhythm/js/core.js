@@ -390,6 +390,8 @@ function normalize(raw) {
     const extra = (Array.isArray(dd.extra) ? dd.extra : []).map(normEat).filter(Boolean); if (extra.length) o.extra = extra;
     const pauses = (Array.isArray(dd.pauses) ? dd.pauses : []).map(normPause).filter(Boolean); if (pauses.length) o.pauses = pauses;
     const resets = (Array.isArray(dd.resets) ? dd.resets : []).map(normReset).filter(Boolean); if (resets.length) o.resets = resets;
+    const adds = (Array.isArray(dd.adds) ? dd.adds : []).map(normAdd).filter(Boolean).slice(0, 60); if (adds.length) o.adds = adds;
+    const feels = (Array.isArray(dd.feels) ? dd.feels : []).map(normFeel).filter(Boolean).slice(0, 40); if (feels.length) o.feels = feels;
     const rdone = (v, def) => Array.isArray(v) ? [...new Set(v.map(x => typeof x === 'number' ? def[x] : str(x, 80)).filter(Boolean))].slice(0, 20) : [];
     const wind = rdone(dd.wind, WIND); if (wind.length) o.wind = wind;
     const morn = rdone(dd.morn, MORN); if (morn.length) o.morn = morn;
@@ -687,5 +689,5 @@ const itemKcal = i => (i.kcal || 0) * (i.n || 1);
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'morn', 'windNo', 'mornNo', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'adds', 'feels', 'pauses', 'resets', 'wind', 'morn', 'windNo', 'mornNo', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 

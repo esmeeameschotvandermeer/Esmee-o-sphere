@@ -1123,3 +1123,32 @@ details.flat>summary{display:none}
 .sheet.nightfall .chip.on{background:rgba(176,140,255,.35)!important;border-color:#b08cff!important;color:#fff!important}
 .sheet.nightfall .lab{color:#d9cdf0}
 .sheet.nightfall .linkbtn{color:#cdb8ff}
+/* Good things: add one good thing, Chocolate plus, How did I feel after */
+.gf-add{margin-bottom:8px}
+.gf-treat{width:100%;justify-content:center;margin:2px 0 12px}
+.gf-garden{display:flex;flex-wrap:wrap;gap:4px;padding:10px;border-radius:14px;background:linear-gradient(180deg,transparent 55%,color-mix(in srgb,#8a5a2b 14%,transparent));min-height:44px;align-items:flex-end;margin-bottom:4px}
+.gf-garden span{font-size:24px;line-height:1;animation:gf-grow .5s ease-out both}
+.gf-garden i{width:24px;height:8px;border-radius:50%;background:color-mix(in srgb,#8a5a2b 22%,transparent);align-self:flex-end}
+@keyframes gf-grow{from{transform:scale(.2) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gf-garden span{animation:none}}
+.gf-today{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gf-today .nx-x{margin-left:2px}
+.gf-pairs{display:grid;gap:6px;margin:10px 0}
+.gf-pr{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);font-size:14px}
+.gf-pr:hover{background:var(--surface-2)}
+.gf-pr .e{font-size:22px}
+.gf-ask{padding:4px 0 2px}
+.gf-ask>b{display:block;margin-bottom:8px}
+.gf-feel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.gf-feel button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border:1px solid var(--border);border-radius:14px;background:var(--surface);font-size:12.5px}
+.gf-feel button span{font-size:24px}
+.gf-feel button:hover{background:var(--accent-soft);border-color:var(--accent)}
+.gf-pat{margin-top:14px;display:grid;gap:8px}
+.gf-pat>b small{font-weight:400;color:var(--muted);margin-left:4px}
+.gf-pr-row{display:flex;gap:10px;align-items:center}
+.gf-pr-row .e{font-size:22px}
+.gf-pr-row .t{flex:1;display:grid;gap:3px}
+.gf-pr-row small{color:var(--muted)}
+.gf-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;gap:2px}
+.gf-b4{background:#f2b632}.gf-b3{background:#7cc4a0}.gf-b2{background:#9aa7c7}.gf-b1{background:#c98b8b}
+.gf-pat-hint{margin:10px 0 0}
