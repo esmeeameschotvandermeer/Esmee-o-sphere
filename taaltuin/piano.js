@@ -36,6 +36,9 @@ const STR = {
     catGo: ['You can do this!', "I'll help if it's tricky.", 'Ready? Here we go!', "I'm right here with you!"],
     catGood: ['Yes!', 'Great!', 'Nice one!', 'Super!', 'Well played!'],
     done3: ['Three stars! Wow!', "Perfect! I'm so proud!", "You're a star!"], done2: ['Nicely done!', 'Good going!'], done1: ['Done! More stars next time?', 'Good practice!'],
+    micTitle: 'Play on your own keyboard', micOn: 'On: I listen with the microphone', micOff: 'Off: you play on the screen',
+    micFail: "I can't use the microphone. Allow it in the phone settings, or play on the screen.", micTip: 'Put the phone close to your keyboard. Play the notes on your keyboard, I listen along!',
+    micOffScreen: "That key isn't on the screen. Look at the letters!",
     mapCat: ['Shall we play the piano, {n}?', 'Piano time! I love music!', "Let's make music, {n}!"],
   },
   nl: {
@@ -59,6 +62,9 @@ const STR = {
     catGo: ['Jij kunt dit!', 'Als het lastig is, help ik je.', 'Klaar? Daar gaan we!', 'Ik ben bij je!'],
     catGood: ['Ja!', 'Goed zo!', 'Mooi!', 'Super!', 'Goed gespeeld!'],
     done3: ['Drie sterren! Wauw!', 'Perfect! Ik ben zo trots!', 'Jij bent een ster!'], done2: ['Mooi gedaan!', 'Goed bezig!'], done1: ['Gehaald! Volgende keer meer sterren?', 'Goed geoefend!'],
+    micTitle: 'Speel op je eigen keyboard', micOn: 'Aan: ik luister mee met de microfoon', micOff: 'Uit: je speelt op het scherm',
+    micFail: 'Ik kan de microfoon niet gebruiken. Zet hem aan bij de instellingen van de telefoon, of speel op het scherm.', micTip: 'Zet de telefoon dicht bij je keyboard. Speel de noten op je keyboard, ik luister mee!',
+    micOffScreen: 'Die toets staat niet op het scherm. Kijk naar de letters!',
     mapCat: ['Zullen we piano spelen, {n}?', 'Pianotijd! Ik hou van muziek!', 'Kom, we maken muziek, {n}!'],
   },
 };
@@ -185,12 +191,13 @@ const hostEl = document.createElement('div');
 hostEl.id = 'pn'; hostEl.hidden = true;
 document.body.appendChild(hostEl);
 const root = hostEl.attachShadow({ mode: 'open' });
-root.innerHTML = `<link rel="stylesheet" href="piano.css?v=1"><div class="papp">
+root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><div class="papp">
 <section id="sMap" class="screen">
   <div class="top"><button class="icon-btn" id="pnBack" type="button">‹</button><div class="title">🎹 <span data-t="title"></span></div><div class="who" id="pnWho"></div></div>
   <div class="scroll" id="mapScroll">
     <div class="buddy" id="pnBuddy"></div>
     <button class="free-card" id="freeBtn" type="button"><span class="e">🎹</span><span><b data-t="free"></b><small data-t="freeSub"></small></span><span class="go">›</span></button>
+    <button class="mic-card" id="micBtn" type="button"><span class="e">🎤</span><span><b data-t="micTitle"></b><small id="micState"></small></span><span class="sw" id="micSw"><i></i></span></button>
     <div id="units"></div>
   </div>
 </section>
@@ -200,7 +207,7 @@ root.innerHTML = `<link rel="stylesheet" href="piano.css?v=1"><div class="papp">
   <div class="foot"><button id="goBtn" class="btn green" type="button" data-t="go"></button></div>
 </section>
 <section id="sPlay" class="screen" hidden>
-  <div class="gtop"><button class="icon-btn" data-quit type="button">✕</button><span class="lbl" id="pLabel"></span><div class="bar"><i id="pBar"></i></div><span class="cnt" id="pCount"></span></div>
+  <div class="gtop"><button class="icon-btn" data-quit type="button">✕</button><span class="lbl" id="pLabel"></span><div class="bar"><i id="pBar"></i></div><span class="cnt" id="pCount"></span><span class="mic-dot" id="micDot" hidden>🎤</span></div>
   <div class="stage">
     <div class="ask"><div class="mini-cat" id="pCat"></div><div class="bubble" id="pSay"></div></div>
     <div class="show" id="pShow"></div>
@@ -250,6 +257,7 @@ const freq = m => 440 * Math.pow(2, (m - 69) / 12);
 // A few sine partials that fade at their own speed, through a filter that closes: close enough to a piano.
 function note(m, dur = 1.4, at = 0, vol = 0.3) {
   const c = ac(); if (!c) return;
+  if (window.TTMic) TTMic.mute((at + Math.min(dur, 1.2)) * 1000);
   const t0 = c.currentTime + at, f = freq(m), out = c.createGain(), lp = c.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(12000, f * 8), t0); lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t0 + dur);
   out.gain.value = vol * (m < 60 ? 1.15 : 1);
@@ -264,6 +272,7 @@ function note(m, dur = 1.4, at = 0, vol = 0.3) {
 }
 function tone(f, dur = 0.12, type = 'sine', vol = 0.16, at = 0) {
   const c = ac(); if (!c) return;
+  if (window.TTMic) TTMic.mute((at + dur) * 1000 + 60);
   const t0 = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t0);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -387,6 +396,7 @@ function close() {
   endLesson();
   if (askOv) askOv.done(false);
   opened = false;
+  if (window.TTMic) { TTMic.use({}); TTMic.stop(); }
   hostEl.hidden = true;
   document.getElementById('app').hidden = false;
   H().home();
@@ -432,6 +442,8 @@ async function askQuit() {
 function drawMap() {
   const p = H().profile(); if (!p) { close(); return; }
   $('#pnWho').textContent = p.avatar;
+  $('#micBtn').hidden = !(window.TTMic && TTMic.supported());
+  drawMic();
   $('#pnBuddy').innerHTML = `${cat('idle')}<div class="bubble">${esc(say('mapCat', { n: p.name }))}</div>`;
   const nowId = (LESSONS.find(l => isOpen(l) && !starsOf(l.id)) || {}).id;
   $('#units').innerHTML = UNITS.map(u => {
@@ -453,6 +465,7 @@ $('#units').addEventListener('click', e => {
 $('#freeBtn').addEventListener('click', () => { SFX.tap(); freePlay(); });
 
 /* ---------- Lesson intro ---------- */
+const KEYED = ['group', 'find', 'finger', 'seq', 'echo', 'song'];
 let introLesson = null;
 function openIntro(l) {
   introLesson = l;
@@ -462,7 +475,7 @@ function openIntro(l) {
   else if (l.kind === 'finger' || (l.kind === 'seq' && l.hand !== 'b')) pic = `<div class="hands">${handSVG(l.hand, 0)}</div>`;
   else if (l.kind === 'rhythm') pic = `<div class="rh-legend"><span>${noteSym(1)}<small>1 ${esc(t('beat'))}</small></span><span>${noteSym(2)}<small>2 ${esc(t('beat'))}</small></span></div>`;
   else if (l.kind === 'song') pic = strip(SONGS[l.song].notes.filter(n => !n.br).slice(0, 8).map(n => n.m), -1);
-  $('#introCard').innerHTML = `<div class="big">${l.e}</div><h2>${esc(tr(l.t))}</h2>${pic}<p>${esc(tr(l.intro))}</p>${starRow(starsOf(l.id))}`;
+  $('#introCard').innerHTML = `<div class="big">${l.e}</div><h2>${esc(tr(l.t))}</h2>${pic}<p>${esc(tr(l.intro))}</p>${micWanted() && KEYED.includes(l.kind) ? `<p class="mic-tip">🎤 ${esc(t('micTip'))}</p>` : ''}${starRow(starsOf(l.id))}`;
   $('#introCat').innerHTML = `${cat('idle')}<div class="bubble">${esc(say('catGo'))}</div>`;
   show('intro');
 }
@@ -476,6 +489,7 @@ let S = null;
 function endLesson() {
   if (S) { S.alive = false; S.timers.forEach(clearTimeout); }
   S = null; KB.onKey = null; KB.unglow();
+  micQuiet();
 }
 function startLesson(l) {
   endLesson();
@@ -484,6 +498,7 @@ function startLesson(l) {
   $('#pLabel').textContent = l.e;
   show('play');
   KB.onKey = m => { if (S && S.alive && !S.busy && S.K.key) S.K.key(S.items[S.i], m); };
+  micListen();
   runItem();
 }
 function later(fn, ms) { const me = S; const id = setTimeout(() => { if (S === me && me.alive) fn(); }, ms); S.timers.push(id); }
@@ -531,7 +546,7 @@ function bad(hint, el) {
 
 /* ---------- Finishing a lesson ---------- */
 function finish() {
-  const me = S, l = me.lesson; me.alive = false; me.timers.forEach(clearTimeout); KB.onKey = null;
+  const me = S, l = me.lesson; me.alive = false; me.timers.forEach(clearTimeout); KB.onKey = null; micQuiet();
   const timed = l.kind === 'beat' || l.kind === 'rhythm';
   const frac = timed ? me.hits / Math.max(1, me.beats) : 0;
   const stars = timed ? (frac >= 0.85 ? 3 : frac >= 0.6 ? 2 : 1)
@@ -558,6 +573,52 @@ function finish() {
   SFX.fanfare();
 }
 
+/* ---------- Playing on a real keyboard (mic.js) ----------
+   When it's on, a note heard by the microphone works like a tap on the screen. Kids play in any
+   octave, so a heard note goes to the key on the screen with the same name: the one the lesson
+   waits for if the name matches, otherwise the nearest one. */
+const micWanted = () => !!(data() && data().mic && window.TTMic);
+function drawMic() {
+  const onn = micWanted();
+  $('#micState').textContent = t(onn ? 'micOn' : 'micOff');
+  $('#micBtn').classList.toggle('on', onn);
+}
+$('#micBtn').addEventListener('click', async () => {
+  SFX.tap();
+  const P = data(); if (!P || !window.TTMic) return;
+  if (P.mic) { P.mic = false; TTMic.stop(); H().save(); drawMic(); return; }
+  const ok = await TTMic.start();
+  if (!ok) { $('#pnBuddy .bubble').textContent = t('micFail'); return; }
+  P.mic = true; H().save(); drawMic();
+  $('#pnBuddy .bubble').textContent = t('micTip');
+});
+async function micListen() {
+  $('#micDot').hidden = true;
+  if (!micWanted()) { if (window.TTMic) TTMic.use({}); return; }
+  const ok = await TTMic.start();
+  if (!ok) { data().mic = false; H().save(); return; }
+  $('#micDot').hidden = false;
+  TTMic.use({
+    frame: f => { const d = $('#micDot'); d.style.opacity = f.rms > 0.01 && !f.muted ? 1 : 0.4; },
+    note: n => onMicNote(n.midi),
+  });
+}
+function micQuiet() { if (window.TTMic) { TTMic.use({}); if (!opened) TTMic.stop(); } $('#micDot').hidden = true; }
+function onMicNote(m) {
+  if (!S || !S.alive || S.busy || !KB.onKey || cur !== 'play' || $('#kbWrap').hidden) return;
+  const it = S.items[S.i], want = S.K.want ? S.K.want(it) : null;
+  let mm = null;
+  if (want != null && pc(want) === pc(m)) mm = want;
+  else if (KB.has(m)) mm = m;
+  else {
+    const same = [...root.querySelectorAll('#kb [data-m]')].map(k => +k.dataset.m).filter(x => pc(x) === pc(m));
+    if (same.length) mm = same.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
+  }
+  if (mm == null) { say1(t('micOffScreen')); return; }
+  KB.press(mm, 300);
+  KB.onKey(mm);
+}
+
 /* ---------- Free play ---------- */
 function freePlay() {
   endLesson();
@@ -575,6 +636,8 @@ function freePlay() {
   S.K.choose = (_, v, b) => { if (v === 'letters') { letters = !letters; b.classList.toggle('on', letters); draw(); } };
   $('#pChoices .ch').classList.add('on');
   draw();
+  KB.onKey = () => {};
+  micListen();
 }
 
 /* ---------- Building blocks for the exercises ---------- */
@@ -679,6 +742,7 @@ const KINDS = {
       say1(t('playFinger', { f: it.f }));
       $('#pShow').innerHTML = `<div class="hand-q small">${handSVG(l.hand, it.f, true)}<small>${esc(t(l.hand === 'r' ? 'rightHand' : 'leftHand'))}</small></div>`;
     },
+    want(it) { const l = S.lesson; return posNotes(l.hand, N(l.base))[it.f - 1]; },
     key(it, m) {
       const l = S.lesson, want = posNotes(l.hand, N(l.base))[it.f - 1];
       if (m === want) { KB.flash(m, 'ok', 700); return good(); }
@@ -706,6 +770,7 @@ const KINDS = {
       KB.glow(it.ms[0]);
     },
     draw(it) { $('#pShow').innerHTML = strip(it.ms, it.j, { fingers: it.fs, hands: it.hs, big: true }); },
+    want: it => it.ms[it.j],
     key(it, m) {
       if (m === it.ms[it.j]) {
         KB.unglow(); it.j++; this.draw(it);
@@ -729,6 +794,7 @@ const KINDS = {
       choices([{ v: 'listen', html: `🔊 ${esc(t('listenAgain'))}`, cls: 'small wide' }]);
       this.replay(it);
     },
+    want: it => it.ms[it.j],
     async replay(it) {
       S.busy = true; it.j = 0;
       say1(t('watch')); $('#pShow').innerHTML = strip(it.ms, 0, { hide: true, big: true });
@@ -809,6 +875,7 @@ const KINDS = {
       $('#pCount').textContent = `${it.j}/${it.ms.length}`;
       $('#pBar').style.width = `${Math.round((it.j / it.ms.length) * 100)}%`;
     },
+    want: it => it.ms[it.j],
     wait(it) { clearTimeout(it.tm); const j = it.j; it.tm = setTimeout(() => { if (S && S.alive && it.j === j) KB.glow(it.ms[j]); }, 2500); S.timers.push(it.tm); },
     async replay(it) {
       S.busy = true; KB.unglow();
