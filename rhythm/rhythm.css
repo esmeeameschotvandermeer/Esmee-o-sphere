@@ -514,12 +514,12 @@ textarea.input{min-height:72px;resize:vertical}
 .scene .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s ease-in-out infinite}
 .scene.dusk .stars i{opacity:.5}
 @keyframes twinkle{50%{opacity:.25}}
-.cloud{position:absolute;height:26px;border-radius:20px;background:rgba(255,255,255,.85);animation:drift 40s linear infinite}
-.cloud::before,.cloud::after{content:'';position:absolute;background:inherit;border-radius:50%}
-.cloud::before{width:34px;height:34px;left:12px;top:-16px}.cloud::after{width:26px;height:26px;left:38px;top:-11px}
-.cloud.c1{width:90px;top:70px;left:-100px}.cloud.c2{width:70px;top:110px;left:-80px;animation-duration:55s;animation-delay:-20s}.cloud.c3{width:110px;top:40px;left:-120px;animation-duration:70s;animation-delay:-40s}
-.cloud.thin{opacity:.6}
-.night .cloud{background:rgba(120,110,170,.5)}
+span.cloud{position:absolute;height:26px;border-radius:20px;background:rgba(255,255,255,.85);animation:drift 40s linear infinite}
+span.cloud::before,span.cloud::after{content:'';position:absolute;background:inherit;border-radius:50%}
+span.cloud::before{width:34px;height:34px;left:12px;top:-16px}span.cloud::after{width:26px;height:26px;left:38px;top:-11px}
+span.cloud.c1{width:90px;top:70px;left:-100px}span.cloud.c2{width:70px;top:110px;left:-80px;animation-duration:55s;animation-delay:-20s}span.cloud.c3{width:110px;top:40px;left:-120px;animation-duration:70s;animation-delay:-40s}
+span.cloud.thin{opacity:.6}
+.night span.cloud{background:rgba(120,110,170,.5)}
 @keyframes drift{to{transform:translateX(560px)}}
 .fx i{position:absolute;top:-20px;width:2px;height:14px;background:rgba(255,255,255,.75);animation:rainf .9s linear infinite}
 .fx i:nth-child(n){left:calc(var(--x,0)*1%)}
@@ -553,7 +553,7 @@ textarea.input{min-height:72px;resize:vertical}
 @keyframes rainf{to{transform:translateY(320px)}}
 .fx.snow i{width:6px;height:6px;border-radius:50%;background:#fff;animation:snowf 6s linear infinite}
 @keyframes snowf{to{transform:translate(20px,320px)}}
-.fog{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.55) 60%);animation:fogm 8s ease-in-out infinite}
+div.fog{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(255,255,255,.55) 60%);animation:fogm 8s ease-in-out infinite}
 @keyframes fogm{50%{opacity:.6}}
 .scene .hill{position:absolute;border-radius:50%}
 .scene .h1{left:-60px;right:-60px;bottom:-90px;height:170px;background:#a8d8a0}
