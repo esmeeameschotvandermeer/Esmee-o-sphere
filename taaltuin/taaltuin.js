@@ -143,7 +143,7 @@
       },
       langNone: 'nog geen taal',
       ttSec: 'Rekenen', ttTitle: 'Tafels', ttSub: '1 t/m 12 · een spel per tafel',
-      musicSec: 'Muziek', pnTitle: 'Piano', pnSub: (d, n) => `${d} van ${n} lessen · eerst de basis, dan liedjes`,
+      musicSec: 'Muziek', gtTitle: 'Gitaar', gtSub: (d, n) => `${d} van ${n} lessen · stemmen, akkoorden, meespelen`, pnTitle: 'Piano', pnSub: (d, n) => `${d} van ${n} lessen · eerst de basis, dan liedjes`,
       ttUpTo: 'Tafels: sommen tot en met', ttSpeed: 'Tafels: bewegende spellen', ttSpeeds: ['Stil', 'Langzaam', 'Snel'],
       ttSpeedSub: 'Hoe snel ballonnen en mollen bewegen. Bewegen maakt een antwoord nooit fout.',
     },
@@ -181,7 +181,7 @@
       },
       langNone: 'no language yet',
       ttSec: 'Maths', ttTitle: 'Times tables', ttSub: '1 to 12 · a game for every table',
-      musicSec: 'Music', pnTitle: 'Piano', pnSub: (d, n) => `${d} of ${n} lessons · the basics first, then songs`,
+      musicSec: 'Music', gtTitle: 'Guitar', gtSub: (d, n) => `${d} of ${n} lessons · tuning, chords, play along`, pnTitle: 'Piano', pnSub: (d, n) => `${d} of ${n} lessons · the basics first, then songs`,
       ttUpTo: 'Times tables: sums up to', ttSpeed: 'Times tables: moving games', ttSpeeds: ['Still', 'Slow', 'Fast'],
       ttSpeedSub: 'How fast balloons and moles move. Moving never makes an answer wrong.',
     },
@@ -224,6 +224,9 @@
     { id: 'pn10', e: '🎼', n: { nl: 'Pianist', en: 'Pianist' }, d: { nl: '10 pianolessen gehaald', en: '10 piano lessons done' }, ok: (s) => s.pn.lessons >= 10 },
     { id: 'pnsong', e: '🎵', n: { nl: 'Eerste liedje', en: 'First song' }, d: { nl: 'Je eerste liedje op de piano gespeeld', en: 'Played your first song on the piano' }, ok: (s) => s.pn.songs >= 1 },
     { id: 'pnall', e: '🎶', n: { nl: 'Liedjesboek', en: 'Songbook' }, d: { nl: 'Alle pianoliedjes gespeeld', en: 'Played all the piano songs' }, ok: (s) => s.pn.songs >= s.pn.allSongs },
+    { id: 'gt1', e: '🎸', n: { nl: 'Gitarist', en: 'Guitarist' }, d: { nl: 'Je eerste gitaarles gehaald', en: 'Finished your first guitar lesson' }, ok: (s) => s.gt.lessons >= 1 },
+    { id: 'gtch', e: '🖐️', n: { nl: 'Akkoordenkoning', en: 'Chord champion' }, d: { nl: 'Alle zes akkoorden geleerd', en: 'Learned all six chords' }, ok: (s) => s.gt.chords >= 6 },
+    { id: 'gtsong', e: '🎤', n: { nl: 'Kampvuur', en: 'Campfire' }, d: { nl: 'Je eerste liedje meegespeeld op gitaar', en: 'Played along with your first song on guitar' }, ok: (s) => s.gt.songs >= 1 },
     { id: 'xp1k', e: '💎', n: { nl: 'Diamant', en: 'Diamond' }, d: { nl: '1000 XP verdiend', en: 'Earned 1000 XP' }, ok: (s) => s.xp >= 1000 },
     { id: 'xp5k', e: '🏆', n: { nl: 'Kampioen', en: 'Champion' }, d: { nl: '5000 XP verdiend', en: 'Earned 5000 XP' }, ok: (s) => s.xp >= 5000 },
   ];
@@ -273,7 +276,7 @@
       p.st = Object.assign({ levels: 0, perfect: 0, bosses: 0, run: 0, bestRun: 0 }, p.st);
       p.trophies = p.trophies || {}; p.time = p.time || {}; p.log = p.log || []; p.days = p.days || {}; p.courses = p.courses || {};
       p.xp = p.xp || 0; p.goal = p.goal || 30;
-      tafelsOf(p); pianoOf(p);
+      tafelsOf(p); pianoOf(p); gitaarOf(p);
     });
   }
   // Times tables (tafels.js): stars per table, first answers per sum, the picked tables.
@@ -287,6 +290,11 @@
     const P = p.piano || (p.piano = {});
     P.stars = P.stars && typeof P.stars === 'object' ? P.stars : {};
     return P;
+  }
+  function gitaarOf(p) {
+    const G = p.gitaar || (p.gitaar = {});
+    G.stars = G.stars && typeof G.stars === 'object' ? G.stars : {};
+    return G;
   }
   fix();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage full or blocked */ } }
@@ -319,7 +327,8 @@
   function summary(p) {
     const s = { levels: p.st.levels, perfect: p.st.perfect, three: 0, bestRun: p.st.bestRun, bosses: p.st.bosses, done: 0, maxD: 1,
       streak: streak(p), words: 0, explored: 0, langs: 0, xp: p.xp,
-      pn: window.Piano ? window.Piano.stats(p) : { lessons: 0, songs: 0, allSongs: 1 } };
+      pn: window.Piano ? window.Piano.stats(p) : { lessons: 0, songs: 0, allSongs: 1 },
+      gt: window.Gitaar ? window.Gitaar.stats(p) : { lessons: 0, chords: 0, songs: 0 } };
     const explored = new Set();
     Object.values(p.courses).forEach((c) => {
       let any = false;
@@ -563,7 +572,7 @@
       </section>
       <h2 class="sec">${esc(s.ttSec)}</h2>
       <section class="path-grid">${tafelsCard(p, s)}</section>
-      ${window.Piano ? `<h2 class="sec">${esc(s.musicSec)}</h2><section class="path-grid">${pianoCard(s)}</section>` : ''}
+      ${window.Piano ? `<h2 class="sec">${esc(s.musicSec)}</h2><section class="path-grid">${pianoCard(s)}${gitaarCard(s)}</section>` : ''}
       <h2 class="sec">${esc(s.paths)}</h2>
       <section class="path-grid">
         ${PATHS.map((pa) => {
@@ -585,6 +594,17 @@
     $$('.path-card[data-p]').forEach((b) => b.onclick = () => renderPath(PATHS.find((x) => x.id === b.dataset.p)));
     $('#tafels').onclick = () => { sfx.tap(); if (window.Tafels) window.Tafels.open(); };
     if ($('#piano')) $('#piano').onclick = () => { sfx.tap(); if (window.Piano) window.Piano.open(); };
+    if ($('#gitaar')) $('#gitaar').onclick = () => { sfx.tap(); if (window.Gitaar) window.Gitaar.open(); };
+  }
+  function gitaarCard(s) {
+    const c = window.Gitaar && window.Gitaar.card(); if (!c) return '';
+    return `<button class="path-card wide" id="gitaar">
+      <span class="pc-emoji">🎸</span>
+      <span class="pc-title">${esc(s.gtTitle)}</span>
+      <span class="pc-diff">${esc(s.gtSub(c.done, c.total))}</span>
+      <span class="pc-bar"><i style="width:${Math.round((c.done / c.total) * 100)}%"></i></span>
+      <span class="pc-stars">⭐ ${c.stars}/${c.maxStars}</span>
+    </button>`;
   }
   function pianoCard(s) {
     const c = window.Piano.card(); if (!c) return '';
@@ -775,6 +795,7 @@
         }).join('')}</div>`).join('')}
       ${window.Tafels ? window.Tafels.report(p) : ''}
       ${window.Piano ? window.Piano.report(p) : ''}
+      ${window.Gitaar ? window.Gitaar.report(p) : ''}
       <p class="label">${esc(s.recent)}</p>
       ${p.log.length ? `<div class="pp-list">${p.log.slice(-8).reverse().map((e) => { const pa = PATHS.find((x) => x.id === e.p);
         return `<div>${e.day.slice(5)} · ${LANG[e.l] ? LANG[e.l].flag : ''} ${pa ? `${pa.emoji} ${esc(pathTitle(pa))}` : ''}<span>${esc(s.diffN(e.d))} · ${e.k + 1} ${'★'.repeat(e.s)}</span></div>`; }).join('')}</div>` : `<p class="mini">${esc(s.noneYet)}</p>`}
@@ -1339,7 +1360,7 @@
   window.TT_HOST = {
     toRhythm: (o) => sendToRhythm(o), toRhythmLabel: () => ui().toRhythm,
     lang: uiLang, profile, profiles: () => db.profiles, settings: () => db.settings, save, home: () => renderHome(),
-    tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p),
+    tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p), gitaar: (p) => gitaarOf(p),
     catSVG: (cls) => { const p = profile(); return catSVG(p ? p.cat : { color: 'ginger' }, p ? outfitsFor(p) : [], cls); },
     catName: () => { const p = profile(); return p ? p.cat.name : 'Mimi'; },
     tick: (ok) => { if (profile()) streakTick(ok); },

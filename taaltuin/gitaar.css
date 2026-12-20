@@ -1,0 +1,46 @@
+/* Gitaar (gitaar.js): loaded after piano.css inside the guitar's shadow root; only what the guitar adds. */
+.gstage{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.neck{width:min(100%,250px);height:auto;display:block;margin:0 auto;touch-action:none}
+.neck-box{width:100%;display:flex;justify-content:center}
+.neck .glow{fill:#ffd84a;opacity:.85;animation:pulse .9s ease-in-out infinite}
+.neck .glowline{stroke:#ffd84a;stroke-width:7;opacity:.7}
+.big-note small{font-size:22px;color:var(--muted)}
+.hint-line{margin:0;text-align:center;font-weight:700;color:var(--muted)}
+.chord{display:flex;flex-direction:column;align-items:center}
+.chord b{font-size:30px;font-weight:900;line-height:1}
+.chord .neck{width:170px}
+.chord.small .neck{width:96px}
+.chord.small b{font-size:20px}
+.chord-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.chord-name{font-size:32px;font-weight:900}
+.chord-name small{font-size:16px;color:var(--muted)}
+.pic .neck{width:170px}
+.pic .guitar{width:150px}
+.strum-pad{width:min(100%,320px);height:84px;border-radius:22px;background:repeating-linear-gradient(90deg,#e3a76a 0 16px,#f3f3f3 16px 18px);box-shadow:0 5px 0 #a8693a;display:grid;place-items:center;flex:none;touch-action:none}
+.strum-pad span{background:#fff;border-radius:14px;padding:6px 14px;font-weight:900;font-size:20px}
+.strum-pad.hit{transform:translateY(3px);box-shadow:0 2px 0 #a8693a}
+.strum-pad.listening span::before{content:"🎤 "}
+.guitar-box{width:min(100%,300px)}
+.guitar{width:100%;height:auto;display:block}
+.guitar .spot{fill:rgba(42,157,143,.22);stroke:#2a9d8f;stroke-width:.8;cursor:pointer}
+.guitar .spot.ok{fill:#22b35e}
+.guitar .spot.no{fill:#ef4f4f}
+.tip-card{background:#fff;border-radius:22px;box-shadow:0 4px 0 var(--line);padding:18px;text-align:center;max-width:360px}
+.tip-card span{font-size:64px}
+.tip-card p{font-size:19px;font-weight:800;line-height:1.4;margin:8px 0 0}
+.arrows-row{display:flex;gap:6px;font-size:34px;font-weight:900}
+.arrows-row span{min-width:34px;text-align:center;color:#2d3142;border-radius:10px}
+.arrows-row span.now{background:var(--gold)}
+.band{display:flex;align-items:flex-end;gap:10px}
+.next-chord{display:flex;align-items:center;opacity:.7}
+.next-chord small{font-size:24px;font-weight:900}
+.bars{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bars span{background:#fff;border-radius:10px;padding:4px 10px;font-weight:900;box-shadow:0 2px 0 var(--line)}
+.bars span.on{background:var(--gold)}
+.tuner{position:relative;width:min(100%,320px);height:70px;background:#fff;border-radius:18px;box-shadow:0 4px 0 var(--line);overflow:hidden}
+.tuner .scale{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:center}
+.tuner .scale i{width:2px;height:24px;background:#d9cfbd}
+.tuner .scale i.mid{height:50px;width:4px;background:var(--green)}
+.tuner .needle{position:absolute;top:8px;bottom:8px;left:50%;width:6px;margin-left:-3px;border-radius:3px;background:var(--red);transition:left .12s}
+.tuner .needle.ok{background:var(--green)}
+.nb sub.tab{position:absolute;bottom:-14px;font-size:10px;color:var(--muted)}
