@@ -144,6 +144,11 @@
       langNone: 'nog geen taal',
       shareSec: 'Gevoelens delen met ouders', shareSub: 'Een kind kan een check-in alleen naar deze nummers sturen, met WhatsApp of sms. Het bericht staat dan klaar en het kind drukt zelf op versturen. Sms gaat via het telefoonnetwerk en werkt ook zonder internet; WhatsApp verstuurt pas als de telefoon internet heeft.',
       pName: 'Naam (bijv. Papa)', pPhone: 'Telefoonnummer', pAdd: '+ Nummer toevoegen', pDel: 'Weg',
+      codeAsk: 'Wat is je geheime code?', codeWrong: 'Dat is niet de goede code. Probeer het nog eens!', codePick: 'Kies je geheime code: 4 plaatjes',
+      codePickSub: 'Onthoud ze goed! Papa of mama kunnen je code altijd terugzien.', codeAgain: 'Tik ze nog een keer, om te checken', codeMismatch: 'Die was anders. We beginnen opnieuw.',
+      codeNone: 'Geen code', code: 'Geheime code', codeSet: 'Code instellen', codeChange: 'Wijzigen', codeDel: 'Weghalen', codeOff: 'Geen code: iedereen kan dit profiel openen.', open: 'Openen',
+      pCode: 'Oudercode', pCodeSub: 'Met een oudercode kunnen kinderen niet meer bij Voor ouders (de som is dan weg). Schrijf hem ergens op.', pCodeOn: 'Oudercode staat aan.',
+      pCodeNew: 'Kies een oudercode van 4 cijfers', forgot: 'Code vergeten?', forgotSub: 'Reken deze som uit om toch binnen te komen:',
       menuQ: 'Wat wil je doen?', langTitle: 'Talen', langSub: (l) => `Nu: ${l}`, gvTitle: 'Hoe voel je je?', gvMore: 'Meer gevoelens', gvLast: (w, n) => `Vandaag voelde je je ${w}, ${n} van 10`,
       gvSub: 'Tik op je gevoel', scTitle: 'Schaken', scSub: (d, n) => `${d} van ${n} lessen · speel tegen de kat`, home: 'Menu',
       ttSec: 'Rekenen', ttTitle: 'Tafels', ttSub: '1 t/m 12 · een spel per tafel',
@@ -186,6 +191,11 @@
       langNone: 'no language yet',
       shareSec: 'Sharing feelings with parents', shareSub: 'A child can send a check-in only to these numbers, by WhatsApp or text message. The message is ready and the child presses send. Text messages go over the phone network and also work without internet; WhatsApp only sends once the phone is online.',
       pName: 'Name (e.g. Dad)', pPhone: 'Phone number', pAdd: '+ Add a number', pDel: 'Remove',
+      codeAsk: "What's your secret code?", codeWrong: "That's not the right code. Try again!", codePick: 'Pick your secret code: 4 pictures',
+      codePickSub: 'Remember it well! Mum or dad can always look it up.', codeAgain: 'Tap them once more, to check', codeMismatch: "That was different. Let's start again.",
+      codeNone: 'No code', code: 'Secret code', codeSet: 'Set a code', codeChange: 'Change', codeDel: 'Remove', codeOff: 'No code: anyone can open this profile.', open: 'Open',
+      pCode: 'Parent code', pCodeSub: "With a parent code, children can't get into For parents any more (the sum goes away). Write it down somewhere.", pCodeOn: 'The parent code is on.',
+      pCodeNew: 'Pick a parent code of 4 digits', forgot: 'Forgot the code?', forgotSub: 'Work out this sum to get in anyway:',
       menuQ: 'What do you want to do?', langTitle: 'Languages', langSub: (l) => `Now: ${l}`, gvTitle: 'How do you feel?', gvMore: 'More feelings', gvLast: (w, n) => `Today you felt ${w}, ${n} out of 10`,
       gvSub: 'Tap your feeling', scTitle: 'Chess', scSub: (d, n) => `${d} of ${n} lessons · play against the cat`, home: 'Menu',
       ttSec: 'Maths', ttTitle: 'Times tables', ttSub: '1 to 12 · a game for every table',
@@ -513,6 +523,51 @@
   // ---------- screens ----------
   function show(html, cls) { app.className = cls || ''; app.innerHTML = html; window.scrollTo(0, 0); }
 
+  // ---------- secret codes ----------
+  // A child's code is 4 pictures (easy to remember, nothing to read); the parent code is 4 digits.
+  // They only keep children out of each other's profile and out of the parent section on this phone.
+  const CODE_PICS = ['🐶', '🐱', '🦊', '🐸', '🦄', '🍎', '⭐', '🚗', '🌈'];
+  const codeShow = (code) => String(code).split('').map((i) => CODE_PICS[Number(i)] || '?').join(' ');
+  function codePad({ head, title, sub, digits = false, back, onDone, extra, backLabel }) {
+    let got = '';
+    const keys = digits ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'] : CODE_PICS.map((_, i) => String(i)).concat(['', '', 'x']);
+    show(`<div class="sheet-page center code-page">
+      ${head || '<div class="big-emoji">🔐</div>'}<h2>${esc(title)}</h2>${sub ? `<p class="mini">${esc(sub)}</p>` : ''}
+      <div class="code-slots" id="slots">${'<i></i>'.repeat(4)}</div>
+      <p class="err" id="ce"></p>
+      <div class="code-keys ${digits ? 'num' : ''}">${keys.map((k) => k === '' ? '<span></span>' : `<button class="ck" data-k="${k}">${k === 'x' ? '⌫' : digits ? k : CODE_PICS[Number(k)]}</button>`).join('')}</div>
+      ${extra || ''}
+      <div class="row-btns"><button class="ghost" id="cback">${esc(backLabel || ui().back)}</button></div></div>`, 'screen-edit');
+    const draw = () => { $$('#slots i').forEach((el, i) => { el.textContent = i < got.length ? (digits ? '●' : CODE_PICS[Number(got[i])]) : ''; el.classList.toggle('on', i < got.length); }); };
+    $$('.ck').forEach((b) => b.onclick = () => {
+      sfx.tap();
+      if (b.dataset.k === 'x') { got = got.slice(0, -1); draw(); return; }
+      if (got.length >= 4) return;
+      got += b.dataset.k; draw();
+      if (got.length === 4) setTimeout(() => {
+        const msg = onDone(got);
+        if (msg) { got = ''; draw(); $('#ce').textContent = msg; const sl = $('#slots'); sl.classList.remove('shake'); void sl.offsetWidth; sl.classList.add('shake'); }
+      }, 180);
+    });
+    $('#cback').onclick = back;
+  }
+  // Pick a new code: tap it, then tap it again to check.
+  function pickCode({ head, title, sub, digits, back, done, backLabel }) {
+    codePad({ head, title, sub, digits, back, backLabel, onDone: (first) => {
+      codePad({ head, title: ui().codeAgain, sub: digits ? '' : codeShow(first), digits, back, backLabel, onDone: (again) => {
+        if (again !== first) { pickCode({ head, title, sub, digits, back, done, backLabel }); setTimeout(() => { $('#ce').textContent = ui().codeMismatch; }, 0); return ''; }
+        done(first); return '';
+      } });
+      return '';
+    } });
+  }
+  function enterKid(p) { db.active = p.id; save(); sfx.meow(); renderHome(); }
+  function askKidCode(p) {
+    const S = STR[p.native] || ui(); // in the child's own language
+    codePad({ head: `<div class="big-emoji">${esc(p.avatar)}</div>`, title: p.name, sub: S.codeAsk, back: renderProfiles, backLabel: S.back,
+      onDone: (c) => { if (c === p.pin) { enterKid(p); return ''; } sfx.bad(); return S.codeWrong; } });
+  }
+
   function renderProfiles() {
     db.active = null; save();
     const s = ui();
@@ -523,12 +578,12 @@
           <button class="kid" data-id="${p.id}">
             <span class="kid-av">${esc(p.avatar)}</span>
             <span class="kid-name">${esc(p.name)}</span>
-            <span class="kid-sub">${LANG[p.target].flag} ${streak(p) ? `🔥 ${streak(p)}` : ''} 🏆 ${Object.keys(p.trophies).length}</span>
+            <span class="kid-sub">${p.pin ? '🔒 ' : ''}${streak(p) ? `🔥 ${streak(p)} ` : ''}🏆 ${Object.keys(p.trophies).length}</span>
           </button>`).join('')}
         <button class="kid add" id="add-kid"><span class="kid-av">＋</span><span class="kid-name">${esc(s.add)}</span></button>
       </div>
       <footer class="foot"><button class="ghost" id="parent">⚙️ ${esc(s.parent)}</button></footer>`, 'screen-profiles');
-    $$('.kid[data-id]').forEach((b) => b.onclick = () => { db.active = b.dataset.id; save(); sfx.meow(); renderHome(); });
+    $$('.kid[data-id]').forEach((b) => b.onclick = () => { const p = db.profiles.find((x) => x.id === b.dataset.id); if (!p) return; if (p.pin) askKidCode(p); else enterKid(p); });
     $('#add-kid').onclick = () => renderProfileEdit(null);
     $('#parent').onclick = () => parentGate(() => renderParent());
   }
@@ -554,6 +609,9 @@
         <div class="seg" id="f-native">${NATIVES.map((l) => `<button class="${l === d.native ? 'on' : ''}" data-v="${l}">${LANG[l].flag} ${esc(LANG[l].name[l])}</button>`).join('')}</div>
         <p class="label">${esc(s.iLearn)}</p>
         <div class="seg wrap" id="f-target">${targets.map((l) => `<button class="${l === d.target ? 'on' : ''}" data-v="${l}">${LANG[l].flag} ${esc(LANG[l].name[d.native])}</button>`).join('')}</div>
+        ${p && back ? `<p class="label">🔒 ${esc(s.code)}</p>
+        <div class="code-row"><span class="code-now">${p.pin ? codeShow(p.pin) : esc(s.codeOff)}</span>
+          <button class="ghost sm" id="f-code">${esc(p.pin ? s.codeChange : s.codeSet)}</button>${p.pin ? `<button class="ghost sm danger" id="f-nocode">${esc(s.codeDel)}</button>` : ''}</div>` : ''}
         <p class="label">${esc(s.goal)}</p>
         <div class="seg" id="f-goal">${[20, 30, 50, 80].map((g) => `<button class="${g === d.goal ? 'on' : ''}" data-v="${g}">${g} XP</button>`).join('')}</div>
         <div class="row-btns">
@@ -573,6 +631,9 @@
     seg('f-target', (v) => { d.target = v; });
     seg('f-goal', (v) => { d.goal = Number(v); });
     $('#f-cancel').onclick = () => (back ? back() : renderProfiles());
+    if ($('#f-code')) $('#f-code').onclick = () => { keep(); pickCode({ head: `<div class="big-emoji">${esc(p.avatar)}</div>`, title: s.codePick, sub: s.codePickSub, back: () => renderProfileEdit(p, back, d),
+      done: (c) => { p.pin = c; save(); renderProfileEdit(p, back, d); } }); };
+    if ($('#f-nocode')) $('#f-nocode').onclick = () => { keep(); delete p.pin; save(); renderProfileEdit(p, back, d); };
     $('#f-save').onclick = () => {
       keep(); const name = d.name.trim();
       if (!name) { $('#f-name').focus(); $('#f-name').classList.add('shake'); return; }
@@ -580,7 +641,10 @@
       if (!t) { t = { id: uid(), xp: 0, days: {}, courses: {}, created: Date.now() }; db.profiles.push(t); }
       Object.assign(t, { name, avatar: d.avatar, native: d.native, target: d.target, goal: d.goal, cat: { color: d.cat.color, name: d.cat.name.trim() || 'Mimi' } });
       fix(); save();
-      if (back) back(); else { db.active = t.id; save(); renderHome(); }
+      if (back) back();
+      else if (isNew) pickCode({ head: `<div class="big-emoji">${esc(t.avatar)}</div>`, title: STR[t.native].codePick, sub: STR[t.native].codePickSub, back: () => enterKid(t), backLabel: STR[t.native].codeNone,
+        done: (c) => { t.pin = c; save(); enterKid(t); } });
+      else enterKid(t);
     };
   }
 
@@ -848,8 +912,20 @@
 
   // ---------- parent area ----------
   function parentGate(next) {
-    const s = ui(); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
-    show(`<div class="sheet-page center"><div class="big-emoji">🔐</div><h2>${esc(s.parent)}</h2><p>${esc(s.gateQ(a, b))}</p>
+    const s = ui();
+    if (db.settings.parentPin) {
+      codePad({ title: s.parent, sub: s.pCode, digits: true, back: renderProfiles, extra: `<p><button class="link" id="forgot">${esc(s.forgot)}</button></p>`,
+        onDone: (c) => { if (c === db.settings.parentPin) { next(); return ''; } sfx.bad(); return s.gateWrong; } });
+      $('#forgot').onclick = () => sumGate(next, true);
+      return;
+    }
+    sumGate(next, false);
+  }
+  // The old sum; when the parent code is forgotten, a sum children can't do in their head.
+  function sumGate(next, hard) {
+    const s = ui();
+    const a = hard ? 23 + Math.floor(Math.random() * 60) : 6 + Math.floor(Math.random() * 4), b = hard ? 13 + Math.floor(Math.random() * 15) : 6 + Math.floor(Math.random() * 4);
+    show(`<div class="sheet-page center"><div class="big-emoji">🔐</div><h2>${esc(s.parent)}</h2>${hard ? `<p class="mini">${esc(s.forgotSub)}</p>` : ''}<p>${esc(s.gateQ(a, b))}</p>
       <input id="g" inputmode="numeric" class="gate-in" autocomplete="off">
       <p class="err" id="ge"></p>
       <div class="row-btns"><button class="ghost" id="back">${esc(s.back)}</button><button class="primary" id="ok">OK</button></div></div>`, 'screen-edit');
@@ -857,6 +933,7 @@
     $('#ok').onclick = go; $('#g').onkeydown = (e) => { if (e.key === 'Enter') go(); };
     $('#back').onclick = renderProfiles; $('#g').focus();
   }
+
 
   const minutes = (p, key) => Math.round((p.time[key] || 0) / 60);
 
@@ -895,7 +972,8 @@
       ${p.log.length ? `<div class="pp-list">${p.log.slice(-8).reverse().map((e) => { const pa = PATHS.find((x) => x.id === e.p);
         return `<div>${e.day.slice(5)} · ${LANG[e.l] ? LANG[e.l].flag : ''} ${pa ? `${pa.emoji} ${esc(pathTitle(pa))}` : ''}<span>${esc(s.diffN(e.d))} · ${e.k + 1} ${'★'.repeat(e.s)}</span></div>`; }).join('')}</div>` : `<p class="mini">${esc(s.noneYet)}</p>`}
       ${Object.keys(p.trophies).length ? `<p class="trophy-row">${TROPHIES.filter((t) => p.trophies[t.id]).map((t) => `<span title="${esc(t.n[L2])}">${t.e}</span>`).join('')}</p>` : ''}
-      <div class="row-btns"><button class="ghost sm" data-edit="${p.id}">${esc(s.edit)}</button><button class="ghost sm danger" data-del="${p.id}">${esc(s.del)}</button></div>
+      <p class="mini">🔒 ${esc(s.code)}: ${p.pin ? codeShow(p.pin) : esc(s.codeOff)}</p>
+      <div class="row-btns"><button class="primary sm-btn" data-open="${p.id}">▶ ${esc(s.open)}</button><button class="ghost sm" data-edit="${p.id}">${esc(s.edit)}</button><button class="ghost sm danger" data-del="${p.id}">${esc(s.del)}</button></div>
     </section>`;
   }
 
@@ -913,6 +991,9 @@
       <p class="label">${esc(s.ttSpeed)}</p>
       <div class="seg" id="tt-sp">${['calm', 'slow', 'fast'].map((v, i) => `<button class="${db.settings.ttSpeed === v ? 'on' : ''}" data-v="${v}">${esc(s.ttSpeeds[i])}</button>`).join('')}</div>
       <p class="mini">${esc(s.ttSpeedSub)}</p>
+      <h3>🔐 ${esc(s.pCode)}</h3>
+      <p class="mini">${esc(db.settings.parentPin ? s.pCodeOn : s.pCodeSub)}</p>
+      <div class="row-btns"><button class="ghost sm" id="pc-set">${esc(db.settings.parentPin ? s.codeChange : s.codeSet)}</button>${db.settings.parentPin ? `<button class="ghost sm danger" id="pc-del">${esc(s.codeDel)}</button>` : ''}</div>
       <h3>💛 ${esc(s.shareSec)}</h3>
       <p class="mini">${esc(s.shareSub)}</p>
       <div id="par-list">${db.settings.parents.map((x, i) => `<div class="par-row"><input data-pn="${i}" maxlength="20" placeholder="${esc(s.pName)}" value="${esc(x.name || '')}" autocomplete="off">
@@ -932,6 +1013,9 @@
       $$(`#${id} button`).forEach((x) => x.classList.toggle('on', x === b));
     });
     segPick('tt-up', 'ttUpTo', true); segPick('tt-sp', 'ttSpeed');
+    $$('[data-open]').forEach((b) => b.onclick = () => { const p = db.profiles.find((x) => x.id === b.dataset.open); if (p) enterKid(p); });
+    $('#pc-set').onclick = () => pickCode({ title: s.pCodeNew, sub: s.pCodeSub, digits: true, back: () => renderParent(), done: (c) => { db.settings.parentPin = c; save(); renderParent(); } });
+    if ($('#pc-del')) $('#pc-del').onclick = () => { delete db.settings.parentPin; save(); renderParent(); };
     $$('[data-pn]').forEach((el) => el.onchange = () => { db.settings.parents[el.dataset.pn].name = el.value.trim(); save(); });
     $$('[data-pp]').forEach((el) => el.onchange = () => { db.settings.parents[el.dataset.pp].phone = el.value.trim(); save(); });
     $$('[data-pdel]').forEach((b) => b.onclick = () => { db.settings.parents.splice(Number(b.dataset.pdel), 1); save(); renderParent(); });
@@ -1483,6 +1567,6 @@
   };
 
   // ---------- go ----------
-  if (profile()) renderHome(); else renderProfiles();
+  if (profile() && !profile().pin) renderHome(); else renderProfiles();
   window.TT_DEBUG = { db: () => db, lesson: () => L, WORDS, SENTS, DIFF, PATHS, buildLevel };
 })();
