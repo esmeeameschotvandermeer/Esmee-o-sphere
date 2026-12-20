@@ -142,7 +142,9 @@
         done3: ['Drie sterren! Wauw!', 'Perfect! Ik ben zo trots!', 'Jij bent een ster!'], done2: ['Mooi gedaan!', 'Goed bezig!'], done1: ['Gehaald! Volgende keer meer sterren?', 'Goed geoefend!'],
       },
       langNone: 'nog geen taal',
-      menuQ: 'Wat wil je doen?', langTitle: 'Talen', langSub: (l) => `Nu: ${l}`, gvTitle: 'Hoe voel je je?', gvMore: 'Meer gevoelens', gvLast: (w, n) => `Vandaag: ${w} (${n})`,
+      shareSec: 'Gevoelens delen met ouders', shareSub: 'Een kind kan een check-in alleen naar deze nummers sturen, met WhatsApp of sms. Het bericht staat dan klaar en het kind drukt zelf op versturen. Sms gaat via het telefoonnetwerk en werkt ook zonder internet; WhatsApp verstuurt pas als de telefoon internet heeft.',
+      pName: 'Naam (bijv. Papa)', pPhone: 'Telefoonnummer', pAdd: '+ Nummer toevoegen', pDel: 'Weg',
+      menuQ: 'Wat wil je doen?', langTitle: 'Talen', langSub: (l) => `Nu: ${l}`, gvTitle: 'Hoe voel je je?', gvMore: 'Meer gevoelens', gvLast: (w, n) => `Vandaag voelde je je ${w}, ${n} van 10`,
       gvSub: 'Tik op je gevoel', scTitle: 'Schaken', scSub: (d, n) => `${d} van ${n} lessen · speel tegen de kat`, home: 'Menu',
       ttSec: 'Rekenen', ttTitle: 'Tafels', ttSub: '1 t/m 12 · een spel per tafel',
       musicSec: 'Muziek en tekenen', tkTitle: 'Tekenen', tkSub: (d, n) => `${d} van ${n} tekeningen · stap voor stap`, gtTitle: 'Gitaar', gtSub: (d, n) => `${d} van ${n} lessen · stemmen, akkoorden, meespelen`, pnTitle: 'Piano', pnSub: (d, n) => `${d} van ${n} lessen · eerst de basis, dan liedjes`,
@@ -182,7 +184,9 @@
         done3: ['Three stars! Wow!', "Perfect! I'm so proud!", "You're a star!"], done2: ['Nicely done!', 'Good going!'], done1: ['Done! More stars next time?', 'Good practice!'],
       },
       langNone: 'no language yet',
-      menuQ: 'What do you want to do?', langTitle: 'Languages', langSub: (l) => `Now: ${l}`, gvTitle: 'How do you feel?', gvMore: 'More feelings', gvLast: (w, n) => `Today: ${w} (${n})`,
+      shareSec: 'Sharing feelings with parents', shareSub: 'A child can send a check-in only to these numbers, by WhatsApp or text message. The message is ready and the child presses send. Text messages go over the phone network and also work without internet; WhatsApp only sends once the phone is online.',
+      pName: 'Name (e.g. Dad)', pPhone: 'Phone number', pAdd: '+ Add a number', pDel: 'Remove',
+      menuQ: 'What do you want to do?', langTitle: 'Languages', langSub: (l) => `Now: ${l}`, gvTitle: 'How do you feel?', gvMore: 'More feelings', gvLast: (w, n) => `Today you felt ${w}, ${n} out of 10`,
       gvSub: 'Tap your feeling', scTitle: 'Chess', scSub: (d, n) => `${d} of ${n} lessons · play against the cat`, home: 'Menu',
       ttSec: 'Maths', ttTitle: 'Times tables', ttSub: '1 to 12 · a game for every table',
       musicSec: 'Music and drawing', tkTitle: 'Drawing', tkSub: (d, n) => `${d} of ${n} drawings · step by step`, gtTitle: 'Guitar', gtSub: (d, n) => `${d} of ${n} lessons · tuning, chords, play along`, pnTitle: 'Piano', pnSub: (d, n) => `${d} of ${n} lessons · the basics first, then songs`,
@@ -285,6 +289,7 @@
   let db = load();
   function fix() {
     db.settings = Object.assign({ sound: true, unlockAll: false, ttUpTo: 10, ttSpeed: 'slow' }, db.settings);
+    if (!Array.isArray(db.settings.parents)) db.settings.parents = [];
     db.profiles.forEach((p) => {
       p.cat = p.cat || { color: 'ginger', name: 'Mimi' };
       p.st = Object.assign({ levels: 0, perfect: 0, bosses: 0, run: 0, bestRun: 0 }, p.st);
@@ -908,6 +913,11 @@
       <p class="label">${esc(s.ttSpeed)}</p>
       <div class="seg" id="tt-sp">${['calm', 'slow', 'fast'].map((v, i) => `<button class="${db.settings.ttSpeed === v ? 'on' : ''}" data-v="${v}">${esc(s.ttSpeeds[i])}</button>`).join('')}</div>
       <p class="mini">${esc(s.ttSpeedSub)}</p>
+      <h3>💛 ${esc(s.shareSec)}</h3>
+      <p class="mini">${esc(s.shareSub)}</p>
+      <div id="par-list">${db.settings.parents.map((x, i) => `<div class="par-row"><input data-pn="${i}" maxlength="20" placeholder="${esc(s.pName)}" value="${esc(x.name || '')}" autocomplete="off">
+        <input data-pp="${i}" type="tel" maxlength="20" placeholder="${esc(s.pPhone)}" value="${esc(x.phone || '')}" autocomplete="off"><button class="ghost sm danger" data-pdel="${i}">${esc(s.pDel)}</button></div>`).join('')}</div>
+      ${db.settings.parents.length < 4 ? `<div class="row-btns"><button class="ghost sm" id="par-add">${esc(s.pAdd)}</button></div>` : ''}
       <div class="row-btns">
         <button class="ghost" id="exp">💾 ${esc(s.export)}</button>
         <label class="ghost btn-like">📂 ${esc(s.import)}<input type="file" id="imp" accept="application/json,.json" hidden></label>
@@ -922,6 +932,10 @@
       $$(`#${id} button`).forEach((x) => x.classList.toggle('on', x === b));
     });
     segPick('tt-up', 'ttUpTo', true); segPick('tt-sp', 'ttSpeed');
+    $$('[data-pn]').forEach((el) => el.onchange = () => { db.settings.parents[el.dataset.pn].name = el.value.trim(); save(); });
+    $$('[data-pp]').forEach((el) => el.onchange = () => { db.settings.parents[el.dataset.pp].phone = el.value.trim(); save(); });
+    $$('[data-pdel]').forEach((b) => b.onclick = () => { db.settings.parents.splice(Number(b.dataset.pdel), 1); save(); renderParent(); });
+    if ($('#par-add')) $('#par-add').onclick = () => { db.settings.parents.push({ name: '', phone: '' }); save(); renderParent(); };
     $$('[data-edit]').forEach((b) => b.onclick = () => renderProfileEdit(db.profiles.find((p) => p.id === b.dataset.edit), () => renderParent()));
     $$('[data-del]').forEach((b) => b.onclick = () => {
       const p = db.profiles.find((x) => x.id === b.dataset.del);
@@ -1451,6 +1465,7 @@
     toRhythm: (o) => sendToRhythm(o), toRhythmLabel: () => ui().toRhythm,
     lang: uiLang, profile, profiles: () => db.profiles, settings: () => db.settings, save, home: () => renderHome(),
     tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p), gitaar: (p) => gitaarOf(p), teken: (p) => tekenOf(p), gevoel: (p) => gevoelOf(p), schaak: (p) => schaakOf(p),
+    parents: () => db.settings.parents,
     checkTrophies: () => { const p = profile(); if (!p) return; const fresh = checkTrophies(p); save(); fresh.forEach((t) => toast(`${t.e} ${ui().trophyNew} ${t.n[uiLang()]}`)); },
     catSVG: (cls) => { const p = profile(); return catSVG(p ? p.cat : { color: 'ginger' }, p ? outfitsFor(p) : [], cls); },
     catName: () => { const p = profile(); return p ? p.cat.name : 'Mimi'; },

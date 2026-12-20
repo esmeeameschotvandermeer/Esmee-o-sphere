@@ -26,10 +26,16 @@ const STR = {
     smaller: 'keer kleiner', happened: 'Wat er gebeurde', history: 'Al mijn check-ins', none: 'Nog geen check-ins. Tik op Check-in om te beginnen!', delQ: 'Deze check-in weghalen?', del: 'Weghalen', keep: 'Laten staan',
     avg: 'gem.', noteQ: 'Wil je er iets over vertellen? (mag ook niet)', notePh: 'Schrijf hier…', save: 'Bewaren', buddyName: 'Naam van je maatje', myCat: 'Mijn kat',
     pickFor: 'Kies je maatje', unknownQ: 'Hoe voelt je lichaam?', maybe: 'Misschien voel je je…', stillUnknown: 'Ik weet het nog niet',
-    inhale: 'Adem in…', hold: 'Vasthouden…', exhale: 'Blaas uit…', squeezeNow: 'Knijp je handen héél hard dicht!', letGo: 'En… laat los. Voel je het verschil?',
+    inhale: 'Adem in door je neus…', hold: 'Even vasthouden…', exhale: 'Blaas langzaam uit, als een kaarsje…', squeezeNow: 'Knijp je vuisten héél hard dicht!', letGo: 'Laat los… je handen worden slap en zacht. Voel je het verschil?',
     countTip: 'Tel rustig mee', shakeTip: 'Spring of schud mee!', tapWhenFound: 'Tik als je er een gevonden hebt', round: 'Ronde {i} van {n}',
     s5: '5 dingen die je ziet', s4: '4 dingen die je kunt voelen', s3: '3 dingen die je hoort', s2: '2 dingen die je ruikt', s1: '1 ding dat je proeft',
     g3: 'Noem 3 dingen waar je blij mee bent', ideaAgain: 'Ander idee',
+    skipQ: 'Overslaan', nothing: 'Nu even niks', startAct: '▶ Start', pickAct: 'Kies iets om te proberen. Onder elk ding staat wat je dan doet. Je mag ook niks kiezen.',
+    moreQ: 'Wil je nog iets anders proberen?', moreYes: 'Ja, nog iets', moreNo: 'Nee, ik ben klaar', of10: '{n} van 10',
+    shareQ: 'Wil je papa of mama laten weten hoe je je voelt? Alleen zij krijgen het.', noThanks: 'Nee, dank je', shareSent: 'Je telefoon maakt het bericht klaar. Druk daar op versturen.',
+    shareNone: 'Vraag papa of mama om hun telefoonnummer in te stellen (bij Voor ouders). Dan kun je je gevoel naar hen sturen.', send: 'Sturen',
+    wa: 'WhatsApp', sms: 'sms', shareTitle: 'Naar wie wil je het sturen?',
+    msgHead: '💛 Van {n} (Unolinguo)', msgFeel: 'Ik voel me {f} {e}: {k} van 10.', msgAfter: 'Na {a} is het nu {b} van 10.', msgWhy: 'Het ging over: {w}.', msgWhen: 'Ingecheckt: {d}.',
     talkWho: 'Je kunt het vertellen aan papa, mama, de juf of meester, opa of oma, of een vriend. Je mag ook deze pagina laten zien.',
   },
   en: {
@@ -43,10 +49,16 @@ const STR = {
     smaller: 'times smaller', happened: 'What happened', history: 'All my check-ins', none: 'No check-ins yet. Tap Check-in to start!', delQ: 'Remove this check-in?', del: 'Remove', keep: 'Keep it',
     avg: 'avg', noteQ: 'Want to tell something about it? (you don\'t have to)', notePh: 'Write here…', save: 'Save', buddyName: "Your buddy's name", myCat: 'My cat',
     pickFor: 'Pick your buddy', unknownQ: 'How does your body feel?', maybe: 'Maybe you feel…', stillUnknown: "I still don't know",
-    inhale: 'Breathe in…', hold: 'Hold it…', exhale: 'Blow out…', squeezeNow: 'Squeeze your hands really tight!', letGo: 'And… let go. Can you feel the difference?',
+    inhale: 'Breathe in through your nose…', hold: 'Hold it a moment…', exhale: 'Blow out slowly, like a candle…', squeezeNow: 'Squeeze your fists really tight!', letGo: 'Let go… your hands go floppy and soft. Can you feel the difference?',
     countTip: 'Count along slowly', shakeTip: 'Jump or shake along!', tapWhenFound: 'Tap when you found one', round: 'Round {i} of {n}',
     s5: '5 things you can see', s4: '4 things you can touch', s3: '3 things you can hear', s2: '2 things you can smell', s1: '1 thing you can taste',
     g3: 'Name 3 things you are happy about', ideaAgain: 'Another idea',
+    skipQ: 'Skip', nothing: 'Nothing right now', startAct: '▶ Start', pickAct: 'Pick something to try. Under each one it says what you will do. You can also pick nothing.',
+    moreQ: 'Do you want to try something else?', moreYes: 'Yes, something else', moreNo: "No, I'm done", of10: '{n} out of 10',
+    shareQ: 'Do you want to let mum or dad know how you feel? Only they get it.', noThanks: 'No, thank you', shareSent: 'Your phone gets the message ready. Press send there.',
+    shareNone: 'Ask mum or dad to set up their phone number (under For parents). Then you can send your feeling to them.', send: 'Send',
+    wa: 'WhatsApp', sms: 'text', shareTitle: 'Who do you want to send it to?',
+    msgHead: '💛 From {n} (Unolinguo)', msgFeel: 'I feel {f} {e}: {k} out of 10.', msgAfter: 'After {a} it is now {b} out of 10.', msgWhy: 'It was about: {w}.', msgWhen: 'Checked in: {d}.',
     talkWho: 'You can tell dad, mum, your teacher, grandpa or grandma, or a friend. You can also show them this page.',
   },
 };
@@ -212,23 +224,45 @@ const WHY = [
 
 /* Things to try. kind 'guide': the companion does it with the kid on the screen. */
 const ACTS = [
-  { id: 'breathe', e: '🎈', w: B('Ballon-ademhaling', 'Balloon breathing'), guide: true },
-  { id: 'squeeze', e: '✊', w: B('Knijpen en loslaten', 'Squeeze and let go'), guide: true },
-  { id: 'count', e: '🔢', w: B('Tel tot 10', 'Count to 10'), guide: true },
-  { id: 'shake', e: '💃', w: B('Schud het eruit', 'Shake it out'), guide: true },
-  { id: 'senses', e: '👀', w: B('5 dingen zien', '5 things you see'), guide: true },
-  { id: 'grateful', e: '🙏', w: B('3 fijne dingen', '3 good things'), guide: true },
-  { id: 'kind', e: '💛', w: B('Lieve woorden', 'Kind words'), guide: true },
-  { id: 'idea', e: '💡', w: B('Een idee van {b}', 'An idea from {b}'), guide: true },
-  { id: 'talk', e: '🗣️', w: B('Praat met een grote mens', 'Talk to a grown-up'), tip: B('Zoek iemand die je vertrouwt en vertel hoe je je voelt.', 'Find someone you trust and tell them how you feel.') },
-  { id: 'hug', e: '🧸', w: B('Knuffelen', 'A cuddle'), tip: B('Knuffel iemand, je huisdier of je liefste knuffel. Even stevig vasthouden.', 'Hug someone, your pet or your favourite cuddly toy. Hold on tight for a bit.') },
-  { id: 'rest', e: '🛋️', w: B('Rustig plekje', 'A quiet spot'), tip: B('Zoek een rustig plekje. Ga lekker zitten of liggen en doe je ogen even dicht.', 'Find a quiet spot. Sit or lie down comfortably and close your eyes for a bit.') },
-  { id: 'drink', e: '🥤', w: B('Water of een hapje', 'Water or a snack'), tip: B('Drink een glas water of eet iets kleins. Soms helpt dat al.', 'Drink a glass of water or have a small snack. Sometimes that already helps.') },
-  { id: 'music', e: '🎵', w: B('Fijne muziek', 'Nice music'), tip: B('Luister naar een liedje dat je fijn vindt, of zing het zelf.', 'Listen to a song you like, or sing it yourself.') },
-  { id: 'outside', e: '🌳', w: B('Naar buiten', 'Go outside'), tip: B('Ga even naar buiten. Voel de wind en kijk naar de lucht.', 'Go outside for a bit. Feel the wind and look at the sky.') },
-  { id: 'draw', e: '🖍️', w: B('Teken je gevoel', 'Draw your feeling'), tip: B('Pak papier en teken hoe je gevoel eruitziet. Welke kleur heeft het?', 'Get some paper and draw what your feeling looks like. What colour is it?') },
-  { id: 'share', e: '💬', w: B('Vertel het aan iemand', 'Tell someone'), tip: B('Vertel aan iemand waarom je je zo voelt. Fijne dingen worden nog fijner als je ze deelt!', 'Tell someone why you feel like this. Good things get even better when you share them!') },
-  { id: 'celebrate', e: '🎉', w: B('Vier het!', 'Celebrate!'), tip: B('Doe een vreugdedansje of geef iemand een high five!', 'Do a happy dance or give someone a high five!') },
+  { id: 'breathe', e: '🎈', w: B('Ballon-ademhaling', 'Balloon breathing'), guide: true,
+    how: B('Langzaam in- en uitademen. Dat maakt je lijf rustig.', 'Breathe in and out slowly. It calms your body.'),
+    intro: B('Als een gevoel groot is, gaat je adem snel. Langzaam ademen vertelt je lijf: het is oké. Leg een hand op je buik. Je buik is een ballon: adem in door je neus en de ballon wordt groot. Blaas uit door je mond, heel langzaam, en de ballon wordt weer klein. We doen het 4 keer samen.',
+      'When a feeling is big, your breathing gets fast. Breathing slowly tells your body: it is OK. Put a hand on your tummy. Your tummy is a balloon: breathe in through your nose and the balloon gets big. Blow out through your mouth, very slowly, and the balloon gets small again. We do it 4 times together.') },
+  { id: 'squeeze', e: '✊', w: B('Knijpen en loslaten', 'Squeeze and let go'), guide: true,
+    how: B('Heel hard knijpen, dan los. Je spieren worden zacht.', 'Squeeze hard, then let go. Your muscles go soft.'),
+    intro: B('Een groot gevoel gaat in je spieren zitten. Zo krijg je het eruit: maak twee vuisten en knijp zo hard als je kunt, terwijl we tot 5 tellen. Dan laat je los en worden je handen slap en zacht, als spaghetti. We doen het 3 keer.',
+      'A big feeling sits in your muscles. This gets it out: make two fists and squeeze as hard as you can while we count to 5. Then let go and your hands go floppy and soft, like spaghetti. We do it 3 times.') },
+  { id: 'count', e: '🔢', w: B('Tel tot 10', 'Count to 10'), guide: true,
+    how: B('Langzaam tellen geeft je hoofd even rust.', 'Counting slowly gives your head a rest.'),
+    intro: B('Tellen geeft je hoofd iets anders om aan te denken, zodat het gevoel even kan zakken. Ik laat de getallen zien. Zeg ze zachtjes mee en adem rustig bij elk getal.',
+      'Counting gives your head something else to think about, so the feeling can settle. I show the numbers. Say them quietly with me and breathe calmly at each number.') },
+  { id: 'shake', e: '💃', w: B('Schud het eruit', 'Shake it out'), guide: true,
+    how: B('Springen en schudden. Het gevoel gaat je lijf uit.', 'Jump and shake. The feeling leaves your body.'),
+    intro: B('Een gevoel geeft je lijf veel energie. Die mag eruit! Ga staan. Bij elk getal spring je of schud je je handen, armen en benen. We gaan tot 10.',
+      'A feeling gives your body lots of energy. Let it out! Stand up. At each number you jump or shake your hands, arms and legs. We go up to 10.') },
+  { id: 'senses', e: '👀', w: B('5 dingen zien', '5 things you see'), guide: true,
+    how: B('Kijken, voelen en luisteren. Je komt weer in het nu.', 'Look, touch and listen. You come back to now.'),
+    intro: B('Als je hoofd vol zit, helpt het om goed om je heen te kijken. Ik vraag je om dingen te zoeken: eerst 5 die je ziet, dan 4 die je kunt aanraken, 3 die je hoort, 2 die je ruikt en 1 die je proeft. Voor elk ding dat je vindt, tik je op een rondje.',
+      'When your head is full, it helps to look around carefully. I ask you to find things: first 5 you see, then 4 you can touch, 3 you hear, 2 you smell and 1 you taste. For each thing you find, tap a circle.') },
+  { id: 'grateful', e: '🙏', w: B('3 fijne dingen', '3 good things'), guide: true,
+    how: B('Denk aan 3 dingen waar je blij mee bent.', 'Think of 3 things you are happy about.'),
+    intro: B('Denk aan iets fijns: een vriend, je knuffel, iets lekkers, iets wat je vandaag deed. Tik op een rondje voor elk fijn ding dat je bedenkt.',
+      'Think of something nice: a friend, your cuddly toy, something tasty, something you did today. Tap a circle for each good thing you think of.') },
+  { id: 'kind', e: '💛', w: B('Lieve woorden', 'Kind words'), guide: true,
+    how: B('{b} zegt iets liefs tegen je.', '{b} says something kind to you.'),
+    intro: B('Ik zeg een paar lieve dingen tegen je. Zeg ze in je hoofd tegen jezelf.', 'I will say a few kind things to you. Say them to yourself in your head.') },
+  { id: 'idea', e: '💡', w: B('Een idee van {b}', 'An idea from {b}'), guide: true,
+    how: B('Iets leuks om te doen, als je niet weet wat.', "Something fun to do, when you don't know what."),
+    intro: B('Ik bedenk iets leuks voor je. Vind je het niks? Dan bedenk ik een ander idee.', "I'll think of something fun for you. Don't like it? Then I'll think of another idea.") },
+  { id: 'talk', e: '🗣️', w: B('Praat met een grote mens', 'Talk to a grown-up'), how: B('Vertel het aan iemand die je vertrouwt.', 'Tell someone you trust.'), tip: B('Zoek iemand die je vertrouwt en vertel hoe je je voelt.', 'Find someone you trust and tell them how you feel.') },
+  { id: 'hug', e: '🧸', w: B('Knuffelen', 'A cuddle'), how: B('Iemand of je knuffel stevig vasthouden.', 'Hold someone or your cuddly toy tight.'), tip: B('Knuffel iemand, je huisdier of je liefste knuffel. Even stevig vasthouden.', 'Hug someone, your pet or your favourite cuddly toy. Hold on tight for a bit.') },
+  { id: 'rest', e: '🛋️', w: B('Rustig plekje', 'A quiet spot'), how: B('Even ergens zitten waar het stil is.', 'Sit somewhere quiet for a bit.'), tip: B('Zoek een rustig plekje. Ga lekker zitten of liggen en doe je ogen even dicht.', 'Find a quiet spot. Sit or lie down comfortably and close your eyes for a bit.') },
+  { id: 'drink', e: '🥤', w: B('Water of een hapje', 'Water or a snack'), how: B('Soms heeft je lijf gewoon iets nodig.', 'Sometimes your body just needs something.'), tip: B('Drink een glas water of eet iets kleins. Soms helpt dat al.', 'Drink a glass of water or have a small snack. Sometimes that already helps.') },
+  { id: 'music', e: '🎵', w: B('Fijne muziek', 'Nice music'), how: B('Een liedje luisteren of zingen.', 'Listen to or sing a song.'), tip: B('Luister naar een liedje dat je fijn vindt, of zing het zelf.', 'Listen to a song you like, or sing it yourself.') },
+  { id: 'outside', e: '🌳', w: B('Naar buiten', 'Go outside'), how: B('Frisse lucht maakt je hoofd leeg.', 'Fresh air clears your head.'), tip: B('Ga even naar buiten. Voel de wind en kijk naar de lucht.', 'Go outside for a bit. Feel the wind and look at the sky.') },
+  { id: 'draw', e: '🖍️', w: B('Teken je gevoel', 'Draw your feeling'), how: B('Op papier laten zien hoe het voelt.', 'Show on paper how it feels.'), tip: B('Pak papier en teken hoe je gevoel eruitziet. Welke kleur heeft het?', 'Get some paper and draw what your feeling looks like. What colour is it?') },
+  { id: 'share', e: '💬', w: B('Vertel het aan iemand', 'Tell someone'), how: B('Fijne dingen worden fijner als je ze deelt.', 'Good things get better when you share them.'), tip: B('Vertel aan iemand waarom je je zo voelt. Fijne dingen worden nog fijner als je ze deelt!', 'Tell someone why you feel like this. Good things get even better when you share them!') },
+  { id: 'celebrate', e: '🎉', w: B('Vier het!', 'Celebrate!'), how: B('Een dansje of een high five.', 'A dance or a high five.'), tip: B('Doe een vreugdedansje of geef iemand een high five!', 'Do a happy dance or give someone a high five!') },
 ];
 const aById = id => ACTS.find(a => a.id === id);
 const actName = a => fill(tr(a.w), { b: buddyName() });
@@ -250,7 +284,7 @@ const data = () => { const p = H().profile(); return p ? H().gevoel(p) : null; }
 const buddyOf = () => { const G = data(); return (G && G.buddy) || { id: 'cat', name: '' }; };
 const buddyName = () => { const b = buddyOf(); if (b.name) return b.name; if (b.id === 'cat') return H().catName(); const x = BUDDIES.find(y => y.id === b.id); return x ? tr(x.n) : H().catName(); };
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const meterColour = n => `hsl(${Math.round(125 - (n - 1) * 125 / 9)},72%,${n >= 5 && n <= 7 ? 47 : 44}%)`;
+const meterColour = (n, good) => { const k = good ? 11 - n : n; return `hsl(${Math.round(125 - (k - 1) * 125 / 9)},72%,${k >= 5 && k <= 7 ? 47 : 44}%)`; };
 /* For each feeling: which thing to try made it smaller most often. */
 function helpedFor(fid) {
   const G = data(), count = {};
@@ -265,7 +299,7 @@ const hostEl = document.createElement('div');
 hostEl.id = 'gv'; hostEl.hidden = true;
 document.body.appendChild(hostEl);
 const root = hostEl.attachShadow({ mode: 'open' });
-root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><link rel="stylesheet" href="gevoel.css?v=1"><div class="papp">
+root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><link rel="stylesheet" href="gevoel.css?v=2"><div class="papp">
 <section id="sHome" class="screen">
   <div class="top"><button class="icon-btn" id="gvBack" type="button">‹</button><div class="title">💛 <span data-t="title"></span></div><div class="who" id="gvWho"></div></div>
   <div class="scroll">
@@ -332,9 +366,9 @@ function buddyHTML(mood = 'idle') {
   return `<div class="bud ${mood}"><span>${x.e}</span></div>`;
 }
 const buddyIconHTML = () => { const b = buddyOf(); return b.id === 'cat' ? H().catSVG('mini') : (BUDDIES.find(y => y.id === b.id) || {}).e || '🐱'; };
-const meterHTML = (cls = '') => `<div class="meter ${cls}"><div class="mrow">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="mb" data-n="${i + 1}" style="--c:${meterColour(i + 1)};--h:${30 + i * 7}%"><i></i><b>${i + 1}</b></button>`).join('')}</div>
-  <div class="mlab"><span>🟢 ${esc(t('small'))}</span><span>${esc(t('big'))} 🔴</span></div></div>`;
-const chipN = n => `<span class="nchip" style="background:${meterColour(n)}">${n}</span>`;
+const meterHTML = (cls = '', good = false) => `<div class="meter ${cls}"><div class="mrow">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="mb" data-n="${i + 1}" style="--c:${meterColour(i + 1, good)};--h:${30 + i * 7}%"><i></i><b>${i + 1}</b></button>`).join('')}</div>
+  <div class="mlab"><span>${good ? '🔴' : '🟢'} ${esc(t('small'))}</span><span>${esc(t('big'))} ${good ? '🟢' : '🔴'}</span></div></div>`;
+const chipN = (n, good) => `<span class="nchip" style="background:${meterColour(n, good)}">${n}<small>/10</small></span>`;
 const fmtWhen = ts => { const d = new Date(ts), nl = lang() === 'nl'; return d.toLocaleDateString(nl ? 'nl-NL' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(nl ? 'nl-NL' : 'en-GB', { hour: '2-digit', minute: '2-digit' }); };
 let askOv = null;
 function ask(text, yes, no) {
@@ -436,7 +470,7 @@ function startMeter(f, fromMenu) {
   if (fromMenu !== undefined) direct = !!fromMenu;
   meterFeel = f;
   $('#meterFeel').innerHTML = `<div class="fb-card" style="--c:${f.c}"><span class="e">${f.e}</span><b>${esc(fWordCap(f))}</b></div>`;
-  $('#meterBox').innerHTML = meterHTML('big'); delete $('#meterBox').dataset.done;
+  $('#meterBox').innerHTML = meterHTML('big', f.good); delete $('#meterBox').dataset.done;
   show('meter');
 }
 $('#meterBox').addEventListener('click', e => {
@@ -469,18 +503,19 @@ async function say(text, mood) {
 }
 function kidSays(html) { const m = document.createElement('div'); m.className = 'msg me'; m.innerHTML = `<div class="bubble">${html}</div>`; chatEl.appendChild(m); scrollDown(); }
 /* Choices as chips. multi: tap several, then Next. Returns the chosen ids ([] for skip). */
-function choose(opts, { multi = false, skip = true, cls = '' } = {}) {
+function choose(opts, { multi = false, skip = true, cls = '', skipLabel = '' } = {}) {
+  const skipTxt = skipLabel || t('skipQ');
   const my = run;
   return new Promise((res, rej) => {
     const box = document.createElement('div'); box.className = `pick ${cls}`;
     box.innerHTML = opts.map(o => `<button type="button" class="chip" data-id="${esc(o.id)}"${o.c ? ` style="--c:${o.c}"` : ''}>${o.html}</button>`).join('') +
-      `<div class="pick-row">${skip ? `<button type="button" class="chip ghost" data-skip>${esc(t('skip'))}</button>` : ''}${multi ? `<button type="button" class="chip go" data-go disabled>${esc(t('next'))} ›</button>` : ''}</div>`;
+      `<div class="pick-row">${skip ? `<button type="button" class="chip ghost" data-skip>${esc(skipTxt)}</button>` : ''}${multi ? `<button type="button" class="chip go" data-go disabled>${esc(t('next'))} ›</button>` : ''}</div>`;
     chatEl.appendChild(box); scrollDown();
     const sel = new Set();
     const finish = ids => {
       if (my !== run) { rej(new Error('stopped')); return; }
       box.remove();
-      if (ids.length) kidSays(ids.map(id => opts.find(o => o.id === id).html).join(' · ')); else kidSays(`<span class="dim">${esc(t('skip'))}</span>`);
+      if (ids.length) kidSays(ids.map(id => opts.find(o => o.id === id).said || opts.find(o => o.id === id).html).join(' · ')); else kidSays(`<span class="dim">${esc(skipTxt)}</span>`);
       res(ids);
     };
     box.addEventListener('click', e => {
@@ -493,16 +528,16 @@ function choose(opts, { multi = false, skip = true, cls = '' } = {}) {
     });
   });
 }
-function askMeter() {
+function askMeter(good) {
   const my = run;
   return new Promise((res, rej) => {
-    const box = document.createElement('div'); box.className = 'pick'; box.innerHTML = meterHTML();
+    const box = document.createElement('div'); box.className = 'pick'; box.innerHTML = meterHTML('', good);
     chatEl.appendChild(box); scrollDown();
     box.addEventListener('click', e => {
       const b = e.target.closest('.mb'); if (!b) return;
       if (my !== run) { rej(new Error('stopped')); return; }
       const n = Number(b.dataset.n); tone(330 + n * 40, 0.12, 'sine', 0.08);
-      box.remove(); kidSays(chipN(n)); res(n);
+      box.remove(); kidSays(chipN(n, good)); res(n);
     });
   });
 }
@@ -517,7 +552,7 @@ async function startTalk(c) {
 async function conversation(c) {
   const p = H().profile(); let f = fById(c.e);
   const v = () => ({ n: p.name, b: buddyName(), f: fWord(f), k: c.n });
-  kidSays(`${f.e} ${esc(fWordCap(f))} ${chipN(c.n)}`);
+  kidSays(`${f.e} ${esc(fWordCap(f))} ${chipN(c.n, f.good)}`);
   if (f.id === 'weetniet') f = await unknownFeeling(c);
   if (f.good) {
     await say(talk(c.n >= 6 ? 'goodBig' : 'goodSmall', v()), 'jump');
@@ -527,6 +562,7 @@ async function conversation(c) {
     await offerActs(c, f, true);
     await say(talk('goodEnd', v()), 'jump');
     await noteStep(c);
+    await shareStep(c);
     await say(talk('bye', v()));
     return;
   }
@@ -548,12 +584,16 @@ async function conversation(c) {
   }
   // Something to try, then how big it is now. As often as the kid wants.
   for (let round = 0; round < 6; round++) {
-    await say(round ? t('more') + '?' : t('helpQ'));
+    if (round) {
+      await say(t('moreQ'));
+      if (await waitButtons([{ v: 'yes', label: t('moreYes') }, { v: 'no', label: t('moreNo'), cls: 'go' }]) === 'no') break;
+    }
+    await say(t('helpQ'));
     const did = await offerActs(c, f, false);
     if (!did) break;
     await say(t('nowQ'));
     const before = c.after != null ? c.after : c.n;
-    const now = await askMeter();
+    const now = await askMeter(f.good);
     c.after = now; H().save();
     if (now < before) { SFX.chime(); await say(talk('lower', { a: c.n, b: now }), 'jump'); }
     else if (now === before) await say(talk('same', { b: now }));
@@ -562,6 +602,7 @@ async function conversation(c) {
   }
   if (big || (c.after != null && c.after >= 8)) await say(t('talkWho'));
   await noteStep(c);
+  await shareStep(c);
   await say(talk('bye', v()), 'jump');
 }
 /* "I don't know": find a feeling together, through the body. Returns the feeling to go on with. */
@@ -588,11 +629,14 @@ async function offerActs(c, f, good) {
   else ['grateful', 'share', 'celebrate', 'draw', 'music', 'kind'].forEach(id => { if (!ids.includes(id)) ids.push(id); });
   if (before) { ids = [before].concat(ids.filter(x => x !== before)); if (!c.help.length) await say(talk('remember', { f: fWord(f), a: actName(aById(before)).toLowerCase() })); }
   ids = ids.filter(id => !c.help.includes(id)).slice(0, good ? 5 : 7);
-  const [id] = await choose(ids.map(id => { const a = aById(id); return { id, html: `${a.e} ${esc(actName(a))}${id === before ? ` <small class="star">⭐ ${esc(t('helpedBefore'))}</small>` : ''}` }; }), { cls: 'acts' });
+  if (!c.help.length) await say(t('pickAct'));
+  const [id] = await choose(ids.map(id => { const a = aById(id); return { id, said: `${a.e} ${esc(actName(a))}`,
+    html: `<span class="an">${a.e} ${esc(actName(a))}</span><small class="how">${esc(fill(tr(a.how), { b: buddyName() }))}</small>${id === before ? `<small class="star">⭐ ${esc(t('helpedBefore'))}</small>` : ''}` }; }), { cls: 'acts', skipLabel: t('nothing') });
   if (!id) return false;
   c.help.push(id); H().save();
-  await doAct(aById(id), c);
-  return true;
+  const done = await doAct(aById(id), c);
+  if (!done) { c.help.pop(); H().save(); }
+  return done;
 }
 function waitButtons(btns) {
   const my = run;
@@ -600,7 +644,7 @@ function waitButtons(btns) {
     const box = document.createElement('div'); box.className = 'pick-row center';
     box.innerHTML = btns.map(b => `<button type="button" class="chip ${b.cls || ''}" data-v="${b.v}">${esc(b.label)}</button>`).join('');
     chatEl.appendChild(box); scrollDown();
-    box.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; if (my !== run) { rej(new Error('stopped')); return; } SFX.tap(); box.remove(); res(b.dataset.v); });
+    box.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; if (my !== run) { rej(new Error('stopped')); return; } SFX.tap(); box.remove(); kidSays(esc(b.textContent)); res(b.dataset.v); });
   });
 }
 /* The guided activities: drawn in a box in the chat. */
@@ -611,18 +655,21 @@ async function doAct(a, c) {
     await say(tr(a.tip));
     if (a.id === 'talk') await say(t('talkWho'));
     const v = await waitButtons([{ v: 'ok', label: `✓ ${t('didIt')}`, cls: 'go' }, { v: 'no', label: t('notNow') }]);
-    if (v === 'no') c.help.pop(); else await say(talk('afterAct'), 'jump');
-    H().save(); return;
+    if (v === 'no') return false;
+    await say(talk('afterAct'), 'jump');
+    return true;
   }
+  await say(fill(tr(a.intro), { n: p.name, b: buddyName() }));
+  if (await waitButtons([{ v: 'go', label: t('startAct'), cls: 'go' }, { v: 'no', label: t('notNow') }]) === 'no') return false;
+  const counting = async (el, label, secs) => { for (let k = 1; k <= secs; k++) { el.innerHTML = `${esc(label)} <b class="tick">${k}</b>`; await sleep(1000); alive(); } };
   if (a.id === 'breathe') {
-    await say(lang() === 'nl' ? 'Doe alsof je buik een ballon is. We blazen hem samen op en laten hem weer leeg.' : "Pretend your tummy is a balloon. Let's blow it up together and let it go down again.");
     const box = actBox(`<div class="balloon-wrap"><div class="balloon" id="bal"></div></div><div class="act-txt" id="balTxt"></div><div class="act-sub" id="balRound"></div>`);
     const bal = box.querySelector('.balloon'), txt = box.querySelector('#balTxt'), rd = box.querySelector('#balRound');
     for (let i = 1; i <= 4; i++) {
       rd.textContent = t('round', { i, n: 4 });
-      txt.textContent = t('inhale'); bal.style.transition = 'transform 4s ease-in-out'; bal.style.transform = 'scale(1)'; await sleep(4000); alive();
-      txt.textContent = t('hold'); await sleep(1500); alive();
-      txt.textContent = t('exhale'); bal.style.transition = 'transform 5s ease-in-out'; bal.style.transform = 'scale(.35)'; await sleep(5000); alive();
+      bal.style.transition = 'transform 4s ease-in-out'; bal.style.transform = 'scale(1)'; await counting(txt, t('inhale'), 4);
+      await counting(txt, t('hold'), 2);
+      bal.style.transition = 'transform 5s ease-in-out'; bal.style.transform = 'scale(.35)'; await counting(txt, t('exhale'), 5);
     }
     box.classList.add('done'); txt.textContent = '✓';
   } else if (a.id === 'squeeze') {
@@ -631,12 +678,11 @@ async function doAct(a, c) {
     for (let i = 1; i <= 3; i++) {
       rd.textContent = t('round', { i, n: 3 });
       fist.textContent = '✊'; fist.className = 'fist tight';
-      for (let k = 5; k >= 1; k--) { txt.textContent = `${t('squeezeNow')} ${k}`; await sleep(1000); alive(); }
-      fist.textContent = '🖐️'; fist.className = 'fist loose'; txt.textContent = t('letGo'); await sleep(3500); alive();
+      await counting(txt, t('squeezeNow'), 5);
+      fist.textContent = '🖐️'; fist.className = 'fist loose'; txt.textContent = t('letGo'); await sleep(4000); alive();
     }
     box.classList.add('done');
   } else if (a.id === 'count' || a.id === 'shake') {
-    if (a.id === 'shake') await say(lang() === 'nl' ? 'Sta op! We springen en schudden het gevoel eruit. Tel mee!' : "Stand up! We'll jump and shake the feeling out. Count along!");
     const box = actBox(`<div class="bignum" id="num"></div><div class="act-sub">${esc(t(a.id === 'count' ? 'countTip' : 'shakeTip'))}</div>`);
     const num = box.querySelector('#num');
     for (let k = 1; k <= 10; k++) { num.textContent = a.id === 'shake' ? `${k} ${k % 2 ? '🙌' : '💃'}` : k; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop'); tone(392 + k * 20, 0.1, 'triangle', 0.06); await sleep(a.id === 'count' ? 1600 : 900); alive(); }
@@ -663,6 +709,7 @@ async function doAct(a, c) {
     }
   }
   await say(talk('afterAct'), 'jump');
+  return true;
 }
 /* An optional note at the end. */
 async function noteStep(c) {
@@ -670,7 +717,7 @@ async function noteStep(c) {
   const my = run;
   const txt = await new Promise((res, rej) => {
     const box = document.createElement('div'); box.className = 'pick note';
-    box.innerHTML = `<textarea rows="2" maxlength="300" placeholder="${esc(t('notePh'))}"></textarea><div class="pick-row"><button type="button" class="chip ghost" data-skip>${esc(t('skip'))}</button><button type="button" class="chip go" data-go>${esc(t('save'))}</button></div>`;
+    box.innerHTML = `<textarea rows="2" maxlength="300" placeholder="${esc(t('notePh'))}"></textarea><div class="pick-row"><button type="button" class="chip ghost" data-skip>${esc(t('skipQ'))}</button><button type="button" class="chip go" data-go>${esc(t('save'))}</button></div>`;
     chatEl.appendChild(box); scrollDown();
     box.addEventListener('click', e => {
       const go = e.target.closest('[data-go]'), sk = e.target.closest('[data-skip]'); if (!go && !sk) return;
@@ -679,6 +726,62 @@ async function noteStep(c) {
     });
   });
   if (txt) { c.note = txt; H().save(); kidSays(esc(txt)); await say(talk('noteSaved')); }
+}
+
+/* ---------- Send a check-in to mum or dad ----------
+   Only to the numbers set in the parent view (behind the sum). The phone's own WhatsApp or text
+   message app opens with the message ready; the kid presses send there. Text messages go over the
+   phone network, so they also work when the internet is blocked. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const parents = () => (H().parents() || []).filter(x => x && String(x.phone || '').replace(/\D/g, '').length >= 6);
+function intlDigits(phone) {
+  let d = String(phone).trim().replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) return d.slice(1);
+  if (d.startsWith('00')) return d.slice(2);
+  if (d.startsWith('0')) return '31' + d.slice(1); // a Dutch number like 06…
+  return d;
+}
+function feelingText(c) {
+  const p = H().profile(), f = fById(c.e);
+  const lines = [t('msgHead', { n: p.name }), t('msgFeel', { f: fWord(f), e: f.e, k: c.n })];
+  if (c.after != null && c.help.length) lines.push(t('msgAfter', { a: c.help.map(id => actName(aById(id)).toLowerCase()).join(', '), b: c.after }));
+  if (c.why && c.why.length) lines.push(t('msgWhy', { w: c.why.map(id => tr(WHY.find(x => x.id === id).w)).join(', ') }));
+  if (c.note) lines.push(`“${c.note}”`);
+  lines.push(t('msgWhen', { d: fmtWhen(c.t) }));
+  return lines.join('\n');
+}
+function sendTo(contact, via, c) {
+  const d = intlDigits(contact.phone), text = encodeURIComponent(feelingText(c));
+  const url = via === 'wa' ? (NATIVE ? `whatsapp://send?phone=${d}&text=${text}` : `https://wa.me/${d}?text=${text}`) : `sms:+${d}?body=${text}`;
+  if (via === 'wa' && !NATIVE) { window.open(url, '_blank', 'noopener'); return; }
+  const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  c.sent = (c.sent || 0) + 1; H().save();
+}
+const shareButtons = () => parents().flatMap((x, i) => [{ v: `wa${i}`, label: `💬 ${x.name || '?'} · ${t('wa')}` }, { v: `sms${i}`, label: `✉️ ${x.name || '?'} · ${t('sms')}` }]);
+async function shareStep(c) {
+  if (!parents().length) return;
+  await say(t('shareQ'));
+  const v = await waitButtons(shareButtons().concat([{ v: 'no', label: t('noThanks') }]));
+  if (v === 'no') return;
+  const via = v.startsWith('wa') ? 'wa' : 'sms', x = parents()[Number(v.replace(/\D/g, ''))];
+  kidSays(`${via === 'wa' ? '💬' : '✉️'} ${esc(x.name || '')}`);
+  sendTo(x, via, c);
+  await say(t('shareSent'), 'jump');
+}
+/* From the list of check-ins: pick who to send it to. */
+function shareSheet(c) {
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  const list = parents();
+  ov.innerHTML = `<div class="sheet center"><h2>${esc(list.length ? t('shareTitle') : t('send'))}</h2>${list.length
+    ? shareButtons().map(b => `<button class="ghost wide" data-v="${b.v}">${esc(b.label)}</button>`).join('')
+    : `<p>${esc(t('shareNone'))}</p>`}<button class="primary wide" data-v="no">${esc(t('back'))}</button></div>`;
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-v]'); if (!b && e.target !== ov) return;
+    ov.remove(); askOv = null;
+    if (!b || b.dataset.v === 'no') return;
+    const v = b.dataset.v, via = v.startsWith('wa') ? 'wa' : 'sms'; sendTo(list[Number(v.replace(/\D/g, ''))], via, c);
+  });
+  document.body.appendChild(ov); askOv = { done: () => { ov.remove(); askOv = null; } };
 }
 $('#talkDone').addEventListener('click', () => { SFX.tap(); if (direct) { if (history.state && history.state.gv) history.back(); else close(); } else show('home'); });
 
@@ -734,22 +837,23 @@ function showStats(period) {
   $('#statsBox').innerHTML = `${seg}
     <div class="tiles3"><div><b>${list.length}</b><small>${esc(t('nChecks'))}</small></div><div><b>${days.size}</b><small>${esc(t('nDays'))}</small></div><div><b>${top ? top.e : '–'}</b><small>${esc(t('mostFelt'))}</small></div></div>
     ${rows.length ? `<div class="card"><div class="bars">${rows.map(([id, o]) => { const f = fById(id), avg = Math.round(o.sum / o.n);
-      return `<div class="brow"><span class="be">${f.e}</span><span class="bw">${esc(fWord(f))}</span><span class="bb"><i style="width:${Math.round(o.n / maxN * 100)}%;background:${f.c}"></i></span><span class="bn">${o.n}×</span><span class="ba" title="${esc(t('avg'))}">${chipN(avg)}</span></div>`; }).join('')}</div></div>` : ''}
+      return `<div class="brow"><span class="be">${f.e}</span><span class="bw">${esc(fWord(f))}</span><span class="bb"><i style="width:${Math.round(o.n / maxN * 100)}%;background:${f.c}"></i></span><span class="bn">${o.n}×</span><span class="ba" title="${esc(t('avg'))}">${chipN(avg, f.good)}</span></div>`; }).join('')}</div></div>` : ''}
     <p class="label">${esc(t('last14'))}</p>
     <div class="card days14">${d14.map(d => { const cs = byDay[dayKey(d)] || [], mx = cs.length ? Math.max(...cs.map(c => c.n)) : 0;
       return `<div class="dcol"><div class="des">${cs.slice(-3).map(c => `<span>${fById(c.e).e}</span>`).join('')}${cs.length > 3 ? `<small>+${cs.length - 3}</small>` : ''}</div>
-        <i class="dd" style="background:${mx ? meterColour(mx) : 'transparent'}">${mx || ''}</i><small>${d.toLocaleDateString(nl ? 'nl-NL' : 'en-GB', { weekday: 'narrow' })}</small></div>`; }).join('')}</div>
+        <i class="dd" style="background:${mx ? meterColour(mx, cs.every(c => fById(c.e).good)) : 'transparent'}">${mx || ''}</i><small>${d.toLocaleDateString(nl ? 'nl-NL' : 'en-GB', { weekday: 'narrow' })}</small></div>`; }).join('')}</div>
     ${Object.keys(helped).length ? `<p class="label">${esc(t('whatHelped'))}</p><div class="card plist">${Object.entries(helped).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const a = aById(id); return a ? `<div>${a.e} ${esc(actName(a))}<span>${n} ${esc(t('smaller'))}</span></div>` : ''; }).join('')}</div>` : ''}
     ${Object.keys(why).length ? `<p class="label">${esc(t('happened'))}</p><div class="card plist">${Object.entries(why).sort((a, b) => b[1] - a[1]).map(([id, n]) => { const w = WHY.find(x => x.id === id); return w ? `<div>${w.e} ${esc(tr(w.w))}<span>${n}×</span></div>` : ''; }).join('')}</div>` : ''}
     <p class="label">${esc(t('history'))}</p>
     <div class="hist">${G.checks.slice().reverse().slice(0, 60).map(c => { const f = fById(c.e);
-      return `<div class="hrow" style="--c:${f.c}"><span class="he">${f.e}</span><div class="hb"><b>${esc(fWordCap(f))} ${chipN(c.n)}${c.after != null ? ` → ${chipN(c.after)}` : ''}</b>
+      return `<div class="hrow" style="--c:${f.c}"><span class="he">${f.e}</span><div class="hb"><b>${esc(fWordCap(f))} ${chipN(c.n, f.good)}${c.after != null ? ` → ${chipN(c.after, f.good)}` : ''}</b>
         <small>${esc(fmtWhen(c.t))}${(c.why || []).map(w => { const x = WHY.find(y => y.id === w); return x ? ` · ${x.e}` : ''; }).join('')}${(c.help || []).map(h => { const x = aById(h); return x ? ` · ${x.e}` : ''; }).join('')}</small>
-        ${c.note ? `<p class="hn">“${esc(c.note)}”</p>` : ''}</div><button type="button" class="hdel" data-del="${c.id}" aria-label="${esc(t('del'))}">🗑️</button></div>`; }).join('')}</div>`;
+        ${c.note ? `<p class="hn">“${esc(c.note)}”</p>` : ''}</div><div class="hacts"><button type="button" class="hdel" data-send="${c.id}" aria-label="${esc(t('send'))}">📤</button><button type="button" class="hdel" data-del="${c.id}" aria-label="${esc(t('del'))}">🗑️</button></div></div>`; }).join('')}</div>`;
   show('stats');
 }
 $('#statsBox').addEventListener('click', async e => {
   const p = e.target.closest('[data-p]'); if (p) { SFX.tap(); showStats(p.dataset.p); return; }
+  const sd = e.target.closest('[data-send]'); if (sd) { SFX.tap(); const c = data().checks.find(x => x.id === sd.dataset.send); if (c) shareSheet(c); return; }
   const d = e.target.closest('[data-del]');
   if (d && await ask(t('delQ'), t('del'), t('keep'))) { const G = data(); G.checks = G.checks.filter(c => c.id !== d.dataset.del); H().save(); const top = $('#statsBox').parentNode.scrollTop; showStats(); $('#statsBox').scrollTop = top; }
 });
@@ -791,5 +895,5 @@ function report(p) {
 }
 
 window.Gevoel = { open, close, card, stats, report, FEELINGS };
-window.GV_DEBUG = { data, cur: () => cur, helpedFor };
+window.GV_DEBUG = { data, cur: () => cur, helpedFor, intlDigits, feelingText, meterColour };
 })();
