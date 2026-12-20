@@ -4,6 +4,7 @@
    - TTMic.start() asks for the microphone (once) and starts listening; false when it can't.
    - TTMic.use({ frame, note }) sets who gets the results: frame(f) every time (for the tuner),
      note(n) once when a new note starts (n.midi). Only one user at a time.
+   - onset() is called when the sound suddenly gets much louder (a strum, a clap).
    - TTMic.chroma() gives how strong each of the 12 notes (C, C#, ... B) sounds right now, for chords.
    - TTMic.mute(ms) ignores the mic for a while, so the app's own sounds don't count as playing.
    In the Android app the microphone permission (RECORD_AUDIO) must be in the app's manifest. */
@@ -14,6 +15,7 @@ let ctx = null, stream = null, src = null, an = null, buf = null, fbuf = null, r
 let user = {}, muteUntil = 0, frameNo = 0;
 // note-start detection
 let last = null, cand = null, candN = 0, floor = 1, lastFire = 0, quietN = 0;
+let env = 0, lastOnset = 0; // loudness follower for strums (onset)
 
 const supported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext));
 
@@ -83,6 +85,9 @@ function loop() {
   const midi = f ? 69 + 12 * Math.log2(f.freq / 440) : null;
   const res = { rms, freq: f ? f.freq : 0, clarity: f ? f.clarity : 0, midi: midi == null ? null : Math.round(midi), cents: midi == null ? 0 : Math.round((midi - Math.round(midi)) * 100), muted };
   if (user.frame) user.frame(res);
+  // a strum or a hit: the sound gets much louder at once
+  if (!muted && user.onset && rms > 0.015 && rms > env * 2.5 && now - lastOnset > 250) { lastOnset = now; user.onset({ rms }); }
+  env = env * 0.8 + rms * 0.2;
   if (muted) { last = null; cand = null; floor = rms; return; }
   // note starts: a clear pitch that is new, or the same pitch played again (the sound gets much louder)
   if (!f || f.clarity < 0.8) {

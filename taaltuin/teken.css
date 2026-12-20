@@ -1,0 +1,46 @@
+/* Tekenen (teken.js): loaded after piano.css inside the drawing's shadow root; only what drawing adds. */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.two .free-card{margin:0;flex-direction:column;align-items:flex-start;gap:4px}
+.free-card.gal{background:linear-gradient(135deg,#ff8a1a,#e0569b);box-shadow:0 4px 0 #b4416f}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.tile{position:relative;border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:6px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile svg{width:64px;height:64px}
+.tile svg path,.preview path{fill:none;stroke:#2d3142;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tile .tl{font-weight:800;font-size:13px;text-align:center;line-height:1.15}
+.tile .stars{font-size:13px}
+.tile .lock{font-size:34px;height:64px;display:grid;place-items:center}
+.tile.locked{opacity:.5}
+.tile.now{border-color:var(--pri);background:var(--pri-bg)}
+.tile .tag{background:var(--pri);color:#fff;font-weight:900;font-size:12px;padding:1px 8px;border-radius:9px}
+.preview{width:160px;height:160px;background:#fff;border-radius:16px;box-shadow:inset 0 0 0 2px var(--line);margin:6px auto 0;display:block}
+#sDraw .ask{padding:2px 12px}
+.paper-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+.paper{position:relative;background:#fff;border-radius:16px;box-shadow:0 4px 0 var(--line);touch-action:none;overflow:hidden}
+.paper canvas,.paper svg{position:absolute;inset:0;width:100%;height:100%}
+.paper svg{pointer-events:none}
+#cInk{pointer-events:none}
+.paper .g{fill:none;stroke:#bdb2a0;stroke-width:1.6;stroke-dasharray:2.4 2.2;stroke-linecap:round;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-9.2}}
+.paper .st{fill:#22b35e;stroke:#fff;stroke-width:.8;animation:pulse .9s ease-in-out infinite}
+.paper .old{fill:none;stroke:#2d3142;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.paper .new{fill:none;stroke:#ff8a1a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tools{padding:4px 10px 0}
+.pal{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pal .sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.pal .sw.on{box-shadow:0 0 0 3px var(--text);transform:scale(1.12)}
+.sizes{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.sz{width:42px;height:38px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--line);display:grid;place-items:center;font-size:20px}
+.sz i{display:block;border-radius:50%;background:var(--text)}
+.sz.on{background:var(--pri-bg);box-shadow:0 3px 0 var(--pri)}
+.foot.row{flex-direction:row}
+.foot.row .btn{flex:1;font-size:17px;padding:12px 10px}
+.paper-tip{margin:0;text-align:center;font-weight:700;color:var(--muted)}
+.res-img{display:block;width:min(70%,260px);margin:8px auto;border-radius:16px;box-shadow:0 4px 0 var(--line)}
+.saved{text-align:center;font-weight:800;color:var(--pri-d)}
+.gal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gal-grid figure{margin:0;background:#fff;border-radius:16px;box-shadow:0 3px 0 var(--line);padding:6px}
+.gal-grid img{width:100%;border-radius:10px;display:block}
+.gal-grid figcaption{font-size:12px;font-weight:700;color:var(--muted);margin:4px 2px}
+.gal-grid .fa{display:flex;gap:6px}
+.gal-grid .fa button{flex:1;border:0;border-radius:10px;background:var(--bg);padding:6px;font-weight:800}
+.empty{grid-column:1/-1;text-align:center;font-weight:700;color:var(--muted)}
