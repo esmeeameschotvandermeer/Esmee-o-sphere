@@ -410,6 +410,7 @@ function normalize(raw) {
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
     const off = normIds(dd.trioOff, ['checkin', 'sleep', 'meals3', 'move', 'craft', 'share']); if (off.length) o.trioOff = off;
     if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300), pom = ['hi', 'hug', 'love', 'cheer', 'night', ''].includes(dd.shareNote.pom) ? dd.shareNote.pom : null; if (how || help || pom != null) { o.shareNote = { how, help }; if (pom != null) o.shareNote.pom = pom; } }
+    fxDayClean(dd, o); // hunger checks and what helped (focus.js)
     if (Object.keys(o).length) out.days[k] = o;
   }
   const weeks = raw.weeks && typeof raw.weeks === 'object' ? raw.weeks : {};
@@ -452,6 +453,7 @@ function normalize(raw) {
   { const sh = raw.shop && typeof raw.shop === 'object' ? raw.shop : {}; out.shop = { manual: (Array.isArray(sh.manual) ? sh.manual : []).map(m => m && str(m.t, 60) ? { id: str(m.id, 40) || uid(), t: str(m.t, 60) } : null).filter(Boolean).slice(0, 100), done: (Array.isArray(sh.done) ? sh.done : []).filter(x => typeof x === 'string').map(x => x.slice(0, 120)).slice(-300) }; }
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
+  out.fx = fxClean(raw.fx); // plan, anchors, easy meals, timer choices (focus.js)
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
   return out;
 }
@@ -689,5 +691,5 @@ const itemKcal = i => (i.kcal || 0) * (i.n || 1);
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'adds', 'feels', 'pauses', 'resets', 'wind', 'morn', 'windNo', 'mornNo', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'adds', 'feels', 'hc', 'helped', 'pauses', 'resets', 'wind', 'morn', 'windNo', 'mornNo', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 

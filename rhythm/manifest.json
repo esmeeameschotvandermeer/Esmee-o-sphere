@@ -39,11 +39,69 @@
   },
   "shortcuts": [
     {
+      "name": "Just one thing: the next small step",
+      "short_name": "▶️ One thing",
+      "description": "Shows only the next thing to do",
+      "url": "./rhythm.html?one=1",
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Morning routine as picture cards",
+      "short_name": "🌅 Morning",
+      "description": "Your morning routine, one card at a time",
+      "url": "./rhythm.html?routine=morn",
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Evening routine as picture cards",
+      "short_name": "🌙 Evening",
+      "description": "Your evening routine, one card at a time",
+      "url": "./rhythm.html?routine=wind",
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Brain dump: get it out of your head",
+      "short_name": "🧠 Brain dump",
+      "description": "Add a thought or to-do to your inbox",
+      "url": "./rhythm.html?dump=1",
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Craving SOS: start calming now",
       "short_name": "🆘 SOS",
       "description": "Starts the calming method that works best for you",
       "url": "./rhythm.html?sos=1",
-      "icons": [{ "src": "icon-v2-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "icon-v2-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Pause: ride the wave",

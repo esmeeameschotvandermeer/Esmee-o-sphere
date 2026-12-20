@@ -7,7 +7,7 @@ function render() {
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   patchMain($('#main'), (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
-    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : renderSettings()));
+    (ui.view === 'day' ? renderDay() : ui.view === 'food' ? renderFood() : ui.view === 'dayedit' ? dayEditBody(keyOf(ui.date), state.days[keyOf(ui.date)] || {}) : ui.view === 'journey' ? renderJourney() : ui.view === 'move' ? renderMove() : ui.view === 'pom' ? renderPomTab() : ui.view === 'plan' ? renderPlan() : renderSettings()));
   { const fab = $('.pause-fab'); if (fab) fab.hidden = true; }
   pomGlowCheck();
   watchScene();
@@ -54,7 +54,7 @@ function renderDay() {
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) h += feelTodayCard();
+  if (isToday) h += feelTodayCard() + fxTodayCards();
   return h + todayBody(k, d);
 }
 function introCard() {

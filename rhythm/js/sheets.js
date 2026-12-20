@@ -39,6 +39,7 @@ function renderSheet() {
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
   else if (sheet.kind === 'nx') [title, body, foot] = nxSheet();
   else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
+  else if (String(sheet.kind).startsWith('fx-')) [title, body, foot] = fxSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
   // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.
@@ -489,7 +490,7 @@ function tick() {
   if (l) l.textContent = `${Math.floor(left / 60000)}:${pad(Math.floor(left / 1000) % 60)}`;
   if (b) b.textContent = el % 10000 < 4000 ? 'Breathe in' : 'Breathe out';
   if (pr) { const w = WAYS[sheet.p.way], L = w && w[3] ? w[3] : SURF_PROMPTS, t = L[Math.floor(el / 20000) % L.length]; if (pr.textContent !== t) pr.textContent = t; }
-  if (!left) { stopTimer(); sheet.p.mins = sheet.dur; sheet.step = 'choose'; renderSheet(); }
+  if (!left) { stopTimer(); fxVib([200, 100, 200]); sheet.p.mins = sheet.dur; sheet.step = 'choose'; renderSheet(); }
 }
 
 // Kind reset after eating more than wanted.
