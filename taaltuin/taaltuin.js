@@ -142,6 +142,8 @@
         done3: ['Drie sterren! Wauw!', 'Perfect! Ik ben zo trots!', 'Jij bent een ster!'], done2: ['Mooi gedaan!', 'Goed bezig!'], done1: ['Gehaald! Volgende keer meer sterren?', 'Goed geoefend!'],
       },
       langNone: 'nog geen taal',
+      menuQ: 'Wat wil je doen?', langTitle: 'Talen', langSub: (l) => `Nu: ${l}`, gvTitle: 'Hoe voel je je?', gvMore: 'Meer gevoelens', gvLast: (w, n) => `Vandaag: ${w} (${n})`,
+      gvSub: 'Tik op je gevoel', scTitle: 'Schaken', scSub: (d, n) => `${d} van ${n} lessen · speel tegen de kat`, home: 'Menu',
       ttSec: 'Rekenen', ttTitle: 'Tafels', ttSub: '1 t/m 12 · een spel per tafel',
       musicSec: 'Muziek en tekenen', tkTitle: 'Tekenen', tkSub: (d, n) => `${d} van ${n} tekeningen · stap voor stap`, gtTitle: 'Gitaar', gtSub: (d, n) => `${d} van ${n} lessen · stemmen, akkoorden, meespelen`, pnTitle: 'Piano', pnSub: (d, n) => `${d} van ${n} lessen · eerst de basis, dan liedjes`,
       ttUpTo: 'Tafels: sommen tot en met', ttSpeed: 'Tafels: bewegende spellen', ttSpeeds: ['Stil', 'Langzaam', 'Snel'],
@@ -180,6 +182,8 @@
         done3: ['Three stars! Wow!', "Perfect! I'm so proud!", "You're a star!"], done2: ['Nicely done!', 'Good going!'], done1: ['Done! More stars next time?', 'Good practice!'],
       },
       langNone: 'no language yet',
+      menuQ: 'What do you want to do?', langTitle: 'Languages', langSub: (l) => `Now: ${l}`, gvTitle: 'How do you feel?', gvMore: 'More feelings', gvLast: (w, n) => `Today: ${w} (${n})`,
+      gvSub: 'Tap your feeling', scTitle: 'Chess', scSub: (d, n) => `${d} of ${n} lessons · play against the cat`, home: 'Menu',
       ttSec: 'Maths', ttTitle: 'Times tables', ttSub: '1 to 12 · a game for every table',
       musicSec: 'Music and drawing', tkTitle: 'Drawing', tkSub: (d, n) => `${d} of ${n} drawings · step by step`, gtTitle: 'Guitar', gtSub: (d, n) => `${d} of ${n} lessons · tuning, chords, play along`, pnTitle: 'Piano', pnSub: (d, n) => `${d} of ${n} lessons · the basics first, then songs`,
       ttUpTo: 'Times tables: sums up to', ttSpeed: 'Times tables: moving games', ttSpeeds: ['Still', 'Slow', 'Fast'],
@@ -230,6 +234,13 @@
     { id: 'tk1', e: '🎨', n: { nl: 'Kunstenaar', en: 'Artist' }, d: { nl: 'Je eerste tekening gemaakt', en: 'Made your first drawing' }, ok: (s) => s.tk.lessons >= 1 },
     { id: 'tk10', e: '🖼️', n: { nl: 'Tentoonstelling', en: 'Exhibition' }, d: { nl: '10 tekenlessen gehaald', en: '10 drawing lessons done' }, ok: (s) => s.tk.lessons >= 10 },
     { id: 'tkzoo', e: '🦁', n: { nl: 'Dierentuin', en: 'Zoo' }, d: { nl: 'Alle dieren getekend', en: 'Drew all the animals' }, ok: (s) => s.tk.animals >= 10 },
+    { id: 'gv1', e: '💛', n: { nl: 'Gevoelsheld', en: 'Feelings hero' }, d: { nl: 'Je eerste check-in gedaan', en: 'Did your first check-in' }, ok: (s) => s.gv.checks >= 1 },
+    { id: 'gvcards', e: '🃏', n: { nl: 'Gevoelskenner', en: 'Feelings expert' }, d: { nl: 'Alle gevoelskaarten bekeken', en: 'Looked at every feeling card' }, ok: (s) => s.gv.seen >= s.gv.cards },
+    { id: 'sc1', e: '♟️', n: { nl: 'Eerste zet', en: 'First move' }, d: { nl: 'Je eerste schaakles gehaald', en: 'Finished your first chess lesson' }, ok: (s) => s.sc.lessons >= 1 },
+    { id: 'scpieces', e: '🏰', n: { nl: 'Alle stukken', en: 'All the pieces' }, d: { nl: 'Weet hoe alle schaakstukken lopen', en: 'Know how every chess piece moves' }, ok: (s) => s.sc.pieces >= s.sc.allPieces },
+    { id: 'scmate', e: '👑', n: { nl: 'Schaakmat!', en: 'Checkmate!' }, d: { nl: 'Je eerste schaakmat gezet', en: 'Gave your first checkmate' }, ok: (s) => s.sc.mates >= 1 },
+    { id: 'scwin', e: '🐱', n: { nl: 'Kattenwinnaar', en: 'Cat beater' }, d: { nl: 'Een potje schaak gewonnen van de kat', en: 'Won a game of chess against the cat' }, ok: (s) => s.sc.wins >= 1 },
+    { id: 'scwin5', e: '🦁', n: { nl: 'Grootmeester', en: 'Grandmaster' }, d: { nl: 'De sterkste kat verslagen met schaken', en: 'Beat the strongest cat at chess' }, ok: (s) => s.sc.top >= 5 },
     { id: 'xp1k', e: '💎', n: { nl: 'Diamant', en: 'Diamond' }, d: { nl: '1000 XP verdiend', en: 'Earned 1000 XP' }, ok: (s) => s.xp >= 1000 },
     { id: 'xp5k', e: '🏆', n: { nl: 'Kampioen', en: 'Champion' }, d: { nl: '5000 XP verdiend', en: 'Earned 5000 XP' }, ok: (s) => s.xp >= 5000 },
   ];
@@ -279,7 +290,7 @@
       p.st = Object.assign({ levels: 0, perfect: 0, bosses: 0, run: 0, bestRun: 0 }, p.st);
       p.trophies = p.trophies || {}; p.time = p.time || {}; p.log = p.log || []; p.days = p.days || {}; p.courses = p.courses || {};
       p.xp = p.xp || 0; p.goal = p.goal || 30;
-      tafelsOf(p); pianoOf(p); gitaarOf(p); tekenOf(p);
+      tafelsOf(p); pianoOf(p); gitaarOf(p); tekenOf(p); gevoelOf(p); schaakOf(p);
     });
   }
   // Times tables (tafels.js): stars per table, first answers per sum, the picked tables.
@@ -298,6 +309,19 @@
     const T = p.teken || (p.teken = {});
     T.stars = T.stars && typeof T.stars === 'object' ? T.stars : {};
     return T;
+  }
+  // Feelings (gevoel.js): the check-ins, the companion, the cards looked at.
+  function gevoelOf(p) {
+    const G = p.gevoel || (p.gevoel = {});
+    G.checks = Array.isArray(G.checks) ? G.checks : []; G.seen = G.seen && typeof G.seen === 'object' ? G.seen : {};
+    G.buddy = G.buddy && typeof G.buddy === 'object' ? G.buddy : null;
+    return G;
+  }
+  // Chess (schaak.js): stars per lesson, best result per cat level, games played.
+  function schaakOf(p) {
+    const S = p.schaak || (p.schaak = {});
+    S.stars = S.stars && typeof S.stars === 'object' ? S.stars : {}; S.games = S.games && typeof S.games === 'object' ? S.games : {};
+    return S;
   }
   function gitaarOf(p) {
     const G = p.gitaar || (p.gitaar = {});
@@ -337,7 +361,9 @@
       streak: streak(p), words: 0, explored: 0, langs: 0, xp: p.xp,
       pn: window.Piano ? window.Piano.stats(p) : { lessons: 0, songs: 0, allSongs: 1 },
       gt: window.Gitaar ? window.Gitaar.stats(p) : { lessons: 0, chords: 0, songs: 0 },
-      tk: window.Teken ? window.Teken.stats(p) : { lessons: 0, animals: 0 } };
+      tk: window.Teken ? window.Teken.stats(p) : { lessons: 0, animals: 0 },
+      gv: window.Gevoel ? window.Gevoel.stats(p) : { checks: 0, seen: 0, cards: 99 },
+      sc: window.Schaak ? window.Schaak.stats(p) : { lessons: 0, pieces: 0, allPieces: 99, mates: 0, wins: 0, top: 0 } };
     const explored = new Set();
     Object.values(p.courses).forEach((c) => {
       let any = false;
@@ -561,12 +587,60 @@
       <span class="ring-in">${inner}</span></span>`;
   }
 
+  // The menu after picking a child: the check-in on top, then everything to practise.
   function renderHome() {
+    const p = profile(); if (!p) return renderProfiles();
+    const s = ui();
+    const xpToday = p.days[today()] || 0, st = streak(p);
+    const gv = window.Gevoel && window.Gevoel.card();
+    const tile = (id, e, title, sub, frac) => `<button class="menu-tile" id="${id}"><span class="mt-e">${e}</span><span class="mt-t">${esc(title)}</span>
+      <span class="mt-s">${esc(sub)}</span>${frac == null ? '' : `<span class="pc-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, frac)) * 100)}%"></i></span>`}</button>`;
+    const T = tafelsOf(p), tDone = Object.values(T.stars).filter((x) => x > 0).length;
+    const mods = [
+      tile('m-lang', LANG[p.target].flag, s.langTitle, s.langSub(langName(p.target)), null),
+      tile('tafels', '🧮', s.ttTitle, s.ttSub, tDone / 12),
+    ];
+    const mc = (id, e, title, mod, sub) => { const c = mod && mod.card(); if (c) mods.push(tile(id, e, title, sub(c.done, c.total), c.done / c.total)); };
+    mc('gitaar', '🎸', s.gtTitle, window.Gitaar, s.gtSub);
+    mc('piano', '🎹', s.pnTitle, window.Piano, s.pnSub);
+    mc('teken', '🎨', s.tkTitle, window.Teken, s.tkSub);
+    mc('schaak', '♟️', s.scTitle, window.Schaak, s.scSub);
+    show(`
+      <header class="topbar">
+        <button class="me" id="me"><span>${esc(p.avatar)}</span> ${esc(p.name)}</button>
+        <span class="chip fire ${st ? '' : 'off'}">🔥 ${st}</span>
+        <button class="chip" id="tro">🏆 ${Object.keys(p.trophies).length}</button>
+        <span class="chip xp-chip">⭐ ${xpToday}/${p.goal}</span>
+      </header>
+      ${gv ? `<section class="card feel-card">
+        <div class="fc-head"><button class="fc-title" id="gv-open"><b>💛 ${esc(s.gvTitle)}</b><small>${esc(gv.last && gv.last.today ? s.gvLast(`${gv.last.e} ${gv.last.w}`, gv.last.n) : s.gvSub)}</small></button>
+          <button class="fc-more" id="gv-more">${esc(s.gvMore)} ›</button></div>
+        <div class="fc-quick">${gv.quick.map((f) => `<button class="fq" data-feel="${f.id}" style="--c:${f.c}"><span>${f.e}</span><small>${esc(f.w)}</small></button>`).join('')}</div>
+      </section>` : ''}
+      <h2 class="sec">${esc(s.menuQ)}</h2>
+      <section class="menu-grid">${mods.join('')}</section>
+      <footer class="foot"><button class="ghost" id="switch">${esc(s.switchKid)}</button></footer>`, 'screen-home');
+    $('#me').onclick = renderProfiles; $('#switch').onclick = renderProfiles;
+    $('#tro').onclick = renderTrophies;
+    $('#m-lang').onclick = () => { sfx.tap(); renderLanguages(); };
+    $('#tafels').onclick = () => { sfx.tap(); if (window.Tafels) window.Tafels.open(); };
+    if ($('#piano')) $('#piano').onclick = () => { sfx.tap(); if (window.Piano) window.Piano.open(); };
+    if ($('#teken')) $('#teken').onclick = () => { sfx.tap(); if (window.Teken) window.Teken.open(); };
+    if ($('#gitaar')) $('#gitaar').onclick = () => { sfx.tap(); if (window.Gitaar) window.Gitaar.open(); };
+    if ($('#schaak')) $('#schaak').onclick = () => { sfx.tap(); if (window.Schaak) window.Schaak.open(); };
+    if (gv) {
+      $('#gv-open').onclick = () => { sfx.tap(); window.Gevoel.open({ check: true }); };
+      $('#gv-more').onclick = () => { sfx.tap(); window.Gevoel.open(); };
+      $$('[data-feel]').forEach((b) => b.onclick = () => { sfx.tap(); window.Gevoel.open({ feel: b.dataset.feel }); });
+    }
+  }
+  function renderLanguages() {
     const p = profile(); if (!p) return renderProfiles();
     const s = ui(), c = course(p);
     const xpToday = p.days[today()] || 0, st = streak(p);
     show(`
       <header class="topbar">
+        <button class="x" id="home" aria-label="${esc(s.home)}">‹</button>
         <button class="me" id="me"><span>${esc(p.avatar)}</span> ${esc(p.name)}</button>
         <button class="chip" id="lang">${LANG[p.target].flag} ${esc(langName(p.target))}</button>
         <span class="chip fire ${st ? '' : 'off'}">🔥 ${st}</span>
@@ -579,9 +653,6 @@
           <div class="buddy-xp">${ring(xpToday / p.goal, 58, `<b>${xpToday}</b>`)}<span><b>${esc(s.xpDay)}</b><small>${xpToday}/${p.goal} · ⭐ ${p.xp}</small></span></div>
         </div>
       </section>
-      <h2 class="sec">${esc(s.ttSec)}</h2>
-      <section class="path-grid">${tafelsCard(p, s)}</section>
-      ${window.Piano ? `<h2 class="sec">${esc(s.musicSec)}</h2><section class="path-grid">${pianoCard(s)}${gitaarCard(s)}${tekenCard(s)}</section>` : ''}
       <h2 class="sec">${esc(s.paths)}</h2>
       <section class="path-grid">
         ${PATHS.map((pa) => {
@@ -596,15 +667,11 @@
           </button>`;
         }).join('')}
       </section>
-      <footer class="foot"><button class="ghost" id="switch">${esc(s.switchKid)}</button></footer>`, 'screen-home');
-    $('#me').onclick = renderProfiles; $('#switch').onclick = renderProfiles;
+      `, 'screen-home');
+    $('#home').onclick = renderHome; $('#me').onclick = renderProfiles;
     $('#lang').onclick = renderCourses;
     $('#tro').onclick = renderTrophies;
     $$('.path-card[data-p]').forEach((b) => b.onclick = () => renderPath(PATHS.find((x) => x.id === b.dataset.p)));
-    $('#tafels').onclick = () => { sfx.tap(); if (window.Tafels) window.Tafels.open(); };
-    if ($('#piano')) $('#piano').onclick = () => { sfx.tap(); if (window.Piano) window.Piano.open(); };
-    if ($('#teken')) $('#teken').onclick = () => { sfx.tap(); if (window.Teken) window.Teken.open(); };
-    if ($('#gitaar')) $('#gitaar').onclick = () => { sfx.tap(); if (window.Gitaar) window.Gitaar.open(); };
   }
   function tekenCard(s) {
     const c = window.Teken && window.Teken.card(); if (!c) return '';
@@ -657,8 +724,8 @@
         return `<button class="course ${l === p.target ? 'on' : ''}" data-l="${l}"><span class="flag">${LANG[l].flag}</span><b>${esc(LANG[l].name[p.native])}</b><small>${n ? `⭐ ${n}` : ''}</small></button>`;
       }).join('')}</div>
       <div class="row-btns"><button class="ghost" id="back">${esc(s.back)}</button></div></div>`, 'screen-edit');
-    $$('.course').forEach((b) => b.onclick = () => { p.target = b.dataset.l; save(); renderHome(); });
-    $('#back').onclick = renderHome;
+    $$('.course').forEach((b) => b.onclick = () => { p.target = b.dataset.l; save(); renderLanguages(); });
+    $('#back').onclick = renderLanguages;
   }
 
   // ---------- a path with its trail ----------
@@ -704,7 +771,7 @@
         </div>
       </div>
       <div class="bubble path-say">${esc(p.cat.name)}: ${esc(pick(s.catSays.path))}</div>`, 'screen-path');
-    $('#back').onclick = renderHome;
+    $('#back').onclick = renderLanguages;
     $('#wl').onclick = () => renderWordList(pa);
     $$('.dchip').forEach((b) => b.onclick = () => {
       const n = Number(b.dataset.d);
@@ -817,6 +884,8 @@
       ${window.Piano ? window.Piano.report(p) : ''}
       ${window.Gitaar ? window.Gitaar.report(p) : ''}
       ${window.Teken ? window.Teken.report(p) : ''}
+      ${window.Schaak ? window.Schaak.report(p) : ''}
+      ${window.Gevoel ? window.Gevoel.report(p) : ''}
       <p class="label">${esc(s.recent)}</p>
       ${p.log.length ? `<div class="pp-list">${p.log.slice(-8).reverse().map((e) => { const pa = PATHS.find((x) => x.id === e.p);
         return `<div>${e.day.slice(5)} · ${LANG[e.l] ? LANG[e.l].flag : ''} ${pa ? `${pa.emoji} ${esc(pathTitle(pa))}` : ''}<span>${esc(s.diffN(e.d))} · ${e.k + 1} ${'★'.repeat(e.s)}</span></div>`; }).join('')}</div>` : `<p class="mini">${esc(s.noneYet)}</p>`}
@@ -1381,7 +1450,8 @@
   window.TT_HOST = {
     toRhythm: (o) => sendToRhythm(o), toRhythmLabel: () => ui().toRhythm,
     lang: uiLang, profile, profiles: () => db.profiles, settings: () => db.settings, save, home: () => renderHome(),
-    tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p), gitaar: (p) => gitaarOf(p), teken: (p) => tekenOf(p),
+    tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p), gitaar: (p) => gitaarOf(p), teken: (p) => tekenOf(p), gevoel: (p) => gevoelOf(p), schaak: (p) => schaakOf(p),
+    checkTrophies: () => { const p = profile(); if (!p) return; const fresh = checkTrophies(p); save(); fresh.forEach((t) => toast(`${t.e} ${ui().trophyNew} ${t.n[uiLang()]}`)); },
     catSVG: (cls) => { const p = profile(); return catSVG(p ? p.cat : { color: 'ginger' }, p ? outfitsFor(p) : [], cls); },
     catName: () => { const p = profile(); return p ? p.cat.name : 'Mimi'; },
     tick: (ok) => { if (profile()) streakTick(ok); },

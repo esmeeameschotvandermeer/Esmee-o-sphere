@@ -1,0 +1,173 @@
+/* Gevoelens (gevoel.js): loaded after piano.css inside the check-in's shadow root; only what the check-in adds. */
+.label{margin:16px 4px 6px;font-weight:900;font-size:15px;color:var(--muted)}
+.card{background:#fff;border-radius:18px;box-shadow:0 3px 0 var(--line);padding:10px 12px}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:800;margin-top:14px}
+.field input{font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.seg{display:flex;gap:6px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 3px 0 var(--line);margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;border-radius:10px;padding:8px;font-weight:800}
+.seg button.on{background:var(--pri);color:#fff}
+.nchip{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;color:#fff;font-weight:900;font-size:14px;vertical-align:middle;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+
+/* The companion */
+.bwrap{flex:none;width:92px;display:grid;place-items:center}
+.bwrap .cat{width:92px;height:82px}
+.bud{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe9c7);box-shadow:0 4px 0 var(--line);display:grid;place-items:center;animation:bob 3s ease-in-out infinite}
+.bud span{font-size:50px;line-height:1}
+.bud.jump{animation:hop .6s ease-out 2}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes hop{40%{transform:translateY(-14px) scale(1.05)}}
+
+/* Home */
+.big-card{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:20px;padding:14px 16px;margin-bottom:12px;text-align:left;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.big-card .e{font-size:36px;width:44px;display:grid;place-items:center}
+.big-card .e .cat{width:46px;height:41px}
+.big-card b{display:block;font-size:20px}
+.big-card small{opacity:.9;font-weight:700}
+.big-card .go{margin-left:auto;font-size:30px;font-weight:900}
+.big-card:active{transform:translateY(3px)}
+.big-card.checkin{background:linear-gradient(135deg,#ff8a5b,#f6c445)}
+.big-card.cards{background:linear-gradient(135deg,#6f8cff,#a46cf0)}
+.big-card.stats{background:linear-gradient(135deg,#2a9d8f,#56c596)}
+.big-card.mate{background:linear-gradient(135deg,#e0569b,#ff8fb8)}
+.quick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:-4px 0 14px}
+.qf{border:0;border-radius:14px;padding:6px 2px;background:color-mix(in srgb,var(--c) 30%,#fff);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 70%,#000 10%);display:flex;flex-direction:column;align-items:center}
+.qf span{font-size:28px;line-height:1.1}
+.qf small{font-size:11px;font-weight:800;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Check-in: the feelings */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ft{border:0;border-radius:18px;padding:10px 4px 8px;background:color-mix(in srgb,var(--c) 28%,#fff);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 75%,#000 10%);display:flex;flex-direction:column;align-items:center;gap:2px}
+.ft .e{font-size:42px;line-height:1.1}
+.ft b{font-size:14px;font-weight:900}
+.ft:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 75%,#000 10%)}
+.ft.unk{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px}
+.ft.unk .e{font-size:32px}
+
+/* Check-in: the meter (1 green to 10 red) */
+.feel-big{display:flex;justify-content:center;margin:6px 0}
+.fb-card{display:flex;flex-direction:column;align-items:center;background:color-mix(in srgb,var(--c) 30%,#fff);border-radius:24px;padding:10px 34px;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 75%,#000 10%)}
+.fb-card .e{font-size:76px;line-height:1.1}
+.fb-card b{font-size:26px;font-weight:900}
+h2.q{text-align:center;font-size:22px;margin:16px 0 8px}
+.meter{background:#fff;border-radius:18px;box-shadow:0 3px 0 var(--line);padding:10px 8px 6px}
+.mrow{display:flex;align-items:flex-end;gap:4px;height:120px}
+.meter.big .mrow{height:190px}
+.mb{flex:1;min-width:0;height:100%;border:0;background:transparent;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.mb i{display:block;width:100%;height:var(--h);border-radius:10px 10px 6px 6px;background:var(--c);opacity:.72;transition:opacity .15s,transform .15s}
+.mb b{font-size:18px;font-weight:900}
+.mb:active i,.mb.on i{opacity:1}
+.mb.on i{transform:scaleY(1.06);transform-origin:bottom}
+.mlab{display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:var(--muted);margin-top:4px}
+
+/* Check-in: the companion talks */
+.chat{display:flex;flex-direction:column;gap:10px;padding-top:6px;padding-bottom:30px}
+.msg{display:flex;align-items:flex-end;gap:8px;animation:in .25s ease-out}
+.msg .av{flex:none;width:56px}
+.msg .av .cat{width:56px;height:50px}
+.msg .av .bud{width:50px;height:50px}
+.msg .av .bud span{font-size:30px}
+.msg .bubble{flex:0 1 auto;font-size:17px}
+.msg .bubble::before{top:auto;bottom:12px}
+.msg.me{justify-content:flex-end}
+.msg.me .bubble{background:var(--pri-bg);border-color:#bfe8d8}
+.msg.me .bubble::before{display:none}
+.dim{color:var(--muted)}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing i{width:8px;height:8px;border-radius:50%;background:#c9bda8;animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.3}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;animation:in .25s ease-out}
+.pick .meter{width:100%}
+.pick-row{display:flex;gap:8px;justify-content:flex-end;width:100%}
+.pick-row.center{justify-content:center}
+.chip{border:0;border-radius:16px;background:#fff;box-shadow:0 3px 0 var(--line);padding:10px 14px;font-size:16px;font-weight:800;text-align:left}
+.chip[style]{background:color-mix(in srgb,var(--c) 30%,#fff)}
+.chip:active{transform:translateY(2px)}
+.chip.on{background:var(--pri-bg);box-shadow:0 3px 0 var(--pri)}
+.chip.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.chip.go{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
+.chip.go:disabled{opacity:.4}
+.acts .chip{flex:1 1 45%}
+.chip .star{display:block;font-size:12px;color:#b07d00}
+.note{flex-direction:column;align-items:stretch}
+.note textarea{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:14px;padding:10px;resize:none;background:#fff;user-select:text;-webkit-user-select:text}
+
+/* Guided activities */
+.act{background:#fff;border-radius:20px;box-shadow:0 3px 0 var(--line);padding:14px;text-align:center;animation:in .25s ease-out}
+.act.done{opacity:.6}
+.act-txt{font-size:20px;font-weight:900;margin:6px 0}
+.act-sub{color:var(--muted);font-weight:700}
+.balloon-wrap{height:170px;display:grid;place-items:center}
+.balloon{width:150px;height:150px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 35% 30%,#ffb3c7,#ef4f7f);transform:scale(.35);box-shadow:inset -10px -12px 0 rgba(0,0,0,.08)}
+.fist{font-size:84px;line-height:1.2;transition:transform .3s}
+.fist.tight{transform:scale(.85);animation:shake .15s infinite}
+.fist.loose{transform:scale(1.1)}
+@keyframes shake{50%{transform:scale(.85) rotate(4deg)}}
+.bignum{font-size:72px;font-weight:900;color:var(--pri-d);line-height:1.2}
+.bignum.pop{animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(1.5);opacity:.3}}
+.dots-row{display:flex;justify-content:center;gap:10px;margin:10px 0}
+.dotb{width:48px;height:48px;border-radius:50%;border:3px dashed #cbbfa8;background:#fff8ec;font-size:22px;font-weight:900;color:#fff}
+.dotb.on{border:0;background:var(--green)}
+
+/* The feeling cards */
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fcard{aspect-ratio:3/4;border:0;border-radius:16px;background:linear-gradient(#fff 0 30%,color-mix(in srgb,var(--c) 55%,#fff));box-shadow:0 4px 0 var(--line),inset 0 0 0 3px #fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px}
+.fcard b{font-size:15px;font-weight:900;color:color-mix(in srgb,var(--c) 60%,#000)}
+.fcard .e{font-size:46px;order:2;margin:auto 0}
+.fcard b{order:1}
+.flip{position:relative;width:min(100%,360px);aspect-ratio:3/4.3;margin:6px auto;perspective:1200px;cursor:pointer}
+.face{position:absolute;inset:0;border-radius:24px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .5s;box-shadow:0 5px 0 var(--line);overflow:hidden}
+.front{background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--c) 75%,#fff),#fff 72%);display:flex;flex-direction:column;align-items:center;padding:18px}
+.back{background:#fff;transform:rotateY(180deg);padding:14px 14px;overflow-y:auto}
+.flip.on .front{transform:rotateY(-180deg)}
+.flip.on .back{transform:rotateY(0)}
+.cf-word{font-size:44px;font-weight:900;color:color-mix(in srgb,var(--c) 55%,#000);letter-spacing:.5px}
+.cf-word::before,.cf-word::after{content:"⁞";margin:0 8px;opacity:.5}
+.cf-e{font-size:150px;line-height:1;margin:auto 0}
+.cb-head{font-size:26px;font-weight:900;color:color-mix(in srgb,var(--c) 55%,#000);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cb-head span{font-size:34px}
+.cb-sec{border:2px solid color-mix(in srgb,var(--c) 60%,#fff);border-radius:14px;padding:6px 10px;margin-top:8px}
+.cb-q{font-weight:900;display:flex;gap:6px;align-items:center;background:color-mix(in srgb,var(--c) 70%,#000 5%);color:#fff;border-radius:10px;padding:3px 10px;width:fit-content;font-size:14px}
+.cb-sec ul{margin:6px 0 2px;padding-left:4px;list-style:none}
+.cb-sec li{font-weight:700;font-size:15px;line-height:1.35}
+.cb-sec li::before{content:"☐ ";color:color-mix(in srgb,var(--c) 70%,#000)}
+
+/* My feelings */
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tiles3 div{background:#fff;border-radius:16px;box-shadow:0 3px 0 var(--line);padding:10px 6px;text-align:center}
+.tiles3 b{display:block;font-size:26px;font-weight:900}
+.tiles3 small{color:var(--muted);font-weight:700}
+.bars{display:flex;flex-direction:column;gap:7px}
+.brow{display:flex;align-items:center;gap:6px}
+.be{font-size:24px;width:30px}
+.bw{width:96px;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bb{flex:1;height:14px;background:#f3ecdf;border-radius:8px;overflow:hidden}
+.bb i{display:block;height:100%;border-radius:8px}
+.bn{font-weight:900;font-size:14px;width:30px;text-align:right}
+.days14{display:flex;justify-content:space-between;gap:2px;padding:10px 6px}
+.dcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.des{display:flex;flex-direction:column;align-items:center;min-height:62px;justify-content:flex-end;font-size:16px;line-height:1.2}
+.des small{font-size:10px;font-weight:800;color:var(--muted)}
+.dd{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#fff;border:2px solid #f3ecdf}
+.dcol>small{font-size:11px;font-weight:800;color:var(--muted)}
+.plist div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f3ecdf;font-weight:800}
+.plist div:last-child{border:0}
+.plist span{color:var(--muted);white-space:nowrap}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hrow{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:16px;box-shadow:0 3px 0 var(--line);padding:8px 10px;border-left:6px solid var(--c)}
+.he{font-size:30px;line-height:1.1}
+.hb{flex:1;min-width:0}
+.hb b{display:block;font-size:16px}
+.hb small{color:var(--muted);font-weight:700}
+.hn{margin:4px 0 0;font-style:italic;font-weight:600}
+.hdel{border:0;background:transparent;font-size:18px;opacity:.5;padding:4px}
+
+/* Pick the companion */
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bpick{border:2px solid var(--line);background:#fff;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 var(--line)}
+.bpick span{font-size:40px;line-height:1.2}
+.bpick .cat{width:60px;height:53px}
+.bpick small{font-weight:800;font-size:12px;text-align:center}
+.bpick.on{border-color:var(--pri);background:var(--pri-bg)}

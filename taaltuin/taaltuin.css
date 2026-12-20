@@ -404,3 +404,24 @@ textarea.type-in { resize: none; font-size: 1.15rem; line-height: 1.35; }
 .trail-cat.flip.walking .cat { animation: bobflip .35s ease-in-out infinite alternate; }
 @keyframes bobflip { from { transform: scaleX(-1) translateY(0); } to { transform: scaleX(-1) translateY(-4px); } }
 @media (max-width: 380px) { .node-in { width: 64px; height: 64px; } .node.boss .node-in { width: 76px; height: 76px; } .buddy-cat, .buddy-cat .cat { width: 96px; } }
+
+/* The menu after picking a child: the check-in on top, then a tile for everything to practise */
+.feel-card { padding: 12px; background: linear-gradient(135deg, #fff4dc, #ffe3ec); border-color: #f6d2b8; }
+.fc-head { display: flex; align-items: center; gap: 8px; }
+.fc-title { flex: 1; text-align: left; display: flex; flex-direction: column; padding: 0; }
+.fc-title b { font-size: 1.2rem; }
+.fc-title small { color: var(--soft); font-weight: 700; }
+.fc-more { flex: none; font-weight: 800; font-size: .85rem; color: var(--leaf-d); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+.fc-quick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+.fq { display: flex; flex-direction: column; align-items: center; border-radius: 14px; padding: 6px 2px 4px; background: color-mix(in srgb, var(--c) 32%, #fff); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000 10%); }
+.fq:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 70%, #000 10%); }
+.fq span { font-size: 1.9rem; line-height: 1.1; }
+.fq small { font-size: .68rem; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; background: #fff; border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 4px 0 var(--line); text-align: left; min-height: 118px; }
+.menu-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.mt-e { font-size: 2.3rem; line-height: 1.1; }
+.mt-t { font-weight: 900; font-size: 1.1rem; }
+.mt-s { font-size: .78rem; font-weight: 700; color: var(--soft); line-height: 1.25; }
+.menu-tile .pc-bar { margin-top: auto; }
+.xp-chip { margin-left: auto; }
