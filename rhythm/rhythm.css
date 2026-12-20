@@ -1270,3 +1270,14 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .fx-try small,.fx-week-c small,.fx-memo small{display:block;color:var(--muted);font-size:12.5px}
 .fx-week-c{background:var(--accent-soft);border-color:transparent}
 .fx-wins{list-style:none;padding:0;margin:0 0 6px}.fx-wins li{padding:8px 0;border-bottom:1px solid var(--border);font-size:15px}.fx-wins li:last-child{border-bottom:none}
+/* Next up: one slim line under Pom */
+.fx-nu{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.fx-nu-i{font-size:26px;width:34px;text-align:center;flex:none}
+.fx-nu-t{flex:1;min-width:0}
+.fx-nu-t small{display:block;color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.fx-nu-t b{display:block;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fx-nu-t .fx-nu-h{text-transform:none;letter-spacing:0;font-weight:600;color:var(--rasp-strong);font-size:12.5px;margin-top:2px}
+.fx-nu .btn{flex:none;padding:6px 10px}
+.fx-nu.still{background:var(--rasp-soft);border-color:transparent}
+.fx-nu.empty .fx-nu-t b{font-weight:600;color:var(--muted)}
+.fold-body>.fx-now .fx-go{margin-top:10px}

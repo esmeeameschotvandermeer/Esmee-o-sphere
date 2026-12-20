@@ -359,10 +359,11 @@ function fold(id, title, status, body, defOpen) {
   return `<details class="card fold" data-fold="${id}" ${open ? 'open' : ''}><summary><span class="ft">${title}</span><small>${status}</small></summary><div class="fold-body">${body}</div></details>`;
 }
 // Today: the scene, the trio and one calm list. Everything else is one tap away.
-function todayBody(k, d) {
+// Pom's scene is always on top; "after" goes right below it (next up, gifts, focus), "end" after the day list.
+function todayBody(k, d, after = '', end = '') {
   const isT = k === keyOf(today());
   const gentle = modeOf() === 'gentle' || (isT && lowSpoons(k));
-  return (isT ? giftCard() : '') + sceneCard(k, d) + (isT ? spoonCard(k) + cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + (isT ? wrappedCard() + finishedCard() : '');
+  return sceneCard(k, d) + after + (isT ? spoonCard(k) + cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + end + (isT ? wrappedCard() + finishedCard() : '');
 }
 // The full editor for a day: every fold, on its own page.
 function dayEditBody(k, d) {

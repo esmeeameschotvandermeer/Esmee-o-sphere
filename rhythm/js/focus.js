@@ -216,15 +216,27 @@ function fxMakeNudge() {
   const k = keyOf(today()), no = FXL.nudgeNo && FXL.nudgeNo.k === k ? FXL.nudgeNo.refs : [];
   const q = fxQueue().find(x => !no.includes(x.ref)); ui.fxNudge = q ? { ref: q.ref, t: q.t, ico: q.ico } : null;
 }
-function fxNudgeCard() {
-  const n = ui.fxNudge; if (!n) return '';
-  if (!fxQueue().some(q => q.ref === n.ref)) { ui.fxNudge = null; return ''; }
-  return `<section class="card fx-nudge"><div class="fx-nudge-r"><span class="fx-nudge-i">${esc(n.ico)}</span><div><small>Still waiting for you</small><b>${esc(n.t)}</b></div></div>
-    <div class="btn-row"><button class="btn primary sm" data-act="fx-nudge-start">⏱️ Do it now, 5 min</button><button class="btn sm" data-act="fx-nudge-done">✓ Already done</button><button class="btn sm soft" data-act="fx-nudge-no">Not now</button></div></section>`;
+/* ================= Today: next up under Pom, then Focus and Look back as folds ================= */
+// One slim line right under Pom: the single next thing, and a heads-up when an anchor is near.
+function fxNextUp() {
+  const q = fxQueue()[0], { next, now } = fxBlock(), soon = next && toMin(next.at) - now <= 60 ? next : null, n = ui.fxNudge;
+  const still = q && n && n.ref === q.ref;
+  const heads = soon ? `<small class="fx-nu-h">⏳ ${esc(fmtGap(toMin(soon.at) - now))} until ${esc(soon.ico)} ${esc(fxText(soon.t))}</small>` : '';
+  if (!q) return `<section class="card fx-nu empty"><span class="fx-nu-i">🌿</span><div class="fx-nu-t"><small>Next up</small><b>Nothing waiting right now</b>${heads}</div><button class="btn sm" data-act="nav" data-view="plan">📋 Plan</button></section>`;
+  return `<section class="card fx-nu ${still ? 'still' : ''}"><span class="fx-nu-i">${esc(q.ico)}</span><div class="fx-nu-t"><small>${still ? 'Still waiting for you' : 'Next up'}</small><b>${esc(q.t)}</b>${heads}</div>
+    <button class="btn primary sm" data-act="fx-one" aria-label="Do it: ${esc(q.t)}">▶ Do it</button><button class="btn sm" data-act="fx-nu-start" aria-label="Start 5 minutes on ${esc(q.t)}">⏱️ 5 min</button></section>`;
 }
-
-/* ================= Today: what's now, your musts and the look-backs ================= */
-function fxTodayCards() { return fxNudgeCard() + fxNowCard() + fxMustCard() + fxLookCards(); }
+// Folded sections, closed at first; Rhythm remembers how you left them (see the toggle listener below).
+function fxFocusFold() {
+  const L = fxTodos('today').filter(x => x.b === 'must'), left = L.filter(x => !x.done).length, old = fxTodos('old').length, { next, now } = fxBlock();
+  const st = [L.length ? (left ? `${plural(left, 'must')} to go` : 'musts done ✓') : '', old ? `${old} from before` : '', next ? `${fmtGap(toMin(next.at) - now)} until ${fxText(next.t)}` : ''].filter(Boolean).join(' · ') || 'timer, routines, work along';
+  return fold('fxfocus', '🧭 Focus', esc(st), fxNowCard() + fxMustCard(), false);
+}
+function fxLookFold() {
+  const body = fxLookCards(); if (!body) return '';
+  const st = [/fx-week-c/.test(body) ? '🗓️ your week is ready' : '', /fx-memo/.test(body) ? '💡 what helped before' : '', /fx-help/.test(body) ? '🌟 what helped today?' : '', /fx-try/.test(body) ? '🎯 this week\'s try' : ''].filter(Boolean).join(' · ');
+  return fold('fxlook', '🌟 Look back', st, body, false);
+}
 function fxNowCard() {
   const { prev, next, now } = fxBlock(), k = keyOf(today()), d = state.days[k] || {};
   let blk = '';
@@ -531,13 +543,11 @@ document.addEventListener('click', e => {
     case 'fx-one': fxOpenOne(); break;
     case 'fx-one-done': { const q = fxQueue()[0]; if (!q) break; if (T && T.ref === q.ref) fxTimerStop(); fxRefDone(q.ref); fxVib(30); if (q.kind) toast(`✓ ${q.t}`); fxRedraw(); break; }
     case 'fx-one-start': { const q = fxQueue()[0]; if (q) fxTimerStart(5, q.t, { kind: 'start', ref: q.ref, ico: q.ico }); fxSheetRedraw(); break; }
-    case 'fx-one-skip': { const q = fxQueue()[0]; if (q) ui.fxSkip = [...(ui.fxSkip || []).filter(r => r !== q.ref), q.ref]; fxSheetRedraw(); break; }
+    case 'fx-one-skip': { const q = fxQueue()[0]; if (q) { ui.fxSkip = [...(ui.fxSkip || []).filter(r => r !== q.ref), q.ref]; if (ui.fxNudge && ui.fxNudge.ref === q.ref) ui.fxNudge = null; } fxSheetRedraw(); render(); break; }
     case 'fx-one-no': { const q = fxQueue()[0]; if (q && q.kind) { rtMark(q.kind, q.i, 'no'); fxRedraw(); } break; }
     case 'fx-dump-go': fxGoPlan(true); break;
     // the nudge
-    case 'fx-nudge-start': { const n = ui.fxNudge; if (!n) break; fxTimerStart(5, n.t, { kind: 'start', ref: n.ref, ico: n.ico }); ui.fxNudge = null; render(); openSheet({ kind: 'fx-timer' }); break; }
-    case 'fx-nudge-done': { const n = ui.fxNudge; if (!n) break; fxRefDone(n.ref); ui.fxNudge = null; render(); break; }
-    case 'fx-nudge-no': { const n = ui.fxNudge; if (!n) break; const N = FXL.nudgeNo && FXL.nudgeNo.k === k ? FXL.nudgeNo : (FXL.nudgeNo = { k, refs: [] }); N.refs.push(n.ref); fxlSave(); ui.fxNudge = null; render(); break; }
+    case 'fx-nu-start': { const q = fxQueue()[0]; if (!q) break; fxTimerStart(5, q.t, { kind: 'start', ref: q.ref, ico: q.ico }); ui.fxNudge = null; render(); openSheet({ kind: 'fx-timer' }); break; }
     // routine cards
     case 'fx-cards': fxOpenCards(t.dataset.k); break;
     case 'fx-card-go': { const L = state.settings.routine[sheet.k] || []; sheet.i = Math.max(0, Math.min(L.length, sheet.i + Number(t.dataset.d))); renderSheet(); break; }
@@ -610,6 +620,9 @@ document.addEventListener('change', e => {
     save(); render(); }
   else if (t.dataset.fxSet) { const S = fx().set, f = t.dataset.fxSet; if (f === 'warn') S.warn = Number(t.value) || 0; else S[f] = t.checked; save(); if (f === 'awake') fxAwake(!!fxT() && S.awake); render(); }
 });
+// Folds on Today and Plan: remember open or closed on this phone.
+const FX_FOLDS = ['fxfocus', 'fxlook', 'fxset'];
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold') && FX_FOLDS.includes(f.dataset.fold)) { FXL.fold = Object.assign({}, FXL.fold, { [f.dataset.fold]: f.open }); fxlSave(); } }, true);
 // Swipe between routine cards.
 let fxSw = null;
 document.addEventListener('touchstart', e => { const c = e.target.closest && e.target.closest('[data-fx-swipe]'); fxSw = c ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
@@ -635,6 +648,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // Runs once your days are loaded (from events.js).
 function fxBoot() {
+  for (const id of FX_FOLDS) if (FXL.fold && typeof FXL.fold[id] === 'boolean') ui.fold[id] = FXL.fold[id];
   fxBar(); if (fxT()) { fxLoop(); fxAwake(true); if (fxT().rang) setTimeout(fxShowDone, 400); }
   fxMakeNudge(); if (!sheet) render();
   fxWatch(); setInterval(fxWatch, 30000);
