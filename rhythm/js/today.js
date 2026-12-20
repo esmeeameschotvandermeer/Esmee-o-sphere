@@ -49,13 +49,14 @@ function applyTheme() { document.documentElement.dataset.look = state.settings.l
 function renderDay() {
   // Every day uses the calm Today layout; past days leave out the today-only parts.
   const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
-  let h = '';
+  // Pom's scene always comes first; everything else follows below it (see todayBody).
+  let h = isToday ? fxNextUp() + feelTodayCard() + giftCard() : '';
   if (!Object.keys(state.days).length && autoCopies.length) h += autoOfferCard();
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) h += feelTodayCard() + fxTodayCards();
-  return h + todayBody(k, d);
+  if (isToday) h += fxFocusFold();
+  return todayBody(k, d, h, isToday ? fxLookFold() : '');
 }
 function introCard() {
   return `<section class="card intro"><h2>Welcome to Rhythm</h2>

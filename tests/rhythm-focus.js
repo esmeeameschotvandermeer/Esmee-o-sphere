@@ -20,12 +20,19 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   let P = await boot();
   await home(P);
 
-  // 1. Today: what's now, with the anchors of the day
-  check('Today shows the "now" card with just one thing, timer and work along', await P.$('.fx-now [data-act="fx-one"]') !== null && await P.$('.fx-now [data-act="fx-timer"]') !== null && await P.$('.fx-now [data-act="fx-body"]') !== null);
+  // 1. Today: Pom on top, next up right below, the rest folded
+  check('Pom\'s scene is the first thing on Today', await P.evaluate(() => document.querySelector('#main > *').matches('.scene')));
+  check('right under Pom: one slim next-up line', await P.evaluate(() => { const s = document.querySelector('#main > .scene'); return s.nextElementSibling && s.nextElementSibling.matches('.fx-nu'); }));
+  check('Focus is folded away, closed at first', await P.$('details[data-fold="fxfocus"]:not([open])') !== null);
+  await P.click('details[data-fold="fxfocus"] summary');
+  check('opening Focus is remembered on this phone', await P.evaluate(() => JSON.parse(localStorage.getItem('rhythm.focus')).fold.fxfocus === true));
+  check('Focus holds the now card with just one thing, timer and work along', await P.$('.fx-now [data-act="fx-one"]') !== null && await P.$('.fx-now [data-act="fx-timer"]') !== null && await P.$('.fx-now [data-act="fx-body"]') !== null);
   check('the Plan tab is in the tab bar', await P.$('.tabbar [data-view="plan"]') !== null);
   await P.evaluate(() => { const n = nowMin(), hm = m => pad(Math.floor(((m + 1440) % 1440) / 60)) + ':' + pad(((m + 1440) % 1440) % 60);
     fx().anchors = [{ id: 'a1', t: 'Coffee', ico: '☕', at: hm(n - 30), rt: 'morn', dd: 'all' }, { id: 'a2', t: 'Leave for work', ico: '🚗', at: hm(n + 10), rt: '', dd: 'all' }]; save(); render(); });
   check('the card shows how long until the next anchor', /10 minutes until Leave for work/.test(await P.textContent('.fx-now')));
+  check('next up warns when an anchor is near', /10 minutes until 🚗 Leave for work/.test(await P.textContent('.fx-nu')));
+  check('the folded Focus says what is inside', /until Leave for work/.test(await P.textContent('details[data-fold="fxfocus"] summary')));
   check('a shrinking bar shows the time left', await P.$('.fx-now .fx-left i') !== null);
   check('the routine linked to the current anchor can open as cards', await P.$('.fx-now [data-act="fx-cards"][data-k="morn"]') !== null);
   await shot(P, 'today-now.png');
@@ -144,12 +151,14 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('a break is a 5-minute timer', await P.evaluate(() => fxT().kind === 'break' && fxT().mins === 5));
   await P.evaluate(() => { fxTimerStop(); closeSheet(); });
 
-  // 10. The nudge when you open Rhythm
+  // 10. The nudge when you open Rhythm: next up says it is still waiting
   await P.evaluate(() => { ui.fxSkip = []; fxMakeNudge(); ui.view = 'day'; render(); });
-  check('opening Rhythm shows one thing still waiting', await P.$('.fx-nudge') !== null && /Still waiting/.test(await P.textContent('.fx-nudge')));
-  await shot(P, 'nudge.png', '.fx-nudge');
-  await P.click('[data-act="fx-nudge-no"]');
-  check('not now hides it, and it stays away for that thing today', await P.$('.fx-nudge') === null && await P.evaluate(() => { const r = FXL.nudgeNo.refs[0]; fxMakeNudge(); return !ui.fxNudge || ui.fxNudge.ref !== r; }));
+  check('opening Rhythm shows one thing still waiting, under Pom', await P.$('.fx-nu.still') !== null && /Still waiting/.test(await P.textContent('.fx-nu')));
+  await shot(P, 'nudge.png', '.fx-nu');
+  await P.click('.fx-nu [data-act="fx-nu-start"]');
+  check('⏱️ 5 min starts on that thing straight away', await P.evaluate(() => fxT() && fxT().kind === 'start' && fxT().ref === fxQueue()[0].ref));
+  await P.evaluate(() => { fxTimerStop(); closeSheet(); render(); });
+  check('after that it is simply next up again', await P.$('.fx-nu.still') === null && await P.$('.fx-nu') !== null);
 
   // 11. Food: the hunger check, what do I eat now, a five-minute wait
   await P.evaluate(() => { ui.fxNudge = null; ui.view = 'food'; ui.fdTab = 'day'; render(); });
@@ -184,6 +193,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('what helped is counted over the last weeks', await P.evaluate(() => fxHelpedTop()[0] === 'A timer'));
   await P.evaluate(() => { const d = dayOf(keyOf(today()), true); d.enough = true; FXL.memoDone = null; ui.view = 'day'; render(); });
   check('on a hard day, Today shows what helped before', await P.$('.fx-memo') !== null && /A timer/.test(await P.textContent('.fx-memo')));
+  check('look back is a fold below the day, saying what waits inside', /what helped before/.test(await P.textContent('details[data-fold="fxlook"] summary')));
   await P.evaluate(() => { const d = state.days[keyOf(today())]; delete d.enough; save(); });
   const wk = await P.evaluate(() => keyOf(addDays(mondayOf(today()), -7)));
   await P.evaluate(w => { openSheet({ kind: 'fx-week', k: w }); }, wk);
