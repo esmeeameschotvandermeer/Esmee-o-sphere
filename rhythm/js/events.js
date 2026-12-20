@@ -209,6 +209,15 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
+    case 'gf-add': addGood(t.dataset.v); break;
+    case 'gf-del': delGood(t.dataset.id); break;
+    case 'gf-pair': if (sheet) closeSheet(); openPair(); break;
+    case 'gf-pair-pick': { const pr = PAIRS[Number(t.dataset.i)]; if (pr) pairPick(pr[1]); break; }
+    case 'gf-pair-own': { const v = str(($('#gf-own') || {}).value, 80); if (v) pairPick(v); else toast('Type what you had with it first.'); break; }
+    case 'gf-go': ui.view = 'food'; ui.fdTab = 'day'; ui.date = today(); render(); window.scrollTo(0, 0); break;
+    case 'gf-ate': feelJustAte(t.dataset.v); break;
+    case 'gf-feel': feelRate(t.dataset.id, Number(t.dataset.v)); break;
+    case 'gf-feel-skip': feelSkip(t.dataset.id); break;
     case 'morn': case 'wind': rtMark(act, Number(t.dataset.i)); render(); if (sheet && (sheet.kind === 'morning' || sheet.kind === 'evening')) { sheet.keepScroll = true; renderSheet(); } break;
     case 'rt-no': rtMark(t.dataset.k, Number(t.dataset.i), 'no'); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'rt-rest-no': rtRestNo(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;

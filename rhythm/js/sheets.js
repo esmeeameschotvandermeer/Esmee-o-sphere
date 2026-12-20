@@ -38,6 +38,7 @@ function renderSheet() {
   else if (sheet.kind === 'wrapped') [title, body, foot] = wrappedSheet();
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
   else if (sheet.kind === 'nx') [title, body, foot] = nxSheet();
+  else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
   // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.
@@ -273,7 +274,10 @@ function saveMeal() {
   else { d.meals = d.meals || {}; d.meals[sheet.slot] = f; }
   // Remember new foods as dishes so they're quick to pick next time.
   for (const it of f.items) if (!state.dishes.some(x => x.name.toLowerCase() === it.name.toLowerCase())) state.dishes.push({ id: uid(), name: it.name, kcal: it.kcal, slots: sheet.slot === 'extra' ? [] : [sheet.slot], ...(it.p ? { p: it.p } : {}) });
-  save(); closeSheet(); render(); toast('Saved');
+  save(); closeSheet(); render();
+  // Just eaten? The "how do you feel" question is waiting for the next 15 minutes.
+  if (k === keyOf(today()) && feelPending() && ui.view !== 'food') toast('Saved', { label: 'How do I feel?', fn: () => { ui.view = 'food'; ui.fdTab = 'day'; ui.date = today(); render(); window.scrollTo(0, 0); } });
+  else toast('Saved');
 }
 
 // Pause: notice, check hunger, surf the urge, choose.
@@ -461,6 +465,7 @@ function pauseSheet() {
   return ['🌊 Well done', `<div class="kind-box">${drop ? `<p><b>The urge went from ${p.u1} to ${p.u2}.</b></p>` : ''}
     <p>${p.choice === 'craft' ? 'Enjoy your crafting. Put on some music, settle in, and let your hands take over. It\'s noted as crafting for today.' : p.choice === 'enjoy' ? 'Enjoy it: sit down, take your time, and taste it. When it\'s done, it\'s done. No guilt needed.' : `Good choice${p.alt ? `: ${esc(p.alt.toLowerCase())}` : ''}. If the urge comes back, that's normal. You can pause again.`}</p>
     <p>Stopping to notice is the skill. Whatever you chose is okay.</p></div>
+    ${p.choice === 'enjoy' ? '<button class="btn gf-treat" data-act="gf-pair">🍫 Give it a partner? Ideas</button>' : ''}
     <div class="field"><span class="lab">What helped, even a little?</span><div class="chips">${HELPS.map(([id, e, l]) => `<button class="chip calm ${(p.helped || []).includes(id) ? 'on' : ''}" data-act="p-helped" data-v="${id}" aria-pressed="${(p.helped || []).includes(id)}">${e} ${esc(l)}</button>`).join('')}</div><p class="hint">I'll remember, and remind you next time.</p></div>`,
     '<span class="spacer"></span><button class="btn calm" data-act="close">Close</button>'];
 }
