@@ -1,0 +1,9 @@
+{
+  "appId": "app.unolinguo.kids",
+  "appName": "Unolinguo",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

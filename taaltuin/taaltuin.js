@@ -34,16 +34,16 @@
   // How each difficulty level plays. Higher = more words, longer sentences, more typing and listening,
   // more answer options, fewer pictures and (for Greek and Japanese) no latin letters until the answer.
   const DIFF = [null,
-    { pool: 8, tiers: [], sent: [], w: { pickPic: 3, toTarget: 2, toNative: 3 }, choices: 3, len: 8, pics: true, rom: true },
-    { pool: 8, tiers: [1], sent: ['buildNative'], w: { pickPic: 1, toTarget: 3, toNative: 2, listen: 2 }, choices: 4, len: 10, pics: true, rom: true },
-    { pool: 16, tiers: [1], sent: ['buildNative', 'buildTarget'], w: { pickPic: 1, toTarget: 3, toNative: 2, listen: 2 }, choices: 4, len: 10, pics: true, rom: true },
-    { pool: 16, tiers: [1, 2], sent: ['buildNative', 'buildTarget'], w: { toTarget: 2, toNative: 1, listen: 2, type: 2 }, choices: 4, len: 11, pics: true, rom: true },
-    { pool: 16, tiers: [1, 2], sent: ['buildTarget', 'buildListen', 'buildNative'], w: { toTarget: 2, toNative: 1, listen: 2, type: 3 }, choices: 5, len: 12, pics: true, rom: true },
-    { pool: 16, tiers: [2], sent: ['buildTarget', 'buildListen'], w: { toTarget: 1, toNative: 1, listen: 2, type: 3 }, choices: 5, len: 12, pics: false, rom: true },
-    { pool: 16, tiers: [2, 3], sent: ['buildTarget', 'buildListen'], w: { toTarget: 1, listen: 2, type: 3 }, choices: 5, len: 13, pics: false, rom: false },
-    { pool: 16, tiers: [2, 3], sent: ['buildTarget', 'buildListen', 'typeSentence'], w: { toTarget: 1, listen: 3, type: 3 }, choices: 6, len: 13, pics: false, rom: false },
-    { pool: 16, tiers: [3], sent: ['buildTarget', 'buildListen', 'typeSentence'], w: { listen: 2, type: 4, toTarget: 1 }, choices: 6, len: 14, pics: false, rom: false, extra: 5 },
-    { pool: 16, tiers: [1, 2, 3], sent: ['buildListen', 'typeSentence', 'buildTarget'], w: { listen: 2, type: 4, toTarget: 1 }, choices: 6, len: 15, pics: false, rom: false, extra: 6 },
+    { tiers: [], sent: [], w: { pickPic: 3, toTarget: 2, toNative: 3 }, choices: 3, len: 8, pics: true, rom: true },
+    { tiers: [1], sent: ['buildNative'], w: { pickPic: 1, toTarget: 3, toNative: 2, listen: 2 }, choices: 4, len: 10, pics: true, rom: true },
+    { tiers: [1], sent: ['buildNative', 'buildTarget'], w: { pickPic: 1, toTarget: 3, toNative: 2, listen: 2 }, choices: 4, len: 10, pics: true, rom: true },
+    { tiers: [1, 2], sent: ['buildNative', 'buildTarget'], w: { toTarget: 2, toNative: 1, listen: 2, type: 2 }, choices: 4, len: 11, pics: true, rom: true },
+    { tiers: [1, 2], sent: ['buildTarget', 'buildListen', 'buildNative'], w: { toTarget: 2, toNative: 1, listen: 2, type: 3 }, choices: 5, len: 12, pics: true, rom: true },
+    { tiers: [2], sent: ['buildTarget', 'buildListen'], w: { toTarget: 1, toNative: 1, listen: 2, type: 3 }, choices: 5, len: 12, pics: false, rom: true },
+    { tiers: [2, 3], sent: ['buildTarget', 'buildListen'], w: { toTarget: 1, listen: 2, type: 3 }, choices: 5, len: 13, pics: false, rom: false },
+    { tiers: [2, 3], sent: ['buildTarget', 'buildListen', 'typeSentence'], w: { toTarget: 1, listen: 3, type: 3 }, choices: 6, len: 13, pics: false, rom: false },
+    { tiers: [3], sent: ['buildTarget', 'buildListen', 'typeSentence'], w: { listen: 2, type: 4, toTarget: 1 }, choices: 6, len: 14, pics: false, rom: false, extra: 5 },
+    { tiers: [1, 2, 3], sent: ['buildListen', 'typeSentence', 'buildTarget'], w: { listen: 2, type: 4, toTarget: 1 }, choices: 6, len: 15, pics: false, rom: false, extra: 6 },
   ];
 
   // ---------- the cat ----------
@@ -248,6 +248,10 @@
       SENTS.push(o); BY_ID[o.id] = o; return o;
     });
   });
+  // Not every word is written in every language yet: only use items that exist in both of the kid's languages.
+  const usable = (o, p = profile()) => !p || (!!o.t[p.target] && !!o.t[p.native]);
+  const pw = (pa) => pa.w.filter((o) => usable(o));
+  const ps = (pa) => pa.s.filter((o) => usable(o));
 
   // ---------- storage ----------
   function load() {
@@ -362,6 +366,13 @@
   const full = (o, l) => o.t[l] + (o.r[l] ? ` (${o.r[l]})` : '');
 
   // ---------- speech ----------
+  // In the Android app (Capacitor) the built-in browser can't speak, so we use Android's own
+  // text-to-speech through the TextToSpeech plugin; in a normal browser we use speechSynthesis.
+  const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const PLUG = (NATIVE && window.Capacitor.Plugins) || {};
+  const nTTS = PLUG.TextToSpeech || null;
+  let nativeLangs = null; // language codes Android can speak, once known
+  if (nTTS) nTTS.getSupportedLanguages().then((r) => { nativeLangs = (r && r.languages || []).map((l) => String(l).toLowerCase().replace('_', '-')); }).catch(() => {});
   let voices = [];
   function loadVoices() { try { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
   loadVoices();
@@ -372,8 +383,12 @@
     return list.find((v) => v.lang.toLowerCase().replace('_', '-') === code && v.localService) ||
       list.find((v) => v.lang.toLowerCase().replace('_', '-') === code) || list[0] || null;
   }
-  const canSpeak = (lang) => !!(window.speechSynthesis && voiceFor(lang));
+  const canSpeak = (lang) => nTTS ? (!nativeLangs || nativeLangs.some((l) => l.startsWith(lang))) : !!(window.speechSynthesis && voiceFor(lang));
   function speak(text, lang, slow) {
+    if (nTTS) {
+      nTTS.stop().catch(() => {}).then(() => nTTS.speak({ text, lang: LANG[lang].tts, rate: slow ? 0.6 : 0.9, pitch: 1.05, volume: 1, category: 'playback' })).catch(() => {});
+      return;
+    }
     if (!window.speechSynthesis) return;
     try {
       speechSynthesis.cancel();
@@ -383,7 +398,10 @@
       speechSynthesis.speak(u);
     } catch (e) { /* no speech */ }
   }
-  const hush = () => { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
+  const hush = () => {
+    if (nTTS) { nTTS.stop().catch(() => {}); return; }
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  };
 
   // ---------- little sounds ----------
   let actx = null;
@@ -409,8 +427,13 @@
   };
 
   // ---------- sharing ----------
-  const appUrl = () => location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
-  function shareWA(text) { window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${appUrl()}`)}`, '_blank', 'noopener'); }
+  const WEB_URL = 'https://esmeeameschotvandermeer.github.io/Esmee-o-sphere/taaltuin/';
+  const appUrl = () => NATIVE ? WEB_URL : location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+  function shareWA(text) {
+    // the Android app opens Android's share menu, where WhatsApp is one of the choices
+    if (NATIVE && PLUG.Share) { PLUG.Share.share({ title: APP, text: `${text}\n${appUrl()}`, dialogTitle: APP }).catch(() => {}); return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${appUrl()}`)}`, '_blank', 'noopener');
+  }
   function shareAny(text) {
     if (navigator.share) navigator.share({ title: APP, text, url: appUrl() }).catch(() => {});
     else shareWA(text);
@@ -680,9 +703,9 @@
     show(`<div class="sheet-page">
       <h2>${pa.emoji} ${esc(pathTitle(pa))}</h2>
       <h3>${esc(s.words)}</h3>
-      <div class="wordlist">${pa.w.map((w) => `<button class="wl-row" data-say="${esc(w.t[tl])}"><span class="wl-e">${w.emoji}</span><span class="wl-t"><b>${lab(w, tl)}</b><small>${esc(w.t[nl])}</small></span><span class="stars">${stars(w.id)}</span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
+      <div class="wordlist">${pw(pa).map((w) => `<button class="wl-row" data-say="${esc(w.t[tl])}"><span class="wl-e">${w.emoji}</span><span class="wl-t"><b>${lab(w, tl)}</b><small>${esc(w.t[nl])}</small></span><span class="stars">${stars(w.id)}</span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
       <h3>${esc(s.sentences)}</h3>
-      <div class="wordlist">${pa.s.map((x) => `<button class="wl-row" data-say="${esc(x.t[tl])}"><span class="wl-t"><b>${lab(x, tl)}</b><small>${esc(x.t[nl])}</small></span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
+      <div class="wordlist">${ps(pa).map((x) => `<button class="wl-row" data-say="${esc(x.t[tl])}"><span class="wl-t"><b>${lab(x, tl)}</b><small>${esc(x.t[nl])}</small></span>${voice ? '<span class="spk">🔊</span>' : ''}</button>`).join('')}</div>
       <div class="row-btns"><button class="primary" id="back">${esc(s.back)}</button></div>
     </div>`, 'screen-edit');
     $$('.wl-row').forEach((b) => b.onclick = () => speak(b.dataset.say, tl));
@@ -827,8 +850,8 @@
       if (bad.has(norm(w.t[p.target])) || bad.has(norm(w.t[p.native]))) return;
       bad.add(norm(w.t[p.target])); bad.add(norm(w.t[p.native])); out.push(w);
     };
-    shuffle(pool || word.path.w).forEach(tryAdd);
-    if (out.length < n) shuffle(WORDS).forEach(tryAdd);
+    shuffle(pool || pw(word.path)).forEach(tryAdd);
+    if (out.length < n) shuffle(WORDS.filter((o) => usable(o, p))).forEach(tryAdd);
     return out;
   }
   function uniq(list) {
@@ -845,10 +868,24 @@
     return entries[0][0];
   }
 
+  // Words are ordered from easy to harder and split into up to 6 groups. Difficulty 1 to 6 each bring the
+  // next group of new words (mixed with a few from earlier groups), 7 and 8 practise each half, 9 and 10 everything.
+  // Each difficulty 1-8 brings its own group of about 12 new words (plus a few to review);
+  // difficulties 9 and 10 mix the whole path.
+  function wordsFor(pa, d) {
+    const all = pw(pa), nG = Math.max(1, Math.min(8, Math.ceil(all.length / 12))), size = Math.ceil(all.length / nG);
+    const g = Array.from({ length: nG }, (_, i) => all.slice(i * size, (i + 1) * size));
+    if (d <= 8) {
+      const gi = Math.min(d - 1, nG - 1);
+      return g[gi].concat(shuffle(g.slice(0, gi).flat()).slice(0, 6));
+    }
+    return all;
+  }
+
   function buildLevel(pa, d, k) {
     const p = profile(), c = course(p), D = DIFF[d], voice = canSpeak(p.target);
-    const W = pa.w.slice(0, D.pool);
-    const S = pa.s.filter((x) => D.tiers.includes(x.tier));
+    const W = wordsFor(pa, d);
+    const S = ps(pa).filter((x) => D.tiers.includes(x.tier));
     const size = Math.ceil(W.length / 4);
     const chunks = [0, 1, 2, 3].map((i) => W.slice(i * size, (i + 1) * size));
     let focus, nSent;
@@ -1189,7 +1226,8 @@
     const want = pairs(x);
     const wantSet = new Set(want.map((q) => norm(q.t)));
     const pool = [];
-    shuffle(SENTS.filter((o) => o !== x && o.path === x.path)).concat(shuffle(SENTS).slice(0, 20)).forEach((o) => pairs(o).forEach((q) => {
+    const okS = SENTS.filter((o) => o !== x && usable(o));
+    shuffle(okS.filter((o) => o.path === x.path)).concat(shuffle(okS).slice(0, 20)).forEach((o) => pairs(o).forEach((q) => {
       if (!wantSet.has(norm(q.t)) && !pool.some((z) => norm(z.t) === norm(q.t))) pool.push(q);
     }));
     const nExtra = (L && L.D.extra) || Math.min(4, 2 + Math.floor(want.length / 3));
@@ -1319,5 +1357,5 @@
 
   // ---------- go ----------
   if (profile()) renderHome(); else renderProfiles();
-  window.TT_DEBUG = { db: () => db, lesson: () => L, WORDS, SENTS, DIFF };
+  window.TT_DEBUG = { db: () => db, lesson: () => L, WORDS, SENTS, DIFF, PATHS, buildLevel };
 })();
