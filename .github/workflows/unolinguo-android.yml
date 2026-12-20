@@ -62,6 +62,11 @@ jobs:
           cd android && ./gradlew --no-daemon assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Unolinguo-$UNO_VERSION_NAME-test.apk"
 
+      - name: Check the app files are packed inside the APK
+        working-directory: .
+        run: |
+          unzip -l Unolinguo-*.apk | grep -E 'assets/public/(index.html|taaltuin.js|words.js)' | tee /dev/stderr | wc -l | grep -qx 3
+
       - uses: actions/upload-artifact@v4
         with:
           name: unolinguo-apk
