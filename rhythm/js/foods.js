@@ -300,7 +300,7 @@ const FD_TABS = [['day', '🍽️ Day'], ['book', '📖 Cookbook'], ['mine', '�
 function renderFood() {
   if (!FD_TABS.some(x => x[0] === ui.fdTab)) ui.fdTab = 'day';
   const tabs = `<div class="jr-tabs fd-tabs" role="tablist">${FD_TABS.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.fdTab ? 'on' : ''}" aria-selected="${id === ui.fdTab}" data-act="fd-tab" data-to="${id}">${l}</button>`).join('')}</div>`;
-  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : ui.fdTab === 'book' ? foodBookTab() : plannedToday(keyOf(ui.date)) + foodGoodTop() + foodDayTab() + foodGoodBottom());
+  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : ui.fdTab === 'book' ? foodBookTab() : plannedToday(keyOf(ui.date)) + fxHungerCard() + foodGoodTop() + foodDayTab() + foodGoodBottom());
 }
 // Good things and the after-eating check: only on today. While the 15 minutes run, the question comes first.
 function foodGoodTop() { if (keyOf(ui.date) !== keyOf(today())) return ''; return (feelPending() ? feelCard() : '') + goodCard(); }

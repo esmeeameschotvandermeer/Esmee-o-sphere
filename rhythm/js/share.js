@@ -387,12 +387,13 @@ function eatCheckTime() { const l = toMin(mealDef('lunch').time) ?? 750, d = toM
 function remindersIcs() {
   const W = state.settings.windDown, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const start = keyOf(addDays(today(), 1)).replace(/-/g, ''), name = pomOn() ? pomName() : 'Rhythm';
-  const ev = (id, hm, title, text) => ['BEGIN:VEVENT', `UID:rhythm-${id}@rhythm-app`, `DTSTAMP:${stamp}`, `DTSTART:${start}T${hm.replace(':', '')}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${text}`, 'TRANSP:TRANSPARENT',
+  const ev = (id, hm, title, text, dd) => ['BEGIN:VEVENT', `UID:rhythm-${id}@rhythm-app`, `DTSTAMP:${stamp}`, `DTSTART:${start}T${hm.replace(':', '')}00`, 'DURATION:PT10M', dd === 'wk' ? 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : dd === 'we' ? 'RRULE:FREQ=WEEKLY;BYDAY=SA,SU' : 'RRULE:FREQ=DAILY', `SUMMARY:${title}`, `DESCRIPTION:${text}`, 'TRANSP:TRANSPARENT',
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT'];
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Rhythm',
     ...ev('wake', W.wake, '🌅 Good morning from Rhythm', `${name} says good morning. Open Rhythm for your morning routine.`),
     ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
     ...ev('eat', eatCheckTime(), '🍽️ Have you eaten?', `A gentle check from ${name}. If it has been a while, a small snack counts.`),
+    ...fxIcs(ev),
     'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 function downloadReminders() {
