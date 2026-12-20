@@ -12,14 +12,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="taaltuin.css?v=5">
+<link rel="stylesheet" href="taaltuin.css?v=6">
 </head>
 <body>
 <main id="app" aria-live="polite"></main>
-<script src="words.js?v=5"></script>
-<script src="taaltuin.js?v=5"></script>
+<script src="words.js?v=6"></script>
+<script src="taaltuin.js?v=6"></script>
 <script>
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.Capacitor) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>

@@ -1,0 +1,79 @@
+# Builds Unolinguo as an offline Android app (APK).
+# On main, with the signing key in the repository secrets, every build becomes a GitHub release
+# ("Unolinguo 1.N") with the APK attached, ready to download and install on the kids' phones.
+# On other branches (or without the key) it builds a test APK that is only kept as a workflow artifact.
+name: Unolinguo Android app
+
+on:
+  push:
+    paths:
+      - 'taaltuin/**'
+      - 'unolinguo-android/**'
+      - '.github/workflows/unolinguo-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: unolinguo-android
+    env:
+      UNO_VERSION_CODE: ${{ github.run_number }}
+      UNO_VERSION_NAME: 1.${{ github.run_number }}
+      HAS_KEY: ${{ secrets.UNO_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: unolinguo-android/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+
+      - name: Copy the web app into the Android project
+        run: |
+          npm ci
+          npm run sync
+
+      - name: Build the signed APK
+        if: env.HAS_KEY == 'true'
+        env:
+          UNO_KEYSTORE_BASE64: ${{ secrets.UNO_KEYSTORE_BASE64 }}
+          UNO_KEYSTORE_PASSWORD: ${{ secrets.UNO_KEYSTORE_PASSWORD }}
+          UNO_KEY_PASSWORD: ${{ secrets.UNO_KEYSTORE_PASSWORD }}
+          UNO_KEY_ALIAS: unolinguo
+        run: |
+          echo "$UNO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/unolinguo.jks"
+          export UNO_KEYSTORE_PATH="$RUNNER_TEMP/unolinguo.jks"
+          cd android && ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Unolinguo-$UNO_VERSION_NAME.apk"
+          rm -f "$RUNNER_TEMP/unolinguo.jks"
+
+      - name: Build a test APK (no signing key)
+        if: env.HAS_KEY != 'true'
+        run: |
+          cd android && ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Unolinguo-$UNO_VERSION_NAME-test.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unolinguo-apk
+          path: Unolinguo-*.apk
+
+      - name: Publish the APK as a release
+        if: env.HAS_KEY == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: |
+          gh release create "unolinguo-v$UNO_VERSION_NAME" "Unolinguo-$UNO_VERSION_NAME.apk" \
+            --target "$GITHUB_SHA" --title "Unolinguo $UNO_VERSION_NAME" \
+            --notes "Offline Android app. Download Unolinguo-$UNO_VERSION_NAME.apk and open it on the phone to install or update."

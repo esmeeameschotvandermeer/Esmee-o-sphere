@@ -336,6 +336,13 @@
   const full = (o, l) => o.t[l] + (o.r[l] ? ` (${o.r[l]})` : '');
 
   // ---------- speech ----------
+  // In the Android app (Capacitor) the built-in browser can't speak, so we use Android's own
+  // text-to-speech through the TextToSpeech plugin; in a normal browser we use speechSynthesis.
+  const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const PLUG = (NATIVE && window.Capacitor.Plugins) || {};
+  const nTTS = PLUG.TextToSpeech || null;
+  let nativeLangs = null; // language codes Android can speak, once known
+  if (nTTS) nTTS.getSupportedLanguages().then((r) => { nativeLangs = (r && r.languages || []).map((l) => String(l).toLowerCase().replace('_', '-')); }).catch(() => {});
   let voices = [];
   function loadVoices() { try { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { voices = []; } }
   loadVoices();
@@ -346,8 +353,12 @@
     return list.find((v) => v.lang.toLowerCase().replace('_', '-') === code && v.localService) ||
       list.find((v) => v.lang.toLowerCase().replace('_', '-') === code) || list[0] || null;
   }
-  const canSpeak = (lang) => !!(window.speechSynthesis && voiceFor(lang));
+  const canSpeak = (lang) => nTTS ? (!nativeLangs || nativeLangs.some((l) => l.startsWith(lang))) : !!(window.speechSynthesis && voiceFor(lang));
   function speak(text, lang, slow) {
+    if (nTTS) {
+      nTTS.stop().catch(() => {}).then(() => nTTS.speak({ text, lang: LANG[lang].tts, rate: slow ? 0.6 : 0.9, pitch: 1.05, volume: 1, category: 'playback' })).catch(() => {});
+      return;
+    }
     if (!window.speechSynthesis) return;
     try {
       speechSynthesis.cancel();
@@ -357,7 +368,10 @@
       speechSynthesis.speak(u);
     } catch (e) { /* no speech */ }
   }
-  const hush = () => { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
+  const hush = () => {
+    if (nTTS) { nTTS.stop().catch(() => {}); return; }
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  };
 
   // ---------- little sounds ----------
   let actx = null;
@@ -383,8 +397,13 @@
   };
 
   // ---------- sharing ----------
-  const appUrl = () => location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
-  function shareWA(text) { window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${appUrl()}`)}`, '_blank', 'noopener'); }
+  const WEB_URL = 'https://esmeeameschotvandermeer.github.io/Esmee-o-sphere/taaltuin/';
+  const appUrl = () => NATIVE ? WEB_URL : location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '');
+  function shareWA(text) {
+    // the Android app opens Android's share menu, where WhatsApp is one of the choices
+    if (NATIVE && PLUG.Share) { PLUG.Share.share({ title: APP, text: `${text}\n${appUrl()}`, dialogTitle: APP }).catch(() => {}); return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${appUrl()}`)}`, '_blank', 'noopener');
+  }
   function shareAny(text) {
     if (navigator.share) navigator.share({ title: APP, text, url: appUrl() }).catch(() => {});
     else shareWA(text);

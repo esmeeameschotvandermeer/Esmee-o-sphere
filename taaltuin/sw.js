@@ -1,7 +1,7 @@
 // Network-first service worker: the app always loads the newest files when online,
 // and falls back to the cached copy when offline (so the kids can practise anywhere).
-const CACHE_NAME = 'unolinguo-shell-v5';
-const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=5', './taaltuin.js?v=5', './words.js?v=5',
+const CACHE_NAME = 'unolinguo-shell-v6';
+const SHELL_ASSETS = ['./', './index.html', './taaltuin.css?v=6', './taaltuin.js?v=6', './words.js?v=6',
   './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
