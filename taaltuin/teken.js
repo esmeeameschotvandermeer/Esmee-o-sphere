@@ -19,7 +19,7 @@ const STR = {
     title: 'Drawing', back: 'Back', go: "Let's go!", stop: 'Stop', now: 'Now', locked: 'Do the lesson before this one first',
     stopQ: 'Stop this drawing?', stopYes: 'Yes, stop', keepGoing: 'No, keep going',
     wellDone: 'Well done!', again: 'Draw it again', next: 'Next lesson', toMap: 'All lessons', newTrophy: 'New trophy!', xp: 'XP', time: 'time', neat: 'neat',
-    free: 'Free drawing', freeSub: 'A blank page, draw whatever you like', gallery: 'My drawings', galleryEmpty: 'Your drawings will be kept here.',
+    free: 'Free drawing', freeSub: 'Like Paint: pencil, brush, spray, fill, shapes, text', paintSave: 'Save in My drawings', paintBack: 'Back', gallery: 'My drawings', galleryEmpty: 'Your drawings will be kept here.',
     onScreen: '✏️ On the screen', onPaper: '📄 On paper', paperTip: 'Get a pencil and paper. Copy each step, then tap Next.',
     stepOf: 'Step {i} of {n}', traceHint: 'Trace the dashed line. Start at the green dot!', almost: 'Almost! Follow the dashed line a bit more.',
     tooMessy: 'Try to stay on the dashed line.', skip: 'Next step', undo: 'Undo', colour: 'Now colour it in!', done: 'Done!', save: 'Save', next2: 'Next', prev: 'Back',
@@ -33,7 +33,7 @@ const STR = {
     title: 'Tekenen', back: 'Terug', go: 'Daar gaan we!', stop: 'Stop', now: 'Nu', locked: 'Doe eerst de les hiervoor',
     stopQ: 'Stoppen met deze tekening?', stopYes: 'Ja, stoppen', keepGoing: 'Nee, doorgaan',
     wellDone: 'Goed gedaan!', again: 'Nog een keer tekenen', next: 'Volgende les', toMap: 'Alle lessen', newTrophy: 'Nieuwe trofee!', xp: 'XP', time: 'tijd', neat: 'netjes',
-    free: 'Vrij tekenen', freeSub: 'Een leeg blad, teken wat je wilt', gallery: 'Mijn tekeningen', galleryEmpty: 'Hier komen je tekeningen.',
+    free: 'Vrij tekenen', freeSub: 'Net als Paint: potlood, kwast, spuitbus, emmer, vormen, tekst', paintSave: 'Bewaar bij Mijn tekeningen', paintBack: 'Terug', gallery: 'Mijn tekeningen', galleryEmpty: 'Hier komen je tekeningen.',
     onScreen: '✏️ Op het scherm', onPaper: '📄 Op papier', paperTip: 'Pak een potlood en papier. Teken elke stap na en tik dan op Verder.',
     stepOf: 'Stap {i} van {n}', traceHint: 'Trek de stippellijn over. Begin bij de groene stip!', almost: 'Bijna! Volg de stippellijn nog wat verder.',
     tooMessy: 'Probeer op de stippellijn te blijven.', skip: 'Volgende stap', undo: 'Terug', colour: 'Kleur hem nu in!', done: 'Klaar!', save: 'Bewaren', next2: 'Verder', prev: 'Terug',
@@ -254,7 +254,8 @@ const byId = id => LESSONS.find(l => l.id === id);
 /* ---------- Data ---------- */
 const data = () => { const p = H().profile(); return p ? H().teken(p) : null; };
 const starsOf = id => (data() && data().stars[id]) || 0;
-const isOpen = l => { if (H().settings().unlockAll) return true; const i = LESSONS.indexOf(l); return i === 0 || starsOf(LESSONS[i - 1].id) > 0; };
+// The first drawing of every part is open straight away; the others open one by one within their part.
+const isOpen = l => { if (H().settings().unlockAll) return true; const ls = l.unit.lessons, i = ls.indexOf(l); return i === 0 || starsOf(ls[i - 1].id) > 0; };
 
 /* The gallery lives in IndexedDB: { id, kid, lesson, made, png } (png as a Blob). */
 const DB = {
@@ -281,7 +282,7 @@ const hostEl = document.createElement('div');
 hostEl.id = 'tk'; hostEl.hidden = true;
 document.body.appendChild(hostEl);
 const root = hostEl.attachShadow({ mode: 'open' });
-root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><link rel="stylesheet" href="teken.css?v=1"><div class="papp">
+root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><link rel="stylesheet" href="teken.css?v=2"><div class="papp">
 <section id="sMap" class="screen">
   <div class="top"><button class="icon-btn" id="tkBack" type="button">‹</button><div class="title">🎨 <span data-t="title"></span></div><div class="who" id="tkWho"></div></div>
   <div class="scroll" id="mapScroll">
@@ -316,6 +317,10 @@ root.innerHTML = `<link rel="stylesheet" href="piano.css?v=2"><link rel="stylesh
   </div>
   <div class="foot"><button id="nextBtn" class="btn green" type="button" data-t="next"></button>
     <div class="btn-row"><button id="againBtn" class="btn blue" type="button" data-t="again"></button><button id="mapBtn" class="btn" type="button" data-t="toMap"></button></div></div>
+</section>
+<section id="sPaint" class="screen" hidden>
+  <div class="pbar"><button type="button" class="pb" id="paintBack">‹ <span data-t="paintBack"></span></button><span class="pmsg" id="paintMsg"></span><button type="button" class="pb save" id="paintSave">💾 <span data-t="paintSave"></span></button></div>
+  <div class="pframe" id="paintFrame"></div>
 </section>
 <section id="sGal" class="screen" hidden>
   <div class="top"><button class="icon-btn" data-quit type="button">‹</button><div class="title">🖼️ <span data-t="gallery"></span></div><div style="width:46px"></div></div>
@@ -355,7 +360,7 @@ function samples(d, step = 1.2) {
 }
 
 /* ---------- Screens and back button ---------- */
-const SCREENS = { map: 'sMap', intro: 'sIntro', draw: 'sDraw', done: 'sDone', gal: 'sGal' };
+const SCREENS = { map: 'sMap', intro: 'sIntro', draw: 'sDraw', done: 'sDone', gal: 'sGal', paint: 'sPaint' };
 let cur = 'map', opened = false;
 function show(name) { for (const [k, id] of Object.entries(SCREENS)) root.getElementById(id).hidden = k !== name; cur = name; if (name === 'map') drawMap(); }
 function applyLang() { root.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $('#tkBack').setAttribute('aria-label', t('back')); }
@@ -377,11 +382,12 @@ addEventListener('popstate', () => {
   if (!opened) return;
   if (askOv) { history.pushState({ tk: 1 }, ''); askOv.done(false); return; }
   if (busyDrawing()) { history.pushState({ tk: 1 }, ''); askQuit(); return; }
+  if (cur === 'paint') { history.pushState({ tk: 1 }, ''); paintExit(); return; }
   if (cur !== 'map') { history.pushState({ tk: 1 }, ''); D = null; show('map'); return; }
   close();
 });
 $('#tkBack').addEventListener('click', () => { SFX.tap(); if (history.state && history.state.tk) history.back(); else close(); });
-root.addEventListener('click', e => { if (!e.target.closest('[data-quit]')) return; SFX.tap(); if (busyDrawing()) askQuit(); else { D = null; show('map'); } });
+root.addEventListener('click', e => { if (!e.target.closest('[data-quit]')) return; if (cur === 'paint') return; SFX.tap(); if (busyDrawing()) askQuit(); else { D = null; show('map'); } });
 let askOv = null;
 function ask(text, yes, no) {
   return new Promise(res => {
@@ -401,9 +407,12 @@ function drawMap() {
   $('#tkBuddy').innerHTML = `${cat('idle')}<div class="bubble">${esc(say('mapCat', { n: p.name }))}</div>`;
   DB.list(p.id).then(a => { $('#galN').textContent = a.length ? `${a.length} 🖼️` : t('galleryEmpty'); }).catch(() => { $('#galN').textContent = ''; });
   const nowId = (LESSONS.find(l => isOpen(l) && !starsOf(l.id)) || {}).id;
-  $('#units').innerHTML = UNITS.map(u => {
+  const P = data(); P.fold = P.fold || {};
+  $('#units').innerHTML = UNITS.map((u, ui) => {
     const got = u.lessons.reduce((a, l) => a + starsOf(l.id), 0);
-    return `<section class="unit"><div class="uh"><span class="ue">${u.e}</span><div><b>${esc(tr(u.t))}</b><small>${esc(tr(u.sub))}</small></div><span class="us">⭐ ${got}/${u.lessons.length * 3}</span></div>
+    // folded shut unless the kid opened it (the first part starts open)
+    const openU = P.fold[u.id] != null ? P.fold[u.id] : ui === 0;
+    return `<section class="unit${openU ? ' open' : ''}"><button type="button" class="uh" data-u="${u.id}"><span class="ue">${u.e}</span><div><b>${esc(tr(u.t))}</b><small>${esc(tr(u.sub))}</small></div><span class="us">⭐ ${got}/${u.lessons.length * 3}</span><span class="chev">›</span></button>
       <div class="tiles">${u.lessons.map(l => {
         const op = isOpen(l), st = starsOf(l.id), now = l.id === nowId;
         return `<button type="button" class="tile${op ? '' : ' locked'}${now ? ' now' : ''}" data-l="${l.id}">
@@ -413,12 +422,14 @@ function drawMap() {
   }).join('');
 }
 $('#units').addEventListener('click', e => {
+  const h = e.target.closest('.uh[data-u]');
+  if (h) { SFX.tap(); const P = data(), sec = h.parentElement, on = !sec.classList.contains('open'); sec.classList.toggle('open', on); P.fold = P.fold || {}; P.fold[h.dataset.u] = on; H().save(); return; }
   const b = e.target.closest('.tile'); if (!b) return;
   const l = byId(b.dataset.l);
   if (!isOpen(l)) { SFX.soft(); $('#tkBuddy .bubble').textContent = t('locked'); return; }
   SFX.tap(); openIntro(l);
 });
-$('#freeBtn').addEventListener('click', () => { SFX.tap(); startDraw(null, 'free'); });
+$('#freeBtn').addEventListener('click', () => { SFX.tap(); openPaint(); });
 $('#galBtn').addEventListener('click', () => { SFX.tap(); openGallery(); });
 
 /* ---------- Intro ---------- */
@@ -641,6 +652,29 @@ async function finishDrawing() {
   $('#mapBtn').onclick = () => { SFX.tap(); show('map'); };
   show('done'); SFX.fanfare();
 }
+
+/* ---------- Free drawing: Paint ----------
+   A copy of Paint 98 (paint.html, the classic Windows Paint) in a frame. Its Save puts the picture in
+   My drawings (through window.TekenPaint below), its Close comes back here. */
+function openPaint() {
+  $('#paintFrame').innerHTML = '<iframe src="paint.html?uno=1" title="Paint"></iframe>';
+  $('#paintMsg').textContent = '';
+  show('paint');
+}
+const paintWin = () => { const f = $('#paintFrame iframe'); return f && f.contentWindow && f.contentWindow.UNO_PAINT; };
+function paintExit() { const w = paintWin(); if (w) w.exit(); else closePaint(); }
+function closePaint() { $('#paintFrame').innerHTML = ''; show('map'); }
+$('#paintBack').addEventListener('click', () => { SFX.tap(); paintExit(); });
+$('#paintSave').addEventListener('click', async () => { SFX.tap(); const w = paintWin(); if (w && await w.save()) { $('#paintMsg').textContent = '✓'; setTimeout(() => { $('#paintMsg').textContent = ''; }, 2500); } });
+window.TekenPaint = {
+  async save(blob) {
+    const p = H().profile(); if (!p || !blob) return false;
+    try { await DB.add({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, kid: p.id, lesson: null, made: Date.now(), png: blob }); } catch (e) { return false; }
+    SFX.ok();
+    return true;
+  },
+  close: () => closePaint(),
+};
 
 /* ---------- The gallery ---------- */
 const urls = [];
