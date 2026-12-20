@@ -129,7 +129,7 @@
       importOk: 'Back-up teruggezet.', importBad: 'Dit bestand is geen back-up van deze app.', edit: 'Aanpassen',
       confirmDel: (n) => `Alle voortgang van ${n} verwijderen?`, about: 'Alles wordt alleen op dit apparaat bewaard. Maak af en toe een back-up.',
       trophies: 'Trofeeën', trophyNew: 'Nieuwe trofee!', trophyLocked: 'Nog niet gehaald', newDiff: (n) => `Niveau ${n} is open!`,
-      newOutfit: (cat, o) => `${cat} heeft ${o} gekregen!`, shareWA: 'Deel via WhatsApp', share: 'Delen',
+      newOutfit: (cat, o) => `${cat} heeft ${o} gekregen!`, shareWA: 'Deel via WhatsApp', share: 'Delen', toRhythm: 'Sticker naar Rhythm', toRhythmOk: 'Verstuurd! 💌',
       shareLevel: (n, s, p, l, d) => `${n} heeft ${s} ${s === 1 ? 'ster' : 'sterren'} gehaald in "${p}" (${l}, niveau ${d}) in ${APP}! ${'⭐'.repeat(s)}`,
       shareTrophy: (n, t) => `${n} heeft de trofee "${t}" gewonnen in ${APP}! 🏆`,
       shareAll: (n, t, x, l) => `${n} heeft al ${t} trofeeën en ${x} XP in ${APP} en leert ${l}! 🐱`,
@@ -142,6 +142,10 @@
         done3: ['Drie sterren! Wauw!', 'Perfect! Ik ben zo trots!', 'Jij bent een ster!'], done2: ['Mooi gedaan!', 'Goed bezig!'], done1: ['Gehaald! Volgende keer meer sterren?', 'Goed geoefend!'],
       },
       langNone: 'nog geen taal',
+      ttSec: 'Rekenen', ttTitle: 'Tafels', ttSub: '1 t/m 12 · een spel per tafel',
+      musicSec: 'Muziek', pnTitle: 'Piano', pnSub: (d, n) => `${d} van ${n} lessen · eerst de basis, dan liedjes`,
+      ttUpTo: 'Tafels: sommen tot en met', ttSpeed: 'Tafels: bewegende spellen', ttSpeeds: ['Stil', 'Langzaam', 'Snel'],
+      ttSpeedSub: 'Hoe snel ballonnen en mollen bewegen. Bewegen maakt een antwoord nooit fout.',
     },
     en: {
       who: "Who's practising?", add: 'Add a child', parent: 'For parents', name: 'Name', avatar: 'Pick a picture',
@@ -163,7 +167,7 @@
       importOk: 'Backup restored.', importBad: "This file isn't a backup of this app.", edit: 'Edit',
       confirmDel: (n) => `Delete all of ${n}'s progress?`, about: 'Everything is stored only on this device. Save a backup now and then.',
       trophies: 'Trophies', trophyNew: 'New trophy!', trophyLocked: 'Not yet', newDiff: (n) => `Difficulty ${n} is open!`,
-      newOutfit: (cat, o) => `${cat} got ${o}!`, shareWA: 'Share on WhatsApp', share: 'Share',
+      newOutfit: (cat, o) => `${cat} got ${o}!`, shareWA: 'Share on WhatsApp', share: 'Share', toRhythm: 'Send sticker to Rhythm', toRhythmOk: 'Sent! 💌',
       shareLevel: (n, s, p, l, d) => `${n} got ${s} ${s === 1 ? 'star' : 'stars'} in "${p}" (${l}, difficulty ${d}) in ${APP}! ${'⭐'.repeat(s)}`,
       shareTrophy: (n, t) => `${n} won the "${t}" trophy in ${APP}! 🏆`,
       shareAll: (n, t, x, l) => `${n} already has ${t} trophies and ${x} XP in ${APP} and is learning ${l}! 🐱`,
@@ -176,6 +180,10 @@
         done3: ['Three stars! Wow!', "Perfect! I'm so proud!", "You're a star!"], done2: ['Nicely done!', 'Good going!'], done1: ['Done! More stars next time?', 'Good practice!'],
       },
       langNone: 'no language yet',
+      ttSec: 'Maths', ttTitle: 'Times tables', ttSub: '1 to 12 · a game for every table',
+      musicSec: 'Music', pnTitle: 'Piano', pnSub: (d, n) => `${d} of ${n} lessons · the basics first, then songs`,
+      ttUpTo: 'Times tables: sums up to', ttSpeed: 'Times tables: moving games', ttSpeeds: ['Still', 'Slow', 'Fast'],
+      ttSpeedSub: 'How fast balloons and moles move. Moving never makes an answer wrong.',
     },
   };
 
@@ -212,6 +220,10 @@
     { id: 'ex5', e: '🔭', n: { nl: 'Nieuwsgierig', en: 'Curious' }, d: { nl: '5 verschillende paden geprobeerd', en: 'Tried 5 different paths' }, ok: (s) => s.explored >= 5 },
     { id: 'ex16', e: '🎪', n: { nl: 'Alles gezien', en: 'Seen it all' }, d: { nl: 'Alle 16 paden geprobeerd', en: 'Tried all 16 paths' }, ok: (s) => s.explored >= 16 },
     { id: 'poly', e: '🗣️', n: { nl: 'Talenknobbel', en: 'Polyglot' }, d: { nl: 'Twee talen geoefend', en: 'Practised two languages' }, ok: (s) => s.langs >= 2 },
+    { id: 'pn1', e: '🎹', n: { nl: 'Eerste noot', en: 'First note' }, d: { nl: 'Je eerste pianoles gehaald', en: 'Finished your first piano lesson' }, ok: (s) => s.pn.lessons >= 1 },
+    { id: 'pn10', e: '🎼', n: { nl: 'Pianist', en: 'Pianist' }, d: { nl: '10 pianolessen gehaald', en: '10 piano lessons done' }, ok: (s) => s.pn.lessons >= 10 },
+    { id: 'pnsong', e: '🎵', n: { nl: 'Eerste liedje', en: 'First song' }, d: { nl: 'Je eerste liedje op de piano gespeeld', en: 'Played your first song on the piano' }, ok: (s) => s.pn.songs >= 1 },
+    { id: 'pnall', e: '🎶', n: { nl: 'Liedjesboek', en: 'Songbook' }, d: { nl: 'Alle pianoliedjes gespeeld', en: 'Played all the piano songs' }, ok: (s) => s.pn.songs >= s.pn.allSongs },
     { id: 'xp1k', e: '💎', n: { nl: 'Diamant', en: 'Diamond' }, d: { nl: '1000 XP verdiend', en: 'Earned 1000 XP' }, ok: (s) => s.xp >= 1000 },
     { id: 'xp5k', e: '🏆', n: { nl: 'Kampioen', en: 'Champion' }, d: { nl: '5000 XP verdiend', en: 'Earned 5000 XP' }, ok: (s) => s.xp >= 5000 },
   ];
@@ -243,21 +255,38 @@
 
   // ---------- storage ----------
   function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
     try {
-      const d = JSON.parse(localStorage.getItem(KEY));
+      const d = JSON.parse(raw);
       if (d && Array.isArray(d.profiles)) return Object.assign({ settings: {} }, d);
-    } catch (e) { /* fresh start */ }
+    } catch (e) { /* unreadable: kept below */ }
+    // Progress that can't be read is kept under its own key before the fresh start saves over it.
+    if (raw) { try { localStorage.setItem(`${KEY}.unreadable-${new Date().toISOString()}`, raw); } catch (e) { /* storage full */ } }
     return { profiles: [], settings: {}, active: null };
   }
   let db = load();
   function fix() {
-    db.settings = Object.assign({ sound: true, unlockAll: false }, db.settings);
+    db.settings = Object.assign({ sound: true, unlockAll: false, ttUpTo: 10, ttSpeed: 'slow' }, db.settings);
     db.profiles.forEach((p) => {
       p.cat = p.cat || { color: 'ginger', name: 'Mimi' };
       p.st = Object.assign({ levels: 0, perfect: 0, bosses: 0, run: 0, bestRun: 0 }, p.st);
       p.trophies = p.trophies || {}; p.time = p.time || {}; p.log = p.log || []; p.days = p.days || {}; p.courses = p.courses || {};
       p.xp = p.xp || 0; p.goal = p.goal || 30;
+      tafelsOf(p); pianoOf(p);
     });
+  }
+  // Times tables (tafels.js): stars per table, first answers per sum, the picked tables.
+  function tafelsOf(p) {
+    const T = p.tafels || (p.tafels = {});
+    T.stars = T.stars || {}; T.sums = T.sums || {}; T.sel = Array.isArray(T.sel) ? T.sel : []; T.orderFirst = T.orderFirst !== false;
+    return T;
+  }
+  // Piano (piano.js): stars per lesson and song.
+  function pianoOf(p) {
+    const P = p.piano || (p.piano = {});
+    P.stars = P.stars && typeof P.stars === 'object' ? P.stars : {};
+    return P;
   }
   fix();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage full or blocked */ } }
@@ -289,7 +318,8 @@
 
   function summary(p) {
     const s = { levels: p.st.levels, perfect: p.st.perfect, three: 0, bestRun: p.st.bestRun, bosses: p.st.bosses, done: 0, maxD: 1,
-      streak: streak(p), words: 0, explored: 0, langs: 0, xp: p.xp };
+      streak: streak(p), words: 0, explored: 0, langs: 0, xp: p.xp,
+      pn: window.Piano ? window.Piano.stats(p) : { lessons: 0, songs: 0, allSongs: 1 } };
     const explored = new Set();
     Object.values(p.courses).forEach((c) => {
       let any = false;
@@ -408,11 +438,27 @@
     if (navigator.share) navigator.share({ title: APP, text, url: appUrl() }).catch(() => {});
     else shareWA(text);
   }
+  // ---------- stickers to Rhythm (the rhythm-gift v1 format, see ../rhythm/GIFT-FORMAT.md) ----------
+  // On the same device the sticker waits in Rhythm's inbox; a link is shared too, for a grown-up's own phone.
+  function sendToRhythm(o) {
+    const p = profile(), name = p ? String(p.name).slice(0, 24) : 'Unolinguo';
+    const g = { fmt: 'rhythm-gift', v: 1, id: 'uno-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), kind: 'gift', sent: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+      from: { name, colours: ['#f2a03d', '#4fa877'] }, note: String(o.note || '').slice(0, 280), item: { emoji: String(o.e || '⭐').slice(0, 8), name: String(o.n || 'Sticker').slice(0, 40), story: String(o.s || '').slice(0, 200), colour: '#ffe9b0' } };
+    try { const box = JSON.parse(localStorage.getItem('rhythm.inbox') || '[]'); box.push(g); localStorage.setItem('rhythm.inbox', JSON.stringify(box.slice(-30))); } catch (_) { /* fine: the link still works */ }
+    let b = ''; for (const c of new TextEncoder().encode(JSON.stringify(g))) b += String.fromCharCode(c);
+    const url = new URL('../rhythm/gift/#gift=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), location.href).href;
+    const text = `${g.item.emoji} ${name}: ${g.item.name}`;
+    toast(ui().toRhythmOk);
+    if (navigator.share) navigator.share({ title: g.item.name, text, url }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
+  }
+  const rhythmBtn = (o) => `<button class="ghost sm rhythm-btn" data-rhythm="${esc(JSON.stringify(o))}">💌 ${esc(ui().toRhythm)}</button>`;
   const shareBtns = (text) => `<div class="share-row"><button class="wa" data-share-wa="${esc(text)}">${waIcon} ${esc(ui().shareWA)}</button>${navigator.share ? `<button class="ghost sm" data-share="${esc(text)}">📤 ${esc(ui().share)}</button>` : ''}</div>`;
   const waIcon = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.7-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3z"/></svg>';
   function bindShare(root = document) {
     $$('[data-share-wa]', root).forEach((b) => b.onclick = () => shareWA(b.dataset.shareWa));
     $$('[data-share]', root).forEach((b) => b.onclick = () => shareAny(b.dataset.share));
+    $$('[data-rhythm]', root).forEach((b) => b.onclick = () => { try { sendToRhythm(JSON.parse(b.dataset.rhythm)); b.disabled = true; } catch (_) {} });
   }
 
   // ---------- screens ----------
@@ -515,6 +561,9 @@
           <div class="buddy-xp">${ring(xpToday / p.goal, 58, `<b>${xpToday}</b>`)}<span><b>${esc(s.xpDay)}</b><small>${xpToday}/${p.goal} · ⭐ ${p.xp}</small></span></div>
         </div>
       </section>
+      <h2 class="sec">${esc(s.ttSec)}</h2>
+      <section class="path-grid">${tafelsCard(p, s)}</section>
+      ${window.Piano ? `<h2 class="sec">${esc(s.musicSec)}</h2><section class="path-grid">${pianoCard(s)}</section>` : ''}
       <h2 class="sec">${esc(s.paths)}</h2>
       <section class="path-grid">
         ${PATHS.map((pa) => {
@@ -533,7 +582,29 @@
     $('#me').onclick = renderProfiles; $('#switch').onclick = renderProfiles;
     $('#lang').onclick = renderCourses;
     $('#tro').onclick = renderTrophies;
-    $$('.path-card').forEach((b) => b.onclick = () => renderPath(PATHS.find((x) => x.id === b.dataset.p)));
+    $$('.path-card[data-p]').forEach((b) => b.onclick = () => renderPath(PATHS.find((x) => x.id === b.dataset.p)));
+    $('#tafels').onclick = () => { sfx.tap(); if (window.Tafels) window.Tafels.open(); };
+    if ($('#piano')) $('#piano').onclick = () => { sfx.tap(); if (window.Piano) window.Piano.open(); };
+  }
+  function pianoCard(s) {
+    const c = window.Piano.card(); if (!c) return '';
+    return `<button class="path-card wide" id="piano">
+      <span class="pc-emoji">🎹</span>
+      <span class="pc-title">${esc(s.pnTitle)}</span>
+      <span class="pc-diff">${esc(s.pnSub(c.done, c.total))}</span>
+      <span class="pc-bar"><i style="width:${Math.round((c.done / c.total) * 100)}%"></i></span>
+      <span class="pc-stars">⭐ ${c.stars}/${c.maxStars}</span>
+    </button>`;
+  }
+  function tafelsCard(p, s) {
+    const T = tafelsOf(p), got = Object.values(T.stars).reduce((a, b) => a + b, 0), done = Object.values(T.stars).filter((x) => x > 0).length;
+    return `<button class="path-card wide" id="tafels">
+      <span class="pc-emoji">🧮</span>
+      <span class="pc-title">${esc(s.ttTitle)}</span>
+      <span class="pc-diff">${esc(s.ttSub)}</span>
+      <span class="pc-bar"><i style="width:${Math.round((done / 12) * 100)}%"></i></span>
+      <span class="pc-stars">⭐ ${got}/36</span>
+    </button>`;
   }
 
   function renderCourses() {
@@ -702,6 +773,8 @@
           const ps = c.paths[pa.id]; let tot = 0; Object.values(ps.stars).forEach((a) => a.forEach((x) => { tot += x; }));
           return `<div>${pa.emoji} ${esc(pathTitle(pa))}<span>${esc(s.diffN(ps.d))} · ⭐ ${tot}</span></div>`;
         }).join('')}</div>`).join('')}
+      ${window.Tafels ? window.Tafels.report(p) : ''}
+      ${window.Piano ? window.Piano.report(p) : ''}
       <p class="label">${esc(s.recent)}</p>
       ${p.log.length ? `<div class="pp-list">${p.log.slice(-8).reverse().map((e) => { const pa = PATHS.find((x) => x.id === e.p);
         return `<div>${e.day.slice(5)} · ${LANG[e.l] ? LANG[e.l].flag : ''} ${pa ? `${pa.emoji} ${esc(pathTitle(pa))}` : ''}<span>${esc(s.diffN(e.d))} · ${e.k + 1} ${'★'.repeat(e.s)}</span></div>`; }).join('')}</div>` : `<p class="mini">${esc(s.noneYet)}</p>`}
@@ -719,6 +792,11 @@
       <h3>${esc(s.settings)}</h3>
       <label class="toggle"><input type="checkbox" id="snd" ${db.settings.sound ? 'checked' : ''}><span>${esc(s.sound)}</span></label>
       <label class="toggle"><input type="checkbox" id="ula" ${db.settings.unlockAll ? 'checked' : ''}><span>${esc(s.unlockAll)}<small>${esc(s.unlockAllSub)}</small></span></label>
+      <p class="label">${esc(s.ttUpTo)}</p>
+      <div class="seg" id="tt-up">${[10, 12].map((n) => `<button class="${db.settings.ttUpTo === n ? 'on' : ''}" data-v="${n}">× ${n}</button>`).join('')}</div>
+      <p class="label">${esc(s.ttSpeed)}</p>
+      <div class="seg" id="tt-sp">${['calm', 'slow', 'fast'].map((v, i) => `<button class="${db.settings.ttSpeed === v ? 'on' : ''}" data-v="${v}">${esc(s.ttSpeeds[i])}</button>`).join('')}</div>
+      <p class="mini">${esc(s.ttSpeedSub)}</p>
       <div class="row-btns">
         <button class="ghost" id="exp">💾 ${esc(s.export)}</button>
         <label class="ghost btn-like">📂 ${esc(s.import)}<input type="file" id="imp" accept="application/json,.json" hidden></label>
@@ -728,6 +806,11 @@
     </div>`, 'screen-edit');
     $('#snd').onchange = (e) => { db.settings.sound = e.target.checked; save(); };
     $('#ula').onchange = (e) => { db.settings.unlockAll = e.target.checked; save(); };
+    const segPick = (id, key, num) => $$(`#${id} button`).forEach((b) => b.onclick = () => {
+      db.settings[key] = num ? Number(b.dataset.v) : b.dataset.v; save();
+      $$(`#${id} button`).forEach((x) => x.classList.toggle('on', x === b));
+    });
+    segPick('tt-up', 'ttUpTo', true); segPick('tt-sp', 'ttSpeed');
     $$('[data-edit]').forEach((b) => b.onclick = () => renderProfileEdit(db.profiles.find((p) => p.id === b.dataset.edit), () => renderParent()));
     $$('[data-del]').forEach((b) => b.onclick = () => {
       const p = db.profiles.find((x) => x.id === b.dataset.del);
@@ -1240,6 +1323,7 @@
       ${fresh.map((t) => `<div class="new-trophy"><span class="tr-e">${t.e}</span><div><small>${esc(s.trophyNew)}</small><b>${esc(t.n[L2])}</b><small>${esc(t.d[L2])}</small></div>
         <button class="wa sm" data-share-wa="${esc(s.shareTrophy(p.name, t.n[L2]))}">${waIcon}</button></div>`).join('')}
       ${shareBtns(shareText)}
+      ${stars ? `<div class="share-row">${rhythmBtn({ e: stars === 3 ? '🌟' : pa.emoji, n: `${pathTitle(pa)}: ${'⭐'.repeat(stars)}`, s: shareText })}</div>` : ''}
       <div class="row-btns col">
         ${hasNext ? `<button class="primary wide" id="next">${esc(s.nextLevel)} →</button>` : ''}
         <button class="${hasNext ? 'ghost' : 'primary'} wide" id="again">${esc(s.again)}</button>
@@ -1250,6 +1334,26 @@
     $('#again').onclick = () => { walkFrom = null; startLevel(pa, d, k); };
     $('#path').onclick = () => renderPath(pa, newDiff && k === LEVELS - 1 ? newDiff : d);
   }
+
+  // ---------- what tafels.js (the times tables) needs from here ----------
+  window.TT_HOST = {
+    toRhythm: (o) => sendToRhythm(o), toRhythmLabel: () => ui().toRhythm,
+    lang: uiLang, profile, profiles: () => db.profiles, settings: () => db.settings, save, home: () => renderHome(),
+    tafels: (p) => tafelsOf(p), piano: (p) => pianoOf(p),
+    catSVG: (cls) => { const p = profile(); return catSVG(p ? p.cat : { color: 'ginger' }, p ? outfitsFor(p) : [], cls); },
+    catName: () => { const p = profile(); return p ? p.cat.name : 'Mimi'; },
+    tick: (ok) => { if (profile()) streakTick(ok); },
+    // A finished round counts like a level (the mixed round like a boss level): XP, time, trophies.
+    reward({ mixed, firstTry, wrongs, secs }) {
+      const p = profile(); if (!p) return { xp: 0, fresh: [] };
+      const xp = 10 + firstTry + (mixed ? 10 : 0), L2 = uiLang();
+      p.xp += xp; p.days[today()] = (p.days[today()] || 0) + xp;
+      p.time[today()] = (p.time[today()] || 0) + Math.min(1800, Math.max(0, secs));
+      p.st.levels++; if (!wrongs) p.st.perfect++; if (mixed) p.st.bosses++;
+      const fresh = checkTrophies(p); save();
+      return { xp, fresh: fresh.map((t) => ({ e: t.e, n: t.n[L2], d: t.d[L2] })) };
+    },
+  };
 
   // ---------- go ----------
   if (profile()) renderHome(); else renderProfiles();

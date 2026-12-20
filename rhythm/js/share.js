@@ -54,10 +54,10 @@ function importHwf(text) {
 /* ---------- Share a day as an image ---------- */
 function openShare() {
   const k = keyOf(ui.date), d = state.days[k] || {};
-  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', pom: d.shareNote && d.shareNote.pom != null ? d.shareNote.pom : (nowMin() >= 20 * 60 ? 'night' : 'hi'), file: null, url: null });
+  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', pom: d.shareNote && d.shareNote.pom != null ? d.shareNote.pom : (nowMin() >= 20 * 60 ? 'night' : 'hi'), photo: !!state.settings.share.photo, file: null, url: null });
   makeShareImage();
   // Fresh crafting from the Craft app, so the picture never misses what you made today.
-  const s0 = sheet; readCraftboard().then(c => { if (c) cb = c; if (sheet === s0) makeShareImage(); });
+  const s0 = sheet; readCraftboard().then(c => { if (c) cb = c; if (sheet === s0) { s0.keepScroll = true; renderSheet(); makeShareImage(); } });
 }
 function shareSheet() {
   const S = state.settings;
@@ -65,7 +65,7 @@ function shareSheet() {
     <div class="field"><label for="sh-how">How are you doing?</label>${shareChips('how')}<textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="Tap some above, or write it in your own words">${esc(sheet.how)}</textarea></div>
     <div class="field"><label for="sh-help">How you can help today <span style="font-weight:400">(optional)</span></label>${shareChips('help')}<textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="Tap some above, or write it in your own words">${esc(sheet.help)}</textarea></div>
     ${pomOn() ? `<div class="field"><span class="lab">${esc(pomName())} adds a little something</span><div class="chips share-pom">${SHARE_POM.map(([id, e, l]) => `<button type="button" class="chip ${sheet.pom === id ? 'on' : ''}" data-act="share-pom" data-v="${id}" aria-pressed="${sheet.pom === id}">${e} ${esc(l)}</button>`).join('')}<button type="button" class="chip ${!sheet.pom ? 'on' : ''}" data-act="share-pom" data-v="" aria-pressed="${!sheet.pom}">Nothing</button></div></div>` : ''}
-    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${((state.days[sheet.k] || {}).craftPhotos || []).length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.noPhoto ? '' : 'checked'}><span>Include today's craft photo</span></label>` : ''}
+    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${craftOfDay(sheet.k).photos.length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.photo ? 'checked' : ''}><span>Include my craft photo<small>${sheet.photo ? 'The newest photo of the day goes in the picture.' : 'Off: the picture shows your crafting without the photo.'}</small></span></label>` : ''}
     <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
 }
@@ -98,6 +98,17 @@ function toggleSharePick(f, w) {
 function syncShareChips(f) {
   document.querySelectorAll(`[data-picks=${f}] .chip`).forEach(b => { const on = sharePicked(f, b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
+// What you crafted on a day: projects ticked in Craft, plus any project that got a photo that day
+// (a photo id starts with the time it was added), and the day's photos, newest last.
+const photoDay = id => { const t = parseInt(String(id).slice(0, 8), 36); return t > 1.5e12 && t < 4e12 ? keyOf(new Date(t)) : null; };
+function craftOfDay(k) {
+  const ce = cbDay(k), ids = new Set(ce && Array.isArray(ce.projects) ? ce.projects : []), photos = [], seen = new Set(), byP = {};
+  for (const p of (cb && Array.isArray(cb.projects) ? cb.projects : [])) for (const id of p.photos || []) if (photoDay(id) === k) { ids.add(p.id); (byP[p.id] = byP[p.id] || []).push(id); photos.push(id); seen.add(id); }
+  for (const id of (state.days[k] || {}).craftPhotos || []) if (!seen.has(id)) photos.push(id);
+  photos.sort((a, b) => a.localeCompare(b));
+  const projects = [...ids].map(cbProject).filter(Boolean).map(p => ({ p, photos: byP[p.id] || [] }));
+  return { projects, photos, rest: !!(ce && ce.rest) };
+}
 function shareLines(k) {
   const d = state.days[k] || {}, S = state.settings, out = [];
   if (d.sleep) out.push(['😴', `${fmtH(d.sleep.h)} sleep${d.sleep.r ? ` · ${RESTED[d.sleep.r]}` : ''}`, null]);
@@ -114,12 +125,14 @@ function shareLines(k) {
   const ex = d.extra || [];
   if (S.share.food) { for (const e of ex) out.push(['🍪', 'In between', e.items.length ? e.items.map(itemLabel).join(', ') : null]); }
   else if (ex.length) out.push(['🍪', `Something in between${ex.length > 1 ? ` (${ex.length}×)` : ''}`, null]);
-  // Crafting: what you worked on, how far along, and whether a photo went in the diary.
-  const ce = cbDay(k), cps = ce ? (ce.projects || []).map(cbProject).filter(Boolean) : [];
-  if (cps.length) {
-    const sub = cps.map(p => { const pr = projProgress(p); return pr ? (cps.length === 1 ? `${pr}% done` : `${p.title || 'Untitled'} ${pr}%`) : null; }).filter(Boolean).join(' · ');
-    out.push(['🎨', `Crafted: ${cps.map(p => p.title || 'Untitled').join(', ')}`, [sub, (d.craftPhotos || []).length ? '📷 photo in my craft diary' : ''].filter(Boolean).join(' · ') || null]);
-  } else if (ce && ce.rest) out.push(['🎨', 'Craft rest day', null]);
+  // Crafting: each project you worked on, how far along it is and whether a photo went in today.
+  const ct = craftOfDay(k);
+  for (const { p, photos } of ct.projects) {
+    const pr = projProgress(p), st = Array.isArray(p.steps) && p.steps.length && !p.ongoing ? p.steps : null, di = cbDisc(p.disciplineId);
+    const sub = [p.status === 'done' ? '🎉 Finished!' : pr ? `${pr}% done` : '', st ? `${st.filter(x => x.done).length} of ${plural(st.length, 'step')}` : '', photos.length ? `📷 ${photos.length > 1 ? photos.length + ' new photos' : 'new photo'}` : ''].filter(Boolean).join(' · ');
+    out.push([di && di.emoji ? di.emoji : '🎨', `Crafted: ${p.title || 'Untitled'}`, sub || 'worked on it today', 'craft', p.status === 'done' ? 100 : pr]);
+  }
+  if (!ct.projects.length && ct.rest) out.push(['🎨', 'Craft rest day', null]);
   if ((d.moves || []).length) out.push(['🏃', d.moves.map(m => `${m.label}${m.mins ? ` ${m.mins} min` : ''}`).join(', '), null]);
   for (const c of d.ch || []) out.push([CH[c].ico, CH[c].title + ' ✓', null]);
   const ps = d.pauses || [];
@@ -169,7 +182,7 @@ function drawShare(k, how, help, photo, pom) {
   ctx.font = `500 38px ${font}`;
   const notes = [['How I\'m doing', how], ['How you can help today', help]].filter(x => x[1] && x[1].trim()).map(([l, t]) => [l, wrapText(ctx, t.trim(), W - 2 * P - 48)]);
   let H = 340;
-  for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : (l[2] ? 120 : 78);
+  for (const l of lines) H += l[3] === 'meal' ? (l[2] ? 104 : 62) : l[3] === 'craft' ? (l[4] ? 150 : 120) : (l[2] ? 120 : 78);
   if (!lines.length) H += 78;
   for (const n of notes) H += 70 + n[1].length * 52 + 40;
   const phH = photo ? 260 : 0, phW = photo ? Math.min(W - 2 * P, Math.round(phH * photo.width / photo.height)) : 0;
@@ -217,6 +230,13 @@ function drawShare(k, how, help, photo, pom) {
       ctx.font = `500 38px ${font}`; ctx.fillStyle = done ? '#22261f' : '#8b8f86'; ctx.fillText(text, P + 84, y);
       if (sub) { ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 84)[0], P + 84, y + 42); y += 42; }
       y += 62;
+    } else if (kind === 'craft') {
+      ctx.font = `44px ${font}`; ctx.fillStyle = '#22261f'; ctx.fillText(ico, P, y + 8);
+      ctx.font = `600 42px ${font}`; ctx.fillText(wrapText(ctx, text, W - P * 2 - 72)[0], P + 72, y + 6);
+      ctx.font = `400 32px ${font}`; ctx.fillStyle = '#6a6f66'; ctx.fillText(wrapText(ctx, sub, W - P * 2 - 72)[0], P + 72, y + 48);
+      if (done) { const bw = W - P * 2 - 72, bx = P + 72, by = y + 66; ctx.fillStyle = '#f1e8ee'; roundRect(ctx, bx, by, bw, 14, 7); ctx.fill();
+        const gr = ctx.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#f5a9b8'); gr.addColorStop(.5, '#b0207a'); gr.addColorStop(1, '#7a3fd1'); ctx.fillStyle = gr; roundRect(ctx, bx, by, Math.max(14, bw * done / 100), 14, 7); ctx.fill(); y += 30; }
+      y += 120;
     } else if (kind === 'mood') {
       const cols = done && done.length ? done : ['#9a9e95'];
       cols.slice(0, 4).forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(P + 14 + (i % 2) * 22, y - 8 + Math.floor(i / 2) * 22 - (cols.length > 2 ? 11 : 0), 10, 0, Math.PI * 2); ctx.fill(); });
@@ -253,7 +273,7 @@ function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); 
 // The image is made ahead of time, so tapping Share can open the share menu straight away.
 function makeShareImage() {
   if (!sheet || sheet.kind !== 'share') return;
-  const s0 = sheet, ids = (state.days[s0.k] || {}).craftPhotos || [];
+  const s0 = sheet, ids = craftOfDay(s0.k).photos;
   const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo, s0.pom);
   c.toBlob(blob => {
     if (sheet !== s0 || !blob) return;
@@ -264,7 +284,7 @@ function makeShareImage() {
     if (img) { img.src = s0.url; const b = $('[data-act=share-send]'); if (b) b.disabled = false; }
     else { s0.keepScroll = true; renderSheet(); }
   }, 'image/png'); };
-  if (!ids.length || s0.noPhoto) return go(null);
+  if (!ids.length || !s0.photo) return go(null);
   if (s0.photoImg) return go(s0.photoImg);
   cbPhoto(ids[ids.length - 1]).then(u => { if (!u) return go(null); const im = new Image(); im.onload = () => { s0.photoImg = im; go(im); }; im.onerror = () => go(null); im.src = u; });
 }
@@ -341,7 +361,8 @@ function doImportCalorie(o) {
 async function buildBackup() {
   const photos = cb ? await cbAllPhotos() : {};
   const at = new Date().toISOString();
-  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos };
+  const mealPhotos = await mpAll();
+  return { app: 'rhythm', exportedAt: at, ...state, craft: cb || undefined, photos, mealPhotos };
 }
 async function exportBackup(viaShare) {
   toast('Packing your backup…');
@@ -361,6 +382,8 @@ async function exportBackup(viaShare) {
 // Rhythm has no server to send notifications, so the phone's own calendar does it: two daily repeating
 // events with an alarm. Adding the file again after changing the times replaces them (same event ids).
 const hmBefore = (hm, m) => { const t = ((toMin(hm) ?? 1380) - m + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+// The afternoon check: halfway between lunch and dinner, so a long gap gets a gentle nudge.
+function eatCheckTime() { const l = toMin(mealDef('lunch').time) ?? 750, d = toMin(mealDef('dinner').time) ?? 1110, m = Math.round((l + d) / 2 / 5) * 5; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; }
 function remindersIcs() {
   const W = state.settings.windDown, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const start = keyOf(addDays(today(), 1)).replace(/-/g, ''), name = pomOn() ? pomName() : 'Rhythm';
@@ -369,6 +392,7 @@ function remindersIcs() {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//Reminders//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Rhythm',
     ...ev('wake', W.wake, '🌅 Good morning from Rhythm', `${name} says good morning. Open Rhythm for your morning routine.`),
     ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
+    ...ev('eat', eatCheckTime(), '🍽️ Have you eaten?', `A gentle check from ${name}. If it has been a while, a small snack counts.`),
     'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 function downloadReminders() {
@@ -417,7 +441,7 @@ async function autoRestore(k) {
 const autoLabel = m => `${dfmt(parseKey(m.k), { weekday: 'short', day: 'numeric', month: 'short' })} · ${plural(m.days, 'day')}${m.projects ? ` · ${plural(m.projects, 'project')}` : ''}${m.photos ? ` · ${plural(m.photos, 'photo')}` : ''}`;
 // Shown on Today when Rhythm opens without any data but a copy is still here.
 function autoOfferCard() {
-  const m = autoCopies[0]; if (!m || ui.autoOffer === false) return '';
+  const m = autoCopies[0]; if (!m || ui.autoOffer === false || storeLocked) return '';
   return `<section class="card"><h2>💾 Bring your data back?</h2><p class="hint" style="margin:0 0 8px">Rhythm opened without any data, but an automatic copy is still on this device: ${esc(autoLabel(m))}.</p>
     <div class="btn-row"><button class="btn primary" data-act="auto-restore" data-k="${m.k}">Restore this copy</button><button class="btn" data-act="auto-dismiss">Start fresh</button></div></section>`;
 }
@@ -454,6 +478,7 @@ async function readFile(input, kind) {
 }
 // Restores a backup object; Undo puts Rhythm, the Craft projects and any overwritten photos back.
 async function restoreBackup(o) {
+  if (storeLocked) return toast('Rhythm could not open your saved days, so nothing can be restored now. Close it completely and open it again.');
   try {
     const prev = JSON.stringify(state);
     const hasCraft = o.craft && typeof o.craft === 'object' && Array.isArray(o.craft.projects), hasPhotos = o.photos && typeof o.photos === 'object';
@@ -464,6 +489,7 @@ async function restoreBackup(o) {
     state = normalize(o); save();
     if (hasCraft) await cbWriteState(o.craft);
     if (hasPhotos) await cbWritePhotos(o.photos);
+    if (o.mealPhotos && typeof o.mealPhotos === 'object') await mpWrite(o.mealPhotos);
     render();
     toast('Backup restored', { label: 'Undo', fn: async () => {
       state = normalize(JSON.parse(prev)); save();

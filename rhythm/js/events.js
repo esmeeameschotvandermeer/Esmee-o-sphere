@@ -1,5 +1,5 @@
 'use strict';
-state = load();
+state = load(); noteBase();
 /* ---------- Events ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
@@ -8,7 +8,7 @@ document.addEventListener('click', e => {
   if (act === 'fold-open' && ui.view !== 'day' && ui.view !== 'dayedit') { ui.view = 'day'; ui.date = today(); }
   if (act === 'backdrop') { if (e.target === t) closeSheet(); return; }
   // Undo for every tick: remember today before a tick-type action, and offer to put it back.
-  const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine' };
+  const UNDO = { 'ch-tick': 'Step', wind: 'Wind-down', morn: 'Morning', 'ev-tick': 'Logged', bingo: 'Bingo', 'p-helped': null, enough: null, 'trio-tog': null, 'rt-tick': 'Routine', 'rt-no': 'Not today', 'rt-rest-no': 'Not today' };
   const undoSnap = act in UNDO && UNDO[act] ? JSON.stringify(state.days) : null;
   if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
@@ -112,7 +112,8 @@ document.addEventListener('click', e => {
     case 'plus': openPlus(); break;
     case 'evening': openEvening(); break;
     case 'ev-next': sheet.step = 'night'; renderSheet(); break;
-    case 'ev-wind': sheet.step = sheet.step === 'catch' && eveBodyMissing() ? 'body' : 'wind'; renderSheet(); break;
+    case 'ev-wind': sheet.step = 'wind'; renderSheet(); break;
+    case 'rt-mood': rtMood(t.dataset.p, t.dataset.v); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'sl-set': { sleepSet(t.dataset.k, t.dataset.f, Number(t.dataset.v)); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'sl-ok': { sleepSet(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
@@ -130,7 +131,7 @@ document.addEventListener('click', e => {
     case 'gp-sum': openSheet({ kind: 'gpsum' }); break;
     case 'gp-set': { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.f, v = Number(t.dataset.v); if (g[f] === v) delete g[f]; else g[f] = v; if (!Object.keys(g).length) delete d.gp; save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'gp-copy': { const txt = gpSummaryText(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Copied. Paste it in a message or email.')).catch(() => { if (navigator.share) navigator.share({ text: txt }).catch(() => {}); }); break; }
-    case 'gp-print': { let pr = document.getElementById('print-root'); if (!pr) { pr = document.createElement('div'); pr.id = 'print-root'; document.body.append(pr); } pr.innerHTML = gpSummaryHtml().html; window.print(); break; }
+    case 'gp-print': gpPrint(); break;
     case 'ev-tick': {
       const w = t.dataset.what, v = t.dataset.v, k = keyOf(today()), d = dayOf(k, true), at = nowHM();
       if (w === 'meal') { const m = state.settings.meals.find(x => x.id === v); (d.meals = d.meals || {})[v] = { id: uid(), at: m ? m.time : at, items: [], moods: [], note: '', quick: true }; }
@@ -185,7 +186,7 @@ document.addEventListener('click', e => {
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
-    case 'yarn-toggle': ui.yarnShut = !!t.closest('details').open; break;
+    case 'yarn-toggle': ui.yarnShut = !ui.yarnShut; render(); break;
     case 'fold-open': ui.view = 'dayedit'; window.scrollTo(0, 0); ui.fold[t.dataset.fold] = true; render(); { const f = document.querySelector(`details[data-fold=${t.dataset.fold}]`); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
     case 'gift-new': openGiftSend(); break;
     case 'gift-pick': { giftSendRead(); sheet.pick = t.dataset.v; sheet.keepScroll = true; renderSheet(); break; }
@@ -208,9 +209,10 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
-    case 'morn': { const k = keyOf(today()), d = dayOf(k, true), i = S.routine.morn[Number(t.dataset.i)]; if (!i) break; d.morn = d.morn || []; d.morn = d.morn.includes(i) ? d.morn.filter(x => x !== i) : [...d.morn, i]; cleanDay(k); save(); if (sheet && sheet.kind === 'morning') { sheet.keepScroll = true; renderSheet(); } else render(); break; }
+    case 'morn': case 'wind': rtMark(act, Number(t.dataset.i)); render(); if (sheet && (sheet.kind === 'morning' || sheet.kind === 'evening')) { sheet.keepScroll = true; renderSheet(); } break;
+    case 'rt-no': rtMark(t.dataset.k, Number(t.dataset.i), 'no'); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
+    case 'rt-rest-no': rtRestNo(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'morning': openMorning(); break;
-    case 'wind': { const d = dayOf(keyOf(today()), true), i = S.routine.wind[Number(t.dataset.i)]; if (!i) break; d.wind = d.wind || []; d.wind = d.wind.includes(i) ? d.wind.filter(x => x !== i) : [...d.wind, i]; cleanDay(keyOf(today())); save(); render(); if (sheet && sheet.kind === 'evening') { sheet.keepScroll = true; renderSheet(); } break; }
     case 'close': closeSheet(); break;
     case 'toast-action': { const fn = $('#toast-root')._action; $('#toast-root').innerHTML = ''; if (fn) fn(); break; }
     // sheet controls
@@ -245,7 +247,7 @@ document.addEventListener('click', e => {
     case 'p-next': sheet.step = t.dataset.to; if (sheet.step !== 'surf') stopTimer(); renderSheet(); break;
     case 'p-hungry': sheet.p.hungry = t.dataset.v; sheet.step = t.dataset.v === 'yes' ? 'eat' : 'surf'; if (sheet.step === 'eat') { sheet.p.choice = 'eat'; savePause(); } renderSheet(); break;
     case 'p-log': { closeSheet(); ui.date = today(); ui.view = 'day'; render(); const d = state.days[keyOf(today())] || {}; const nm = activeMeals(d).find(m => m.on && !(d.meals && d.meals[m.id]) && Math.abs(toMin(m.time) - nowMin()) <= 90); openMeal(nm ? nm.id : 'extra'); break; }
-    case 'p-dur': sheet.dur = Math.min(5, Number(t.dataset.v) || 3); sheet.keepScroll = true; renderSheet(); break;
+    case 'p-dur': sheet.dur = Math.min(10, Number(t.dataset.v) || 3); sheet.keepScroll = true; renderSheet(); break;
     case 'p-start': startTimer(); break;
     case 'p-way': { stopTimer(); sheet.p.way = t.dataset.v; sheet.step = 'surf'; if (sheet.p.hungry == null) sheet.p.hungry = 'no'; startTimer(); break; }
     case 'p-choice': sheet.p.choice = t.dataset.v; if (t.dataset.v !== 'other') sheet.p.alt = ''; sheet.keepScroll = true; renderSheet(); break;
@@ -312,7 +314,7 @@ document.addEventListener('change', e => {
   if (t.dataset.gpfrom) { ui.gpFrom = isKey(t.value) ? t.value : null; sheet.keepScroll = true; renderSheet(); return; }
   if (t.dataset.sl) { if (isHM(t.value)) { sleepSet(t.dataset.k, t.dataset.sl, t.value); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } return; }
   if (t.dataset.gp) { const d = dayOf(keyOf(today()), true), g = d.gp = d.gp || {}, f = t.dataset.gp; if (f === 'pl' || f === 'ps') { const n = parseInt(t.value, 10); if (n >= 30 && n <= 220) g[f] = n; else delete g[f]; } else if (t.value) g[f] = f === 'note' ? str(t.value, 300) : t.value; else delete g[f]; if (!Object.keys(g).length) delete d.gp; save(); render(); return; }
-  if (t.dataset.sharePhoto !== undefined && sheet) { sheet.noPhoto = !t.checked; makeShareImage(); return; }
+  if (t.dataset.sharePhoto !== undefined && sheet) { sheet.photo = t.checked; S.share.photo = t.checked; save(); sheet.keepScroll = true; renderSheet(); makeShareImage(); return; }
   if (t.dataset.shareFood !== undefined) { S.share.food = t.checked; save(); makeShareImage(); return; }
   if (t.dataset.meal) {
     const m = S.meals.find(x => x.id === t.dataset.meal); if (!m) return;
@@ -349,32 +351,46 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'alt-new') { e.preventDefault(); const v = str(e.target.value, 80); if (v && !state.settings.alts.includes(v)) { state.settings.alts.push(v); save(); render(); const i = $('#alt-new'); if (i) i.focus(); } }
 });
 // Pick up changes from another tab, and refresh time-based nudges.
-window.addEventListener('storage', e => { if (e.key === STORE && !sheet) setTimeout(() => bootStore().then(o => { try { state = o ? normalize(o) : load(); } catch (_) {} memoReset(); render(); }), 300); });
+const reloadState = () => { const was = [idb, idbReady, storeLocked, loadIssue.msg, metaSeen, metaBase];
+  reloadDue = false;
+  return bootStore().then(o => {
+    // The database didn't answer this time: keep the days already on screen and the open connection.
+    if (!o && storeLocked && !was[2]) { [idb, idbReady, storeLocked, loadIssue.msg, metaSeen, metaBase] = was; return; }
+    try { state = o ? normalize(o) : load(); noteBase(); } catch (_) {} memoReset(); if (!sheet) render(); else reloadDue = true; }); };
+// Another copy of Rhythm (a browser tab, the installed app, the Craft tab) saved something. A copy that sat in
+// the background, or had a sheet open, catches up as soon as you are back, so it never shows an old day.
+window.addEventListener('storage', e => { if (e.key === STORE && booted) { if (!sheet) setTimeout(reloadState, 300); else reloadDue = true; } });
+const catchUp = () => { if (!booted || !storeChanged()) return; if (!sheet) reloadState(); else reloadDue = true; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
+window.addEventListener('focus', catchUp);
 // d3 is only needed for pictures: fetch it after the first screen is up, then draw them.
 setTimeout(() => loadScript('d3.min.js', () => { if (!sheet) render(); }), 30);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sheet) { render(); fetchWeather(false); readCraftboard().then(c => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render(); }); } });
-window.addEventListener('pageshow', e => { if (e.persisted) readCraftboard().then(c => { cb = c; if (!sheet) render(); }); });
+// Back from the Craft tab with the back button: this page was kept as it was, so read what changed there
+// (the Craft tab can change the shared theme) before anything here saves an older copy over it.
+window.addEventListener('pageshow', e => { if (e.persisted) { if (booted) { if (!sheet) reloadState(); else reloadDue = true; } readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
-readLoveHash();
-readGiftHash();
 document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
-window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
-setTimeout(() => fetchWeather(false), 1500);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.
 const bootDone = bootStore().then(o => {
   if (o) { try { state = normalize(o); } catch (e) { console.error(e); } }
-  booted = true; memoReset(); render();
-  if (idb && !idbReady) save(); // moves days saved the old way into the database
+  noteBase(); booted = true; memoReset(); render();
+  if (idb && !idbReady && Object.keys(state.days).length) save(); // moves days saved the old way into the database
+  // Gifts, love notes and the weather only change your data once your days are loaded,
+  // so they are added to your real diary instead of an empty one.
+  if (readLoveHash()) render(); else readGiftHash();
+  window.addEventListener('hashchange', () => { if (readLoveHash()) { closeSheet(); render(); } else if (GIFT_RE.test(location.hash)) { readGiftHash(); render(); } });
+  setTimeout(() => fetchWeather(false), 1500);
   if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
   else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
   setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
 });
 // The daily automatic copy, once your days and Craft are loaded, so projects and photos are included.
 Promise.all([bootDone, readCraftboard()]).then(([, c]) => { cb = c; pomCatchUp(); pomPopPrev = null; if (!sheet) render();
-  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }), 2000); });
+  setTimeout(() => autoBackup().then(() => { if (!sheet && ui.view === 'day' && !Object.keys(state.days).length && autoCopies.length) render(); }).finally(nowBoot), 2000); });
 // Ask the browser to keep Rhythm's data, so Safari is less likely to clear it when the app isn't on the home screen.
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!sheet) render(); });

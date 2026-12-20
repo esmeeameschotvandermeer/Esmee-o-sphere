@@ -32,7 +32,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((cache) => cache.put(req, res.clone()));
+        // Copy the response now: once the page has read it, it can no longer be copied.
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)); }
         return res;
       })
       .catch(() => caches.match(req))

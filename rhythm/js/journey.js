@@ -5,23 +5,29 @@
    compared side by side. */
 const JR_SCALES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
 const jrSubjects = () => [
-  ['sleep', '😴', 'Sleep & body'], ...(cycleActive() ? [['cycle', '🩸', 'Cycle']] : []), ['food', '🍽️', 'Food'], ['feel', '💭', 'Feelings'],
+  ['routine', '🌅', 'Routines'], ['sleep', '😴', 'Sleep & body'], ...(cycleActive() ? [['cycle', '🩸', 'Cycle']] : []), ['food', '🍽️', 'Food'], ['feel', '💭', 'Feelings'],
   ['move', '🏃', 'Move'], ...(cb && cb.days && (state.settings.parts || {}).craft !== false ? [['craft', '🎨', 'Craft']] : []), ['moments', '✨', 'Moments'],
 ];
 function jrAt() { if (!(ui.jrAt instanceof Date)) ui.jrAt = today(); return ui.jrAt; }
 function jrScaleOf() { if (!JR_SCALES.some(x => x[0] === ui.jrScale)) ui.jrScale = 'month'; return ui.jrScale; }
 // The days in the chosen period, and how they are grouped for the graphs (one group per bar).
+// The year's charts start at the first month with anything logged, so a first year isn't mostly empty months.
+function jrYearStart(y) {
+  const first = memo('jr-first', () => Object.keys(state.days).sort()[0] || null);
+  const m = first && +first.slice(0, 4) === y ? Math.min(+first.slice(5, 7) - 1, 9) : 0; // keep at least 3 months
+  return new Date(y, m, 1);
+}
 function jrPeriod() {
   const sc = jrScaleOf(), at = jrAt(), tk = keyOf(today());
   let start, n;
   if (sc === 'day') { start = at; n = 1; }
   else if (sc === 'week') { start = mondayOf(at); n = 7; }
   else if (sc === 'month') { start = new Date(at.getFullYear(), at.getMonth(), 1); n = new Date(at.getFullYear(), at.getMonth() + 1, 0).getDate(); }
-  else { start = new Date(at.getFullYear(), 0, 1); n = Math.round((new Date(at.getFullYear(), 11, 31) - start) / 864e5) + 1; }
+  else { start = jrYearStart(at.getFullYear()); n = Math.round((new Date(at.getFullYear(), 11, 31) - start) / 864e5) + 1; }
   const keys = Array.from({ length: n }, (_, i) => keyOf(addDays(start, i)));
   const past = keys.filter(k => k <= tk);
   let groups;
-  if (sc === 'year') groups = Array.from({ length: 12 }, (_, m) => ({ l: dfmt(new Date(at.getFullYear(), m, 1), { month: 'narrow' }), keys: past.filter(k => +k.slice(5, 7) === m + 1), fut: `${at.getFullYear()}-${pad(m + 1)}` > tk.slice(0, 7) }));
+  if (sc === 'year') groups = Array.from({ length: 12 }, (_, m) => m).filter(m => m >= start.getMonth()).map(m => ({ l: dfmt(new Date(at.getFullYear(), m, 1), { month: 'narrow' }), keys: past.filter(k => +k.slice(5, 7) === m + 1), fut: `${at.getFullYear()}-${pad(m + 1)}` > tk.slice(0, 7) }));
   else groups = keys.map((k, i) => ({ l: sc === 'week' ? dfmt(parseKey(k), { weekday: 'narrow' }) : (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : ''), keys: k <= tk ? [k] : [], fut: k > tk, k }));
   return { sc, at, keys, past, groups, y: at.getFullYear(), mk: keyOf(at).slice(0, 7), mon: mondayOf(at) };
 }
@@ -41,13 +47,17 @@ function jrIsCurrent(P) { const t = today(); return P.sc === 'day' ? keyOf(P.at)
 
 /* ---- small shared drawings ---- */
 // Bars, one per group. vals: number or null per group.
+// Bars per day or month. Nothing to show in the whole period gives '' instead of an empty chart.
 function jrBars(P, vals, max, col, h = 46, fmtV) {
+  if (!vals.some(v => v)) return '';
   const n = vals.length, W = 300, bw = W / n, top = Math.max(max, ...vals.filter(v => v != null), 0.0001);
   const bars = vals.map((v, i) => v == null || !v ? `<rect x="${(i * bw + bw * .15).toFixed(1)}" y="${h - 2}" width="${(bw * .7).toFixed(1)}" height="2" rx="1" style="fill:var(--surface-2)"/>`
     : `<rect x="${(i * bw + bw * .15).toFixed(1)}" y="${(h - Math.max(2, v / top * (h - 2))).toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Math.max(2, v / top * (h - 2)).toFixed(1)}" rx="${Math.min(3, bw * .3).toFixed(1)}" style="fill:${col}"><title>${esc(P.groups[i].l || P.groups[i].k || '')}: ${esc(fmtV ? fmtV(v) : String(Math.round(v * 10) / 10))}</title></rect>`).join('');
   const labs = P.groups.map((g, i) => g.l ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h + 9}" text-anchor="middle" class="ch-lab ch-sm">${esc(g.l)}</text>` : '').join('');
   return `<svg class="jr-svg" viewBox="0 0 ${W} ${h + 11}" role="img">${bars}${labs}</svg>`;
 }
+// A chart card. Without data it says so in one line, or (hide) leaves the card out.
+const jrCard = (head, bars, hide) => bars ? `<section class="card chart"><h2>${head}</h2>${bars}</section>` : hide ? '' : `<section class="card chart"><h2>${head}</h2><p class="muted" style="margin:0">Nothing logged in this period yet.</p></section>`;
 // Per group: average of f(day) over days where f gives a number.
 const jrAvg = (P, f) => P.groups.map(g => { const v = g.keys.map(k => f(state.days[k] || {}, k)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; });
 const jrSum = (P, f) => P.groups.map(g => g.keys.length ? g.keys.reduce((a, k) => a + (f(state.days[k] || {}, k) || 0), 0) : null);
@@ -64,7 +74,7 @@ function jrStream(P, h = 60) {
   const F = jrFeelings(P); if (!F.length || !window.d3) return '';
   let buckets, labs;
   if (P.sc === 'day') { buckets = Array.from({ length: 9 }, (_, i) => F.filter(x => { const m = toMin(x.at); return m != null && Math.min(8, Math.max(0, Math.floor((m - 360) / 120))) === i; })); labs = ['06', '', '10', '', '14', '', '18', '', '22']; }
-  else if (P.sc === 'year') { const j1 = new Date(P.y, 0, 1); const nW = P.y === today().getFullYear() ? Math.floor(kDiff(keyOf(j1), keyOf(today())) / 7) + 1 : 53; buckets = Array.from({ length: nW }, (_, i) => F.filter(x => Math.floor(kDiff(keyOf(j1), x.k) / 7) === i)); labs = buckets.map((_, i) => i % 9 === 0 ? dfmt(addDays(j1, i * 7), { month: 'narrow' }) : ''); }
+  else if (P.sc === 'year') { const j1 = parseKey(P.keys[0]); const nW = Math.floor(kDiff(keyOf(j1), P.y === today().getFullYear() ? keyOf(today()) : P.keys[P.keys.length - 1]) / 7) + 1; buckets = Array.from({ length: nW }, (_, i) => F.filter(x => Math.floor(kDiff(keyOf(j1), x.k) / 7) === i)); labs = buckets.map((_, i) => i % (nW > 26 ? 9 : 4) === 0 ? dfmt(addDays(j1, i * 7), { month: 'narrow' }) : ''); }
   else { buckets = P.keys.map(k => F.filter(x => x.k === k)); labs = P.groups.map(g => g.l); }
   const data = buckets.map(b => Object.fromEntries(QUADS.map(q => [q[0], b.filter(x => x.q === q[0]).length])));
   if (data.length < 2) data.push(data[0]);
@@ -108,9 +118,9 @@ const JR = {
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>😴 That night</h2><p>${esc(sleepSummary(d.sleep))}</p>${gpLine(k, d)}<button class="btn sm" data-act="goto-day" data-k="${k}">Open this day</button></section>`; }
-      else h += `<section class="card chart"><h2>😴 Sleep <small>hours a night</small></h2>${jrBars(P, jrAvg(P, sleepH), 9, 'var(--calm)', 70, v => fmtH(Math.round(v * 2) / 2))}</section>`
-        + `<section class="card chart"><h2>🌫️ Brain fog <small>1 to 5, lower is clearer</small></h2>${jrBars(P, jrAvg(P, fogOf), 5, '#8a7f86', 50, v => v.toFixed(1))}</section>`
-        + `<section class="card chart"><h2>💫 Dizzy standing up <small>0 to 3</small></h2>${jrBars(P, jrAvg(P, d => d.gp && d.gp.dizzy != null ? d.gp.dizzy : null), 3, '#5b8fd6', 40, v => v.toFixed(1))}</section>`;
+      else h += jrCard(`😴 Sleep <small>hours a night</small>`, jrBars(P, jrAvg(P, sleepH), 9, 'var(--calm)', 70, v => fmtH(Math.round(v * 2) / 2)))
+        + jrCard(`🌫️ Brain fog <small>1 to 5, lower is clearer</small>`, jrBars(P, jrAvg(P, fogOf), 5, '#8a7f86', 50, v => v.toFixed(1)), true)
+        + jrCard(`💫 Dizzy standing up <small>0 to 3</small>`, jrBars(P, jrAvg(P, d => gpDizzy(d.gp)), 3, '#5b8fd6', 40, v => v.toFixed(1)), true);
       if (P.sc === 'month') h += sleepBandCard(P.mk) + monthBlocksCard(P.mk, 'sleep');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'sleep');
       if (gpActive()) h += '<section class="card gp-jr"><h2>🩺 For my GP</h2><p class="hint" style="margin:0 0 8px">Your body notes, sleep, eating, feelings, movement and crafting, ready to show or print.</p><div class="act-row"><button class="btn sm primary" data-act="gp-sum">Ready for my appointment' + ((state.gpQs || []).length ? ' · ' + state.gpQs.length + ' ❓' : '') + '</button><button class="btn sm" data-act="gp-open">Note today</button></div></section>';
@@ -135,7 +145,7 @@ const JR = {
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>🍽️ What you ate</h2>${eatsOf(d).length ? `<ul class="ins">${activeMeals(d).filter(m => d.meals && d.meals[m.id]).map(m => `<li><span>${m.ico}</span><span><b>${esc(m.name)}</b> ${eatSummary(d.meals[m.id])}</span></li>`).join('')}${(d.extra || []).map(e => `<li><span>🍪</span><span><b>In between</b> ${eatSummary(e)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged.</p>'}<button class="btn sm" data-act="goto-day" data-k="${k}">Open this day</button></section>`; }
-      else h += `<section class="card chart"><h2>🍽️ Regular meals <small>share of your meals and snacks</small></h2>${jrBars(P, jrAvg(P, mealsFrac), 1, 'var(--accent)', 60, v => Math.round(v * 100) + '%')}</section>`;
+      else h += jrCard(`🍽️ Regular meals <small>share of your meals and snacks</small>`, jrBars(P, jrAvg(P, mealsFrac), 1, 'var(--accent)', 60, v => Math.round(v * 100) + '%'));
       if (P.sc === 'month') h += mealClockCard(P.mk) + monthBlocksCard(P.mk, 'meals');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'meals');
       return h;
@@ -158,7 +168,7 @@ const JR = {
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>🏃 Moving</h2>${(d.moves || []).length ? `<ul class="ins">${d.moves.map(m => `<li><span>${m.type === 'walk' ? '🚶' : '🏃'}</span><span>${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged. Rest days count too.</p>'}</section>`; }
-      else h += `<section class="card chart"><h2>🏃 Minutes moving</h2>${jrBars(P, jrSum(P, moveMins), 60, '#2f8f9d', 60, v => Math.round(v) + ' min')}</section>`;
+      else h += jrCard(`🏃 Minutes moving`, jrBars(P, jrSum(P, moveMins), 60, '#2f8f9d', 60, v => Math.round(v) + ' min'));
       if (P.sc === 'month') h += monthBlocksCard(P.mk, 'move');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'move');
       return h + '<button class="btn block" data-act="nav" data-view="move">Small steps, bingo and weight</button>';
@@ -168,7 +178,7 @@ const JR = {
     sum: P => { const n = P.past.filter(k => craftedOn({}, k)).length; return n ? `${plural(n, 'day')} crafting` : 'no crafting yet'; },
     mini: P => P.sc === 'day' ? '' : jrBars(P, jrSum(P, craftedOn), 1, '#b8466e', 40, v => plural(Math.round(v), 'day')),
     page: P => {
-      let h = P.sc === 'day' ? craftCard(keyOf(P.at)) : `<section class="card chart"><h2>🎨 Days crafting</h2>${jrBars(P, jrSum(P, craftedOn), 1, '#b8466e', 60, v => plural(Math.round(v), 'day'))}</section>`;
+      let h = P.sc === 'day' ? craftCard(keyOf(P.at)) : jrCard(`🎨 Days crafting`, jrBars(P, jrSum(P, craftedOn), 1, '#b8466e', 60, v => plural(Math.round(v), 'day')));
       if (P.sc === 'month') h += monthBlocksCard(P.mk, 'craft');
       if (P.sc === 'year') h += craftStreamCard(P.y) + yearBlocksCard(P.y, 'craft');
       return h + '<button class="btn block" data-act="go-craft">Open Craft</button>';
@@ -178,7 +188,7 @@ const JR = {
     sum: P => { const p = P.past.reduce((a, k) => a + ((state.days[k] || {}).pauses || []).length, 0), r = P.past.reduce((a, k) => a + ((state.days[k] || {}).resets || []).length, 0); return [p ? plural(p, 'pause') : '', r ? plural(r, 'kind reset') : ''].filter(Boolean).join(' · ') || 'no pauses or resets'; },
     mini: P => P.sc === 'day' ? '' : jrBars(P, jrSum(P, momentsN), 2, '#5b8fd6', 34, v => String(Math.round(v))),
     page: P => {
-      let h = P.sc === 'day' ? momentsCard(state.days[keyOf(P.at)] || {}) : `<section class="card chart"><h2>🌊 Pauses and kind resets</h2>${jrBars(P, jrSum(P, momentsN), 2, '#5b8fd6', 50, v => String(Math.round(v)))}</section>`;
+      let h = P.sc === 'day' ? momentsCard(state.days[keyOf(P.at)] || {}) : jrCard(`🌊 Pauses and kind resets`, jrBars(P, jrSum(P, momentsN), 2, '#5b8fd6', 50, v => String(Math.round(v))));
       h += urgeWavesCard(P.past);
       return h;
     },
@@ -197,6 +207,7 @@ function renderJourneyNew() {
   }
   h += subs.map(([id, ic, name]) => { const g = JR[id].mini(P);
     return `<button class="card jr-subj" data-act="jr-subj" data-v="${id}"><span class="jr-st"><span class="jr-ic">${ic}</span><span class="jr-tt"><b>${esc(name)}</b><small>${esc(JR[id].sum(P))}</small></span><span class="dsf-a">›</span></span>${g ? `<span class="jr-g">${g}</span>` : ''}</button>`; }).join('');
+  if (P.sc !== 'day') h += patternFinderCard();
   if (P.sc === 'week') {
     const sun = addDays(P.mon, 6), tk = keyOf(today()), ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk), wk = state.weeks[keyOf(P.mon)] || {};
     ui.weekOf = P.mon;

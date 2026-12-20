@@ -3,7 +3,7 @@
 function render() {
   if (!booted) return;
   applyTheme();
-  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view || (b.dataset.view === 'day' && (ui.view === 'dayedit' || ui.view === 'move')); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
   patchMain($('#main'), (loadIssue.msg ? `<div class="card soft-box">${esc(loadIssue.msg)}</div>` : '') +
@@ -150,7 +150,7 @@ function routinesCard(k, d) {
   if (k !== keyOf(today())) return '';
   const S = state.settings, W = S.windDown, h = new Date().getHours(), eve = h >= 12 || h < 4;
   const m = (d.morn || []).filter(x => S.routine.morn.includes(x)).length, w = (d.wind || []).filter(x => S.routine.wind.includes(x)).length;
-  const part = (act, ico, title, sub, n, tot, hot) => `<button class="rt-btn ${hot ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`;
+  const part = (act, ico, title, sub, n, tot, hot) => { const kd = act === 'morning' ? 'morn' : 'wind', set = rtAnswered(k, kd); return `<button class="rt-btn ${hot && !set ? 'hot' : ''} ${tot && n >= tot ? 'stuck' : set ? 'settled' : ''}" data-act="${act}"><span class="rt-ico">${ico}</span><span><b>${title}</b><small>${sub}</small></span><em>${n}/${tot}</em></button>`; };
   return `<section class="routine-top">${part('morning', '🌅', 'Morning', `up at ${W.wake}`, m, S.routine.morn.length, !eve)}${part('evening', '🌙', 'Evening', `from ${hmMinus(W.bed, W.win)} · bed ${W.bed}`, w, S.routine.wind.length, eve)}</section>`;
 }
 function windCard(d) {
@@ -161,7 +161,7 @@ function windCard(d) {
   const done = d.wind || [];
   return `<section class="card wind"><h2>Wind down <small>bedtime ${S.windDown.bed}</small></h2>
     <p class="muted" style="font-size:13.5px">More sleep is one of the strongest levers for calmer eating tomorrow.</p>
-    ${S.routine.wind.map((w, i) => `<button class="chk ${done.includes(w) ? 'on' : ''}" data-act="wind" data-i="${i}"><i>${done.includes(w) ? '✓' : ''}</i>${esc(w)}</button>`).join('')}</section>`;
+    ${rtList('wind')}</section>`;
 }
 
 /* ---------- Rendering: Week ---------- */
@@ -342,12 +342,13 @@ function renderSettings() {
     <div class="presets">${Object.entries(PRESETS).map(([id, P]) => `<button class="preset ${pr === id ? 'on' : ''}" data-act="preset" data-v="${id}" aria-pressed="${pr === id}"><b>${P.label}</b><small>${esc(P.hint)}</small></button>`).join('')}</div>
     <p class="hint">${pr ? 'You can still fine-tune everything below.' : 'Your own mix. Pick one above to reset to a preset.'}</p></section>
   <section class="card" id="routines"><h2>🌅 🌙 Morning and evening routines</h2>
-    <p class="hint" style="margin:0 0 10px">Based on CBT for insomnia: get up at the same time every day, and give yourself a calm window before bed. Both routines sit at the top of Today, and you can open them any time.</p>
+    <p class="hint" style="margin:0 0 10px">Based on CBT for insomnia: get up at the same time every day, and give yourself a calm window before bed. Both routines are the first row of Today so far, and you can open them any time.</p>
     <div class="rt-times"><div class="field"><label for="wake">Wake-up time</label><input class="input" type="time" id="wake" value="${S.windDown.wake}" data-setting="windDown.wake"></div>
     <div class="field"><label for="bed">Bedtime</label><input class="input" type="time" id="bed" value="${S.windDown.bed}" data-setting="windDown.bed"></div></div>
     <div class="field"><label for="win">Evening routine starts</label><select class="input" id="win" data-setting="windDown.win">${[30, 45, 60, 90].map(n => `<option value="${n}" ${S.windDown.win === n ? 'selected' : ''}>${n} minutes before bed</option>`).join('')}</select></div>
     <label class="toggle"><input type="checkbox" data-setting="windDown.on" ${S.windDown.on ? 'checked' : ''}><span>Open the routines by themselves<small>Morning when you open the app before noon, evening when your window starts.</small></span></label>
-    <div class="rem-box"><b>⏰ Reminders on your phone</b><p class="hint" style="margin:4px 0 8px">Rhythm can't ring by itself, but your calendar can. This adds two daily events with an alarm: wake-up at ${S.windDown.wake} and wind-down at ${hmBefore(S.windDown.bed, S.windDown.win)}. Changed the times? Add them again and the old ones are replaced.</p><button class="btn sm" data-act="rem-ics">📅 Add reminders to my calendar</button></div>
+    <div class="rem-box"><b>⏰ Reminders on your phone</b><p class="hint" style="margin:4px 0 8px">Rhythm can't ring by itself, but your calendar can. This adds three daily events with an alarm: wake-up at ${S.windDown.wake}, wind-down at ${hmBefore(S.windDown.bed, S.windDown.win)}, and a gentle "have you eaten?" at ${eatCheckTime()}. Changed the times? Add them again and the old ones are replaced.</p><button class="btn sm" data-act="rem-ics">📅 Add reminders to my calendar</button></div>
+    ${remSettingsHtml()}
     ${[['morn', '🌅 Morning activities'], ['wind', '🌙 Evening activities']].map(([k, l]) => `<h3 class="rt-h">${l}</h3>
       <div class="rt-list">${S.routine[k].map((a, i) => `<div class="rt-row"><input class="input" value="${esc(a)}" maxlength="80" data-rtk="${k}" data-i="${i}" aria-label="Activity ${i + 1}"><button class="x-btn" data-act="rt-up" data-k="${k}" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="x-btn" data-act="rt-del" data-k="${k}" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}</div>
       <div class="inline" style="margin-top:6px"><input class="input" id="rt-new-${k}" maxlength="80" placeholder="Add an activity"><button class="btn" data-act="rt-add" data-k="${k}">Add</button></div>
@@ -409,8 +410,9 @@ function renderSettings() {
   <section class="card"><h2>Appearance</h2>${seg('look', S.look, [['pride', '🌈 Rainbow'], ['studio', 'Soft studio']])}<div style="height:8px"></div>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match phone']])}</section>
   </details>
   <section class="card"><h2>Backup</h2>
-    <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos. Rhythm reminds you once a week.${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
+    <p class="hint" style="margin:0 0 8px">Everything stays on this device. The backup includes your Craft projects and photos, and your meal photos. ${fbReady() ? 'Your backup file is kept up to date by itself.' : 'Rhythm reminds you once a week.'}${S.lastExport ? ` Last backup: ${esc(dfmt(new Date(S.lastExport), { day: 'numeric', month: 'short' }))}.` : ''}</p>
     <div class="btn-row"><button class="btn primary" data-act="backup-share">💾 Save to Drive / share</button><button class="btn" data-act="export">Download file</button><label class="btn file-btn">Restore backup<input type="file" accept="application/json,.json" data-file="backup"></label></div>
+    ${fbSettingsHtml()}
     <h3 class="auto-h">Automatic copies</h3><p class="hint" style="margin:0 0 6px">Once a day Rhythm keeps a copy on this device, including Craft and photos. The last ${AUTO_KEEP} are kept. They help after a mistake, but they live in this browser, so keep saving the weekly backup too.</p>
     ${autoCopies.length ? `<div class="auto-list">${autoCopies.map(m => `<div class="auto-row"><span>${esc(autoLabel(m))}</span><button class="btn sm" data-act="auto-restore" data-k="${m.k}">Restore</button></div>`).join('')}</div>` : '<p class="hint" style="margin:0">The first copy is made the next time you open Rhythm with something logged.</p>'}
   </section>

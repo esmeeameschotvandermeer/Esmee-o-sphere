@@ -440,6 +440,19 @@ nav.tabs button{flex:0 1 140px!important;min-height:40px!important;font-size:.85
 .card.install{display:none!important}
 [data-look=pride] .swatches,[data-look=pride] .swatch-hint{display:none}
 .home-back{font-size:28px;line-height:1;text-decoration:none;color:var(--muted);padding:0 4px 0 0;flex:none}
+.tm-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.tm-total{margin:8px 0 0}
+.timer-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;border:none;border-radius:99px;padding:8px 14px;background:var(--accent,#b0207a);color:#fff;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer-pill .tclock{font-variant-numeric:tabular-nums;opacity:.9}
+.ctr{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.ctr-name{flex:1;text-align:left;border:none;background:none;font:inherit;font-weight:600;color:inherit;padding:4px 0}
+.ctr-v{min-width:56px;text-align:center;font-size:28px;font-variant-numeric:tabular-nums}
+.ctr-plus{width:64px;height:52px;border:none;border-radius:14px;background:var(--accent,#b0207a);color:#fff;font-size:26px;font-weight:700}
+.newproj-row{display:flex;gap:8px}.newproj-row .newproj{flex:1}.newproj-row .newproj+.newproj{flex:0 0 auto}
+.lib{display:grid;gap:10px;margin-top:10px;max-height:55vh;overflow:auto}
+.lib-p{border:1px solid var(--line,#e6dde3);border-radius:12px;padding:8px 10px}
+.lib-t{display:block;width:100%;text-align:left;border:none;background:none;font:inherit;color:inherit;padding:2px 0 6px}
+.lib-f{display:block;width:100%;text-align:left;border:none;background:var(--bg2,rgba(0,0,0,.04));border-radius:8px;padding:7px 9px;margin-top:4px;font:inherit;font-size:14px;color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <style>
 /* ---------- Rhythm integration: one look, one navigation ---------- */
@@ -888,6 +901,36 @@ function yearBestStreak(y) {
 function dayEntry(iso, create) { if (!state.days[iso] && create) state.days[iso] = { projects: [], mood: '' }; return state.days[iso]; }
 function cleanDay(iso) { const e = state.days[iso]; if (e && !e.projects.length && !e.mood && !e.rest) delete state.days[iso]; }
 function workedDays(p) { return Object.keys(state.days).filter((d) => state.days[d].projects.includes(p.id)).sort(); }
+/* ---------- craft timer: time spent per project ---------- */
+// One timer at a time. Stopping adds the minutes to the project and to today's check-in.
+const fmtMins = (m) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`; };
+const timerOf = (p) => state.timer && state.timer.id === p.id ? state.timer : null;
+function timerStart(p) {
+  if (state.timer && state.timer.id !== p.id) { const o = proj(state.timer.id); if (o) timerStop(o, true); }
+  state.timer = { id: p.id, start: Date.now() }; touch(p); timerPill();
+}
+function timerStop(p, quiet) {
+  const t = timerOf(p); if (!t) return 0;
+  const mins = Math.min(16 * 60, Math.round((Date.now() - t.start) / 60000));
+  state.timer = null;
+  if (mins >= 1) {
+    p.mins = (Number(p.mins) || 0) + mins;
+    const e = dayEntry(todayISO(), true); e.mins = e.mins || {}; e.mins[p.id] = (Number(e.mins[p.id]) || 0) + mins;
+    if (!e.projects.includes(p.id)) logActivity(p);
+  }
+  touch(p); timerPill();
+  if (!quiet) toast(mins >= 1 ? `⏱️ ${fmtMins(mins)} on "${p.title || 'Untitled'}"` : 'Timer stopped');
+  return mins;
+}
+const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600); return `${h ? h + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(h ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`; };
+function timerPill() {
+  let el = document.getElementById('timerPill');
+  const t = state.timer, p = t && proj(t.id);
+  if (!p) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('button'); el.id = 'timerPill'; el.type = 'button'; el.className = 'timer-pill'; el.addEventListener('click', () => { const q = state.timer && proj(state.timer.id); if (q) openProject(q.id); }); document.body.appendChild(el); }
+  el.innerHTML = `⏱️ <b>${esc(p.title || 'Untitled')}</b> <span class="tclock">${clock(Date.now() - t.start)}</span>`;
+}
+setInterval(() => { if (!state.timer) return; const txt = clock(Date.now() - state.timer.start); document.querySelectorAll('.tclock').forEach((x) => { x.textContent = txt; }); }, 1000);
 function toggleWorkedToday(p) {
   const t = todayISO(); const e = dayEntry(t, true);
   if (e.projects.includes(p.id)) { e.projects = e.projects.filter((x) => x !== p.id); cleanDay(t); }
@@ -1224,8 +1267,20 @@ function parseQuick(text) {
 /* ---------- saving: every change is saved right away ---------- */
 let saveTimer = null;
 let lastSnapJSON = null;
+let storedJSON = null; // the state as this page last read or wrote it
 function commit() { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 200); }
-function flush() { clearTimeout(saveTimer); saveTimer = null; return kvSet('state', state).catch((e) => toast('Could not save: ' + e.message)); }
+function flush() { clearTimeout(saveTimer); saveTimer = null; const json = JSON.stringify(state); return kvSet('state', state).then(() => { storedJSON = json; }).catch((e) => toast('Could not save: ' + e.message)); }
+// Rhythm also writes here (craft logged from Today, a craft photo, a restored backup). When this page
+// comes back (from another tab, or the browser's back button), take the newer copy before anything
+// saves, so the old copy in this page never overwrites what was added there.
+async function refreshFromStore() {
+  if (saveTimer || storedJSON === null) return; // a change of our own is about to be saved
+  let saved; try { saved = await kvGet('state'); } catch (_) { return; }
+  if (!saved || saveTimer || JSON.stringify(saved) === storedJSON) return;
+  state = normalizeState(saved); storedJSON = JSON.stringify(saved);
+  applyTheme(); renderView();
+  if (sheet.classList.contains('open')) { if (proj(currentId)) renderSheet(); else hideSheet(); }
+}
 function touch(p) { p.updated = Date.now(); commit(); }
 
 /* ---------- snapshots: one each time the app is closed or put away, max 10 ---------- */
@@ -1251,9 +1306,10 @@ function takeSnapshot(label, force) {
 function onHide() { flush(); takeSnapshot('App closed'); }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') onHide();
-  else { checkUpdate(); if (ui.tab === 'today' && !sheet.classList.contains('open')) renderView(); }
+  else { checkUpdate(); if (ui.tab === 'today' && !sheet.classList.contains('open')) renderView(); refreshFromStore(); }
 });
 window.addEventListener('pagehide', onHide);
+window.addEventListener('pageshow', (e) => { if (e.persisted) refreshFromStore(); });
 
 async function cleanupPhotos() {
   const used = new Set();
@@ -1414,7 +1470,7 @@ function undoable(label, fn) {
   toast(label, 'Undo', () => { restoreFrom(before); toast('Undone'); });
   return r;
 }
-function refresh() { renderView(); if (currentId && sheet.classList.contains('open')) renderSheet(); }
+function refresh() { renderView(); timerPill(); if (currentId && sheet.classList.contains('open')) renderSheet(); }
 
 let suppressUntil = 0;
 const suppressClick = () => { suppressUntil = Date.now() + 450; };
@@ -1530,6 +1586,7 @@ function tickStep(p, i, checked) {
 function finishProject(p) {
   const before = JSON.stringify(state);
   const lvBefore = levelInfo(totalPoints());
+  if (timerOf(p)) timerStop(p, true);
   p.status = 'done';
   if (!p.endDate) p.endDate = todayISO();
   if (!p.startDate) p.startDate = p.endDate;
@@ -1550,6 +1607,7 @@ function celebrate(p, before, after) {
     html: `<div class="big">🎉</div><h2>${esc(msgs[(Math.random() * msgs.length) | 0])}</h2>
       <p class="muted">"${esc(p.title || 'Untitled')}" is finished.</p>
       <div class="pts">🧶 Pom glows brighter tonight</div>
+      ${p.mins ? `<p class="small">⏱️ ${fmtMins(p.mins)} of your time went into it, over ${plural(workedDays(p).length || 1, 'day')}.</p>` : ''}
       <p class="small">It goes on your Made wall, and Pom may find something special on tonight's adventure.</p>
       ${p.ongoing ? '' : `<p class="small muted" style="margin-bottom:4px">How big did it turn out? This helps Craft guess sizes better.</p>
       <div class="chips" id="celSize">${SIZES.map((s) => `<button type="button" class="chip" data-actual="${s}" aria-pressed="${effSize(p) === s}">${s}</button>`).join('')}</div>`}`,
@@ -1990,7 +2048,7 @@ function renderProjects(v) {
   if (!groupOpts.some((o) => o[0] === ui.group)) ui.group = 'status';
   v.innerHTML = `
     ${projViewSeg()}
-    <button type="button" class="btn primary block newproj" id="newProj">＋ New project</button>
+    <div class="newproj-row"><button type="button" class="btn primary newproj" id="newProj">＋ New project</button><button type="button" class="btn newproj" id="libBtn">📚 Patterns</button></div>
     ${ui.view === 'calendar' ? '' : `<div class="toolbar">
       <input type="search" id="q" placeholder="🔍  Search projects, materials, notes…" value="${esc(ui.q)}" aria-label="Search">
       ${ui.view === 'list' ? `<div class="chips" role="group" aria-label="Status filter">
@@ -2006,6 +2064,7 @@ function renderProjects(v) {
     <div id="plist"></div>`;
   bindProjViewSeg(v);
   $('#newProj', v).onclick = () => $('#fab').click();
+  $('#libBtn', v).onclick = () => openLibrary();
   const mf = $('.morefilters', v); if (mf) mf.ontoggle = () => { ui.filtersOpen = mf.open; };
   const on = (sel, ev, fn) => { const el = $(sel, v); if (el) el[ev] = fn; };
   on('#q', 'oninput', (e) => { ui.q = e.target.value; renderProjectBody(); });
@@ -2418,6 +2477,37 @@ function secPhotos(p) {
       </div>
     </div>`;
 }
+/* ---------- row counters: one or more per project, big buttons for while you knit ---------- */
+function secCounter(p) {
+  if (p.status === 'idea' || p.status === 'done') return '';
+  const cs = Array.isArray(p.counters) && p.counters.length ? p.counters : [{ n: 'Rows', v: 0 }];
+  return `<div class="card section" id="secCounter"><h3>🔢 Row counter</h3>
+    ${cs.map((c, i) => `<div class="ctr"><button type="button" class="ctr-name" data-ctr-name="${i}" aria-label="Rename counter">${esc(c.n)}</button>
+      <button type="button" class="iconbtn" data-ctr-minus="${i}" aria-label="One less">−</button><b class="ctr-v">${c.v}</b><button type="button" class="ctr-plus" data-ctr-plus="${i}" aria-label="One more">＋</button>
+      <button type="button" class="iconbtn" data-ctr-menu="${i}" aria-label="Reset or remove">⋯</button></div>`).join('')}
+    <button type="button" class="btn small" data-ctr-add="1">＋ Another counter</button><p class="small muted" style="margin:6px 0 0">For rows, repeats or rounds. It remembers where you were.</p></div>`;
+}
+function ctrList(p) { if (!Array.isArray(p.counters) || !p.counters.length) p.counters = [{ n: 'Rows', v: 0 }]; return p.counters; }
+/* ---------- pattern library: every pattern PDF and link, across all projects ---------- */
+const linkShort = (u) => String(u).replace(/^https?:[/][/](www[.])?/, '').slice(0, 60);
+function openLibrary() {
+  const ps = state.projects.filter((p) => p.files.length || p.link).sort((a, b) => (a.status === 'done') - (b.status === 'done') || (b.updated || 0) - (a.updated || 0));
+  const n = ps.reduce((a, p) => a + p.files.length + (p.link ? 1 : 0), 0);
+  const html = ps.length ? `<p class="small muted" style="margin:0 0 8px">${plural(n, 'pattern')} in ${plural(ps.length, 'project')}.</p><input type="search" id="libQ" placeholder="🔍  Search patterns" aria-label="Search patterns">
+    <div class="lib">${ps.map((p) => { const di = discById(p.disciplineId), st = STATUS.find((x) => x.id === p.status);
+      return `<div class="lib-p" data-lib-text="${esc((p.title + ' ' + p.files.map((f) => f.name).join(' ') + ' ' + (p.link || '')).toLowerCase())}"><button type="button" class="lib-t" data-lib-proj="${esc(p.id)}">${di ? esc(di.emoji) + ' ' : ''}<b>${esc(p.title || 'Untitled')}</b> <small class="muted">${st ? st.emoji + ' ' + esc(st.label) : ''}</small></button>
+        ${p.files.map((f, i) => `<button type="button" class="lib-f" data-lib-file="${esc(p.id)}:${i}">📄 ${esc(f.name)}</button>`).join('')}
+        ${p.link && /^https?:/i.test(p.link) ? `<a class="lib-f" href="${esc(p.link)}" target="_blank" rel="noopener">🔗 ${esc(linkShort(p.link))}</a>` : ''}</div>`; }).join('')}</div>`
+    : '<p class="muted">No patterns yet. Open a project and add a PDF pattern or a link, and it shows up here.</p>';
+  modal({ title: '📚 Pattern library', html, cls: 'libmodal', actions: [{ label: 'Close', value: null }], onOpen: (box, done) => {
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lib-file],[data-lib-proj]'); if (!b) return;
+      if (b.dataset.libProj) { done(null); return openProject(b.dataset.libProj); }
+      const [id, i] = b.dataset.libFile.split(':'), q = proj(id); if (q && q.files[+i]) fileOpen(q.files[+i]);
+    });
+    const q = $('#libQ', box); if (q) q.addEventListener('input', () => { const t = q.value.toLowerCase().trim(); $$('.lib-p', box).forEach((el) => { el.hidden = !!t && !el.dataset.libText.includes(t); }); });
+  } });
+}
 // Patterns and other PDFs, kept on this device next to the photos.
 function secFiles(p) {
   const kb = (n) => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
@@ -2463,7 +2553,8 @@ function workedStrip(p) {
   }
   return `<div class="worked"><div class="row"><div class="grow small"><b>${plural(wd.length, 'day')}</b> worked on${wd.length ? ` · last ${esc(fmtDate(wd[wd.length - 1]))}` : ''}</div>
       ${p.status === 'done' ? '' : `<button type="button" class="btn small ${on ? 'primary' : ''}" data-act="worked" aria-pressed="${on}">${on ? '✓ Worked on today' : '✋ Worked on it today'}</button>`}</div>
-      <div class="minigrid" role="img" aria-label="Days worked on in the last 5 weeks">${cells}</div></div>`;
+      <div class="minigrid" role="img" aria-label="Days worked on in the last 5 weeks">${cells}</div>
+      ${p.status === 'done' ? (p.mins ? `<p class="small muted tm-total">⏱️ ${fmtMins(p.mins)} went into it</p>` : '') : `<div class="tm-row">${timerOf(p) ? `<button type="button" class="btn small primary" data-act="timer-stop">⏹ Stop <span class="tclock">${clock(Date.now() - state.timer.start)}</span></button>` : '<button type="button" class="btn small" data-act="timer-start">⏱️ Start timer</button>'}<span class="small muted">${p.mins ? `${fmtMins(p.mins)} so far` : 'Time how long you craft'}</span></div>`}</div>`;
 }
 const FOLD = [['materials', '🧵 Materials'], ['link', '🔗 Link & caption'], ['photos', '📷 Photos'], ['notes', '📝 Notes']];
 function isShown(p, k) {
@@ -2500,7 +2591,7 @@ function renderSheet(opts = {}) {
     <div class="seg" role="group" aria-label="Status" style="margin:10px 0 14px">
       ${STATUS.map((s) => `<button type="button" data-setstatus="${s.id}" aria-pressed="${p.status === s.id}">${s.emoji}<br>${s.label}</button>`).join('')}
     </div>
-    ${secProgress(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secFiles(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
+    ${secProgress(p)}${secCounter(p)}${secMeta(p)}${secMaterials(p)}${secLink(p)}${secPhotos(p)}${secFiles(p)}${secNotes(p)}${secMore(p)}${secTags(p)}
     <p class="small muted" style="text-align:center">Created ${esc(fmtDate(toISO(new Date(p.created))))} · changes are saved automatically</p>`;
   hydratePhotos($('#sheetBody'));
   sheet.scrollTop = keep;
@@ -2604,6 +2695,12 @@ sheet.addEventListener('click', (e) => {
   if (act === 'pin') return togglePin(p);
   if (act === 'menu') return projectMenu(p);
   if (act === 'worked') { toggleWorkedToday(p); buzz(8); return renderSheet(); }
+  if (b.dataset.ctrPlus || b.dataset.ctrMinus) { const c = ctrList(p)[+(b.dataset.ctrPlus || b.dataset.ctrMinus)]; if (c) { c.v = Math.max(0, c.v + (b.dataset.ctrPlus ? 1 : -1)); touch(p); buzz(8); partial('secCounter', secCounter); } return; }
+  if (b.dataset.ctrAdd) { promptBox('New counter', 'Name', 'Repeats').then((n) => { if (!n) return; ctrList(p).push({ n: n.slice(0, 30), v: 0 }); touch(p); partial('secCounter', secCounter); }); return; }
+  if (b.dataset.ctrName) { const c = ctrList(p)[+b.dataset.ctrName]; promptBox('Rename counter', 'Name', c.n).then((n) => { if (!n) return; c.n = n.slice(0, 30); touch(p); partial('secCounter', secCounter); }); return; }
+  if (b.dataset.ctrMenu) { const i = +b.dataset.ctrMenu, cs = ctrList(p); modal({ title: esc(cs[i].n), html: `<p class="muted">At ${cs[i].v}.</p>`, actions: [{ label: 'Cancel', value: null }, ...(cs.length > 1 ? [{ label: 'Remove', value: 'del' }] : []), { label: 'Back to 0', value: 'reset', kind: 'primary' }] }).then((v) => { if (v === 'reset') cs[i].v = 0; else if (v === 'del') cs.splice(i, 1); else return; touch(p); partial('secCounter', secCounter); }); return; }
+  if (act === 'timer-start') { timerStart(p); buzz(8); return renderSheet(); }
+  if (act === 'timer-stop') { timerStop(p); buzz(8); return renderSheet(); }
   if (act === 'lesson-today') { const was = state.days[todayISO()]?.projects.includes(p.id); toggleWorkedToday(p); buzz(8); renderSheet(); renderLevelPill(); if (!was) toast(`🎓 Lesson done`); return; }
   if (b.dataset.lsq) return lessonMenu(p, b.dataset.lsq);
   if (b.dataset.wd) {
@@ -3402,7 +3499,7 @@ function handleLaunchParams() {
   try {
     const saved = await kvGet('state');
     state = normalizeState(saved);
-    if (!saved) await flush();
+    if (saved) storedJSON = JSON.stringify(saved); else await flush();
     const snaps = (await snapAll()).sort((a, b) => b.id - a.id);
     lastSnapJSON = snaps.length ? snaps[0].data : JSON.stringify(state);
   } catch (e) {

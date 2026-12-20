@@ -155,6 +155,7 @@ function normEat(e) {
   const o = { id: str(e.id, 40) || uid(), at: isHM(e.at) ? e.at : null, items: normItems(e.items), hb: clampInt(e.hb, 1, 10), fa: clampInt(e.fa, 1, 10), moods: normMoods(e.moods), note: str(e.note, 500) };
   if (e.quick === true) o.quick = true;
   if (e.imported === true) o.imported = true;
+  if (/^mp-[\w-]{4,60}$/.test(e.photo || '')) o.photo = e.photo;
   return o;
 }
 function normPause(p) {
@@ -316,15 +317,17 @@ function pomStorySheet() {
   const text = s.text.replace(/\{n\}/g, n).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory');
   const left = C.stories.filter(x => !x.seen && x !== s).length;
   return [`🌙 ${esc(dfmt(parseKey(s.k), { weekday: 'long' }))} night`, `<div class="pom-story"><div class="pom-stage">${pomSvg(110, 'joy')}${it ? `<div class="pom-find">${it[1]}</div>` : ''}</div>
-    <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · it will bloom in your year garden' : ''}</p>` : ''}</div>`,
+    <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · a flower for your nook' : ''}</p>` : ''}</div>`,
     `<button class="btn primary block" data-act="pom-seen" data-k="${s.k}">${left ? `Next story (${left} more)` : 'Lovely'}</button>`];
 }
 function pomNookSheet() {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
-  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds (bloom in your garden)'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
+  const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds and flowers'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
   const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
-    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g); return `<h3 class="pom-h">${l} <small>${its.filter(i => have.has(i[0])).length}/${its.length}</small></h3><div class="pom-grid">${its.map(i => have.has(i[0]) ? `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>` : `<div class="pom-item locked"><span>?</span><small>Still out there</small></div>`).join('')}</div>`; }).join('')}
+    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0])), left = its.length - got.length;
+      // Only the finds get a tile; what is still out there is one small line, so the page stays short.
+      return `<h3 class="pom-h">${l} <small>${got.length}/${its.length}</small></h3>${got.length ? `<div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''}${left ? `<p class="pom-left"><span aria-hidden="true">${'?'.repeat(Math.min(left, 12)).split('').map(() => '<i></i>').join('')}</span>${left === its.length ? `all ${left} still out there` : `${left} more still out there`}</p>` : ''}`; }).join('')}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
   return [`🏡 ${n}'s nook`, body, ''];
 }
@@ -348,7 +351,7 @@ function normalize(raw) {
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
   { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
-  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true) };
+  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true), photo: !!(s.share && s.share.photo === true) };
   S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
@@ -390,12 +393,16 @@ function normalize(raw) {
     const rdone = (v, def) => Array.isArray(v) ? [...new Set(v.map(x => typeof x === 'number' ? def[x] : str(x, 80)).filter(Boolean))].slice(0, 20) : [];
     const wind = rdone(dd.wind, WIND); if (wind.length) o.wind = wind;
     const morn = rdone(dd.morn, MORN); if (morn.length) o.morn = morn;
+    // Steps marked "not today" (as their names); a step can't be done and not done at once.
+    const windNo = rdone(dd.windNo, WIND).filter(x => !wind.includes(x)); if (windNo.length) o.windNo = windNo;
+    const mornNo = rdone(dd.mornNo, MORN).filter(x => !morn.includes(x)); if (mornNo.length) o.mornNo = mornNo;
     if (isHM(dd.shared)) o.shared = dd.shared;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
     if (dd.enough === true) o.enough = true;
+    { const sp = clampInt(dd.spoons, 1, 5); if (sp) o.spoons = sp; }
     { const pr = clampInt(dd.period, 0, 3); if (pr != null) o.period = pr; }
-    if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
+    if (dd.gp && typeof dd.gp === 'object') { const g = dd.gp, q = {}; if (isHM(g.wake)) q.wake = g.wake; const dz = clampInt(g.dizzy, 0, 3); if (dz != null) q.dizzy = dz; const hd = clampInt(g.head, 0, 3); if (hd != null) q.head = hd; const dp = clampInt(g.dizzyPM, 0, 3); if (dp != null) q.dizzyPM = dp; const hp = clampInt(g.headPM, 0, 3); if (hp != null) q.headPM = hp; const fa = clampInt(g.fogAM, 1, 5), fp = clampInt(g.fogPM, 1, 5); if (fa) q.fogAM = fa; if (fp) q.fogPM = fp; const pl = clampInt(g.pl, 30, 220), ps = clampInt(g.ps, 30, 220); if (pl) q.pl = pl; if (ps) q.ps = ps; const n = str(g.note, 300); if (n) q.note = n; if (Object.keys(q).length) o.gp = q; }
     const checkins = (Array.isArray(dd.checkins) ? dd.checkins : []).map(normCheckin).filter(Boolean); if (checkins.length) o.checkins = checkins;
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
@@ -438,6 +445,9 @@ function normalize(raw) {
   const oldLove = (Array.isArray(raw.love) ? raw.love : []).filter(l => l && LOVE[l.m]).map(l => loveToGift(l.m, l.t, Number(l.at) || Date.now(), !!l.seen));
   out.gifts = []; for (const g of [...oldLove, ...(Array.isArray(raw.gifts) ? raw.gifts : [])]) { const c = giftClean(g); if (c && !c.error && !out.gifts.some(x => x.id === c.id)) out.gifts.push(Object.assign(c, { got: Number(g.got) || 0, seen: !!g.seen })); }
   out.gifts = out.gifts.slice(-200);
+  // Week plan (day → meals) and the shopping list's own items and ticks.
+  out.plan = {}; if (raw.plan && typeof raw.plan === 'object') { const from = keyOf(addDays(today(), -60)); for (const [k, l] of Object.entries(raw.plan)) if (isKey(k) && k >= from && Array.isArray(l)) { const v = l.map(p => p && str(p.t, 80) ? { t: str(p.t, 80), ...(str(p.key, 200) ? { key: str(p.key, 200) } : {}) } : null).filter(Boolean).slice(0, 8); if (v.length) out.plan[k] = v; } }
+  { const sh = raw.shop && typeof raw.shop === 'object' ? raw.shop : {}; out.shop = { manual: (Array.isArray(sh.manual) ? sh.manual : []).map(m => m && str(m.t, 60) ? { id: str(m.id, 40) || uid(), t: str(m.t, 60) } : null).filter(Boolean).slice(0, 100), done: (Array.isArray(sh.done) ? sh.done : []).filter(x => typeof x === 'string').map(x => x.slice(0, 120)).slice(-300) }; }
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
@@ -448,6 +458,7 @@ function load() {
   let raw = null;
   try { raw = localStorage.getItem(STORE); }
   catch (e) { loadIssue.msg = 'Browser storage is unavailable, so nothing you enter will be saved.'; return defaultState(); }
+  noteMeta(raw);
   if (!raw) return normalize(defaultState());
   try { return normalize(JSON.parse(raw)); }
   catch (e) {
@@ -502,32 +513,138 @@ function idbOpen() {
   return new Promise((res, rej) => { let r; try { r = indexedDB.open(IDB_NAME, 1); } catch (e) { return rej(e); }
     r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
 }
-function idbMonths() {
-  return new Promise((res, rej) => { const out = {}, c = idb.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).openCursor();
+function idbMonths(d = idb) {
+  return new Promise((res, rej) => { const out = {}, c = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).openCursor();
     c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; c.onerror = () => rej(c.error); });
 }
 // Runs once at start: opens the database and returns the full saved data if the days live there.
+// When your days live in the database but it can't be opened (it can be slow right after the phone
+// wakes up), nothing may be saved in this session: saving would replace your diary with an empty one.
+let storeLocked = false;
 async function bootStore() {
-  let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; } catch (_) { return null; }
-  try { idb = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]); } catch (_) { idb = null; return null; }
-  let months; try { months = await idbMonths(); } catch (_) { idb = null; return null; }
+  let obj = null; try { const raw = localStorage.getItem(STORE); obj = raw ? JSON.parse(raw) : null; noteMeta(raw); } catch (_) { return null; }
+  const daysInDb = !!(obj && obj.daysIn === 'idb');
+  const openRead = async wait => { const d = await Promise.race([idbOpen(), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), wait))]); return [d, await idbMonths(d)]; };
+  let months = null;
+  for (const wait of daysInDb ? [4000, 12000] : [4000]) { // your days are in there: give it a second, longer try
+    try { [idb, months] = await openRead(wait); break; } catch (_) { idb = null; }
+  }
+  if (!idb) {
+    if (daysInDb) { storeLocked = true; loadIssue.msg = 'Rhythm could not open your saved days just now. Nothing was changed and nothing will be saved until it can: close Rhythm completely and open it again.'; }
+    return null;
+  }
+  storeLocked = false; if (loadIssue.msg && loadIssue.msg.startsWith('Rhythm could not open')) loadIssue.msg = null;
   monthsSaved.clear(); for (const [mk, js] of Object.entries(months)) monthsSaved.set(mk, js);
-  if (obj && obj.daysIn === 'idb') { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } idbReady = true; return { ...obj, days }; }
+  const idbDays = () => { const days = {}; for (const js of Object.values(months)) { try { Object.assign(days, JSON.parse(js)); } catch (_) {} } return days; };
+  if (daysInDb) { idbReady = true; return { ...obj, days: idbDays() }; }
+  // Safety net: localStorage lost its marker (or kept days there after the database failed once), while
+  // the database still has days. Put both together instead of letting the next save wipe the database's.
+  if (obj && Object.keys(months).length) {
+    const own = obj.days && typeof obj.days === 'object' ? obj.days : {};
+    idbReady = !Object.keys(own).length; // own days: the first save writes them all into the database
+    return { ...obj, days: { ...idbDays(), ...own } };
+  }
   return null; // still the old single-block format (or a new user): the first save moves the days over
 }
 function daysByMonth() { const by = {}; for (const [k, d] of Object.entries(state.days)) (by[k.slice(0, 7)] = by[k.slice(0, 7)] || {})[k] = d; return by; }
-function saveMeta(full) {
-  if (full) { localStorage.setItem(STORE, JSON.stringify(state)); return; }
-  const { days, ...meta } = state; localStorage.setItem(STORE, JSON.stringify({ ...meta, daysIn: 'idb' }));
+/* ---------- Saving safely when Rhythm is open more than once ----------
+   Rhythm can be open twice at the same time: the installed app plus a browser tab that a gift link
+   opened, or a page the back button brings back. Each copy holds your data in memory. A copy that
+   was opened earlier doesn't know what the other one saved since, so if it simply wrote everything
+   it holds, it would put its older picture of today over your newer progress.
+   So every save is a merge: Rhythm remembers what it last read from (or wrote to) storage, and only
+   the parts this copy changed since then are written. Everything else keeps what is in storage now,
+   and comes into this copy too. */
+// Compares data by content: the same fields in another order count as the same.
+const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
+const J = v => JSON.stringify(v === undefined ? null : canon(v));
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const hasIds = a => Array.isArray(a) && a.every(x => isObj(x) && typeof x.id === 'string');
+function merge3(base, mine, theirs) {
+  const jm = J(mine), jb = J(base), jt = J(theirs);
+  if (jm === jb || jm === jt) return theirs; // this copy changed nothing here (or the same thing)
+  if (jt === jb) return mine; // nobody else changed it
+  if (isObj(mine) && isObj(theirs)) { // both changed something inside: merge field by field
+    const b = isObj(base) ? base : {}, out = {};
+    for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) { const v = merge3(b[k], mine[k], theirs[k]); if (v !== undefined) out[k] = v; }
+    return out;
+  }
+  if (hasIds(mine) && hasIds(theirs)) { // lists of things with an id (gifts, meals, check-ins): keep both sides' new ones
+    const by = a => new Map((hasIds(a) ? a : []).map(x => [x.id, x])), B = by(base), M = by(mine), T = by(theirs), out = [];
+    for (const id of new Set([...T.keys(), ...M.keys()])) {
+      if ((B.has(id) && !M.has(id) && J(T.get(id)) === J(B.get(id))) || (B.has(id) && !T.has(id) && J(M.get(id)) === J(B.get(id)))) continue; // removed on one side
+      const v = merge3(B.get(id), M.get(id), T.get(id)); if (v !== undefined) out.push(v);
+    }
+    return out;
+  }
+  return mine; // both changed the same small thing: the change made here, just now, wins
 }
+// What this copy last read from or wrote to localStorage (the raw text and the data in it).
+let metaSeen = null, metaBase = null, reloadDue = false; const monthsBase = new Map();
+function noteMeta(raw) { metaSeen = raw == null ? null : raw; try { metaBase = raw ? JSON.parse(raw) : null; } catch (_) { metaBase = null; } }
+// Called whenever the data on screen was just read from storage: this is what "unchanged" means for the next save.
+function noteBase() {
+  try { metaBase = JSON.parse(JSON.stringify(state)); } catch (_) {}
+  monthsBase.clear(); for (const [mk, o] of Object.entries(daysByMonth())) monthsBase.set(mk, JSON.parse(JSON.stringify(o)));
+}
+const storeChanged = () => { try { return localStorage.getItem(STORE) !== metaSeen; } catch (_) { return false; } };
+const META_SKIP = new Set(['daysIn', 'rev']);
+const metaPart = (o, withDays) => { const out = {}; if (o) for (const k of Object.keys(o)) if (!META_SKIP.has(k) && (withDays || k !== 'days')) out[k] = o[k]; return out; };
+// Puts what another copy saved into the data on screen, checked the same way as on start-up.
+function takeTheirs(fresh, keys) {
+  if (!keys.length) return;
+  let n; try { n = normalize({ settings: state.settings, ...fresh }); } catch (_) { return; }
+  for (const k of keys) state[k] = k in n ? n[k] : fresh[k];
+  memoReset(); if (sheet) reloadDue = true;
+}
+function saveMeta(full) {
+  const mine = metaPart(state, full);
+  let raw = null; try { raw = localStorage.getItem(STORE); } catch (_) {}
+  let out = mine;
+  if (raw !== metaSeen && raw) { // another copy saved since this one last looked: merge
+    let theirs = null; try { theirs = JSON.parse(raw); } catch (_) {}
+    if (isObj(theirs) && theirs.settings) {
+      out = merge3(metaPart(metaBase, full), mine, metaPart(theirs, full));
+      const keys = Object.keys(out).filter(k => k !== 'days' && J(out[k]) !== J(mine[k]));
+      takeTheirs(out, keys);
+      if (full && J(out.days) !== J(mine.days)) { try { state.days = normalize({ settings: state.settings, days: out.days }).days; reloadDue = true; } catch (_) {} }
+    }
+  }
+  const js = JSON.stringify(full ? { ...out, rev: uid() } : { ...out, days: undefined, daysIn: 'idb', rev: uid() });
+  localStorage.setItem(STORE, js); noteMeta(js);
+}
+const parseMonth = js => { try { const o = js ? JSON.parse(js) : {}; return isObj(o) ? o : {}; } catch (_) { return {}; } };
 function saveDays() {
-  const by = daysByMonth(), put = [], del = [];
-  for (const [mk, o] of Object.entries(by)) { const js = JSON.stringify(o); if (monthsSaved.get(mk) !== js) put.push([mk, js]); }
-  for (const mk of monthsSaved.keys()) if (!by[mk]) del.push(mk);
-  if (!put.length && !del.length) { if (!idbReady) switchToDb(); return; }
+  const by = daysByMonth(), todo = [];
+  for (const mk of new Set([...Object.keys(by), ...monthsSaved.keys()])) { const js = by[mk] ? JSON.stringify(by[mk]) : null; if (js !== (monthsSaved.has(mk) ? monthsSaved.get(mk) : null)) todo.push([mk, js]); }
+  if (!todo.length) { if (!idbReady) switchToDb(); return; }
   let tx; try { tx = idb.transaction(IDB_STORE, 'readwrite'); } catch (_) { dbFailed(); return; }
-  const st = tx.objectStore(IDB_STORE); put.forEach(([mk, js]) => st.put(js, mk)); del.forEach(mk => st.delete(mk));
-  tx.oncomplete = () => { put.forEach(([mk, js]) => monthsSaved.set(mk, js)); del.forEach(mk => monthsSaved.delete(mk)); if (!idbReady) switchToDb(); };
+  // Each changed month is read and written in one go, so a save from another copy can't slip in between.
+  const st = tx.objectStore(IDB_STORE), wrote = [], newer = {};
+  for (const [mk, js] of todo) {
+    const base = monthsSaved.has(mk) ? monthsSaved.get(mk) : null, r = st.get(mk);
+    r.onsuccess = () => {
+      const now = r.result == null ? null : r.result;
+      let out = js;
+      if (now !== base) { // another copy saved this month since: keep its days and changes
+        const mine = by[mk] || {}, m = merge3(monthsBase.has(mk) ? monthsBase.get(mk) : parseMonth(base), mine, parseMonth(now)) || {};
+        for (const k of new Set([...Object.keys(m), ...Object.keys(mine)])) if (J(m[k]) !== J(mine[k])) newer[k] = m[k];
+        out = Object.keys(m).length ? JSON.stringify(m) : null;
+      }
+      if (out) st.put(out, mk); else st.delete(mk);
+      wrote.push([mk, out]);
+    };
+  }
+  tx.oncomplete = () => {
+    wrote.forEach(([mk, js]) => { if (js) { monthsSaved.set(mk, js); monthsBase.set(mk, parseMonth(js)); } else { monthsSaved.delete(mk); monthsBase.delete(mk); } });
+    const ks = Object.keys(newer);
+    if (ks.length) {
+      let n = {}; try { n = normalize({ settings: state.settings, days: Object.fromEntries(ks.filter(k => newer[k]).map(k => [k, newer[k]])) }).days; } catch (_) {}
+      for (const k of ks) { if (n[k]) state.days[k] = n[k]; else delete state.days[k]; }
+      memoReset(); if (!sheet) render(); else reloadDue = true;
+    }
+    if (!idbReady) switchToDb();
+  };
   tx.onerror = tx.onabort = () => dbFailed();
 }
 // First move: check that every day is in the database before localStorage lets go of them.
@@ -543,6 +660,10 @@ function switchToDb() {
 function dbFailed() { idb = null; idbReady = false; try { saveMeta(true); } catch (_) { toast('Not saved: browser storage is unavailable or full. Export a backup first.'); } }
 function save() {
   memoReset();
+  // Before the start-up has read your days from the database, the state in memory has no days yet:
+  // saving it then would overwrite your saved data with an empty diary. Nothing may save that early.
+  if (!booted) { console.warn('Rhythm: save() before start-up finished was ignored'); return false; }
+  if (storeLocked) { toast('Not saved: Rhythm could not open your saved days. Close it completely and open it again.'); return false; }
   try {
     if (idb) { saveDays(); saveMeta(!idbReady); } else saveMeta(true);
     return true;
@@ -566,5 +687,5 @@ const itemKcal = i => (i.kcal || 0) * (i.n || 1);
 const kcalOf = d => eatsOf(d).reduce((a, e) => a + e.items.reduce((x, i) => x + itemKcal(i), 0), 0);
 const hasData = d => !!(d && (d.sleep || eatsOf(d).length || (d.pauses || []).length || (d.resets || []).length || (d.checkins || []).length || (d.moves || []).length || (d.ch || []).length));
 function lastAteMin(d) { let t = null; for (const e of eatsOf(d)) { const m = toMin(e.at); if (m != null && (t == null || m > t)) t = m; } return t; }
-function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'morn', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
+function cleanDay(k) { const d = state.days[k]; if (d) { for (const f of ['extra', 'pauses', 'resets', 'wind', 'morn', 'windNo', 'mornNo', 'checkins', 'moves', 'ch', 'trioOff', 'craftPhotos']) if (d[f] && !d[f].length) delete d[f]; if (d.meals && !Object.keys(d.meals).length) delete d.meals; if (!Object.keys(d).length) delete state.days[k]; } }
 

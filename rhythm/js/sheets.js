@@ -8,6 +8,8 @@ function closeSheet() {
   ui.rPick = null;
   stopTimer(); sheet = null; $('#sheet-root').innerHTML = ''; document.body.style.overflow = '';
   if (back) { ui.evBack = false; setTimeout(() => { if (!sheet) openSheet({ kind: 'evening', step: 'catch' }); }, 80); }
+  // Something was saved elsewhere while this sheet was open: read it in now that the sheet is closed.
+  else if (booted && (reloadDue || storeChanged())) setTimeout(() => { if (!sheet) reloadState(); }, 0);
 }
 function renderSheet() {
   if (!sheet) return;
@@ -35,6 +37,7 @@ function renderSheet() {
   else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
   else if (sheet.kind === 'wrapped') [title, body, foot] = wrappedSheet();
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
+  else if (sheet.kind === 'nx') [title, body, foot] = nxSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
   // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.
@@ -163,7 +166,7 @@ function servPicker(x) {
 function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
-  let b = `<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>`;
+  let b = `${usualHtml()}<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>${mpBox()}`;
   {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
@@ -429,7 +432,8 @@ function pauseSheet() {
   if (st === 'feel') {
     const order = waysByFit(), best = waysScore()[order[0]] >= 2 ? order[0] : null;
     return ['🌊 Pause', `<p class="lead">Let the urge pass first. You can still eat afterwards if you want to: you choose, not the urge.</p>
-    <div class="dur">${[1, 3, 5].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
+    ${playbookHtml()}
+    <div class="dur">${[1, 3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
     <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way ${k === best ? 'best' : ''}" data-act="p-way" data-v="${k}">${k === best ? '<em>works for you</em>' : ''}<span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
     <button class="linkish" data-act="p-hungry" data-v="yes">🍽️ Actually, my stomach is really hungry</button>`, ''];
   }
@@ -626,7 +630,8 @@ function renderMove() {
   const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
   const strip = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), ms = (state.days[k] || {}).moves || [], fut = k > tk;
     return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
-  let h = `<button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
+  let h = `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>🏃 Moving</strong><small>this week, small steps, bingo and weight</small></div><span class="navbtn" style="visibility:hidden"></span></div>
+    <button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
     <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
     <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
   const rows = [];
