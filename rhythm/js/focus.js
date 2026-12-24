@@ -200,7 +200,13 @@ function fxQueue() {
   if (nowMin() >= (toMin(hmBefore(S.windDown.bed, S.windDown.win)) ?? 1320) - 30 || hr < 4) kinds.push('wind');
   for (const kind of [...new Set(kinds)]) { const L = S.routine[kind], on = d[kind] || [], no = d[RT_NO[kind]] || [];
     L.forEach((w, i) => { if (!on.includes(w) && !no.includes(w)) out.push({ ref: `rt:${kind}:${i}`, t: fxText(w), ico: fxIco(w), src: `${kind === 'morn' ? '🌅 Morning' : '🌙 Evening'} routine · step ${i + 1} of ${L.length}`, kind, i }); }); }
-  for (const b of FX_B) for (const x of fxTodos('today').filter(y => y.b === b && !y.done)) out.push({ ref: 'td:' + x.id, t: fxText(x.t), ico: fxIco(x.t, '📌'), src: `${FX_BL[b]} today${x.at ? ` · ⏰ ${x.at}` : ''}`, id: x.id });
+  const food = sbTasksToday();
+  for (const x of food.eat.filter(y => y.due)) out.push({ ref: x.ref, t: x.t, ico: x.ico, src: `🗓️ Meal prep · around ${x.at}` });
+  for (const b of FX_B) {
+    for (const x of fxTodos('today').filter(y => y.b === b && !y.done)) out.push({ ref: 'td:' + x.id, t: fxText(x.t), ico: fxIco(x.t, '📌'), src: `${FX_BL[b]} today${x.at ? ` · ⏰ ${x.at}` : ''}`, id: x.id });
+    // Making food for the next days comes right after the musts.
+    if (b === 'must') for (const m of food.make.filter(y => !y.done)) out.push({ ref: m.ref, t: m.t, ico: m.ico, src: '🗓️ Meal prep · make ahead' });
+  }
   const skip = ui.fxSkip || [];
   return [...out.filter(q => !skip.includes(q.ref)), ...out.filter(q => skip.includes(q.ref))];
 }
@@ -208,6 +214,7 @@ function fxRefText(ref) { const q = fxQueue().find(x => x.ref === ref); if (q) r
 function fxRefDone(ref) {
   const [ty, a, b] = String(ref || '').split(':');
   if (ty === 'rt') { const d = dayOf(keyOf(today()), true), w = (state.settings.routine[a] || [])[+b]; if (w && !(d[a] || []).includes(w)) rtMark(a, +b); }
+  else if (ty === 'ea' || ty === 'mk') sbTaskDone(ref);
   else if (ty === 'td') { const x = fxTd(a); if (x && !x.done) { x.done = keyOf(today()); save(); fxCheer(x); } }
   ui.fxSkip = (ui.fxSkip || []).filter(r => r !== ref);
 }
@@ -360,6 +367,7 @@ function renderPlan() {
       ${L.length ? `<ul class="fx-list">${L.map(fxRow).join('')}</ul>` : `<p class="fx-empty">${b === 'must' ? 'Pick at most three things that really matter today.' : 'Nothing here.'}</p>`}
       <div class="inline fx-add"><input class="input" data-fx-add="${b}" maxlength="140" placeholder="＋ Add to ${b}" enterkeyhint="done"></div></div>`; }).join('')}
     ${today_.some(x => !x.done) ? '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="fx-one">▶️ Just one thing</button><button class="btn" data-act="fx-body">🧶 Work along</button></div>' : ''}</section>`;
+  h += sbPlanCard();
   h += `<section class="card fx-inbox"><h2>📥 Inbox <small>${inbox.length ? plural(inbox.length, 'thing') : 'empty'}</small></h2>${inbox.length ? `<ul class="fx-list">${inbox.map(x => `<li class="fx-in-r"><button class="fx-td-t" data-act="fx-td-open" data-id="${x.id}">${esc(x.t)}</button>
       <div class="fx-sort">${FX_B.map(b => `<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="${b}" title="${FX_BL[b]} today">${FX_BL[b].split(' ')[0]}</button>`).join('')}<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="tomorrow" title="Tomorrow">🌅</button></div></li>`).join('')}</ul>
       <p class="hint">🎯 must · 👍 could · ✨ bonus today · 🌅 tomorrow. Things can stay in the inbox as long as they like.</p>` : '<p class="fx-empty">All sorted. Anything new goes in the brain dump above.</p>'}</section>`;
