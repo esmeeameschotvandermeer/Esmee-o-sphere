@@ -41,6 +41,7 @@ function renderSheet() {
   else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
   else if (String(sheet.kind).startsWith('fx-')) [title, body, foot] = fxSheet();
   else if (sheet.kind === 'sb-rec') [title, body, foot] = sbSheet();
+  else if (String(sheet.kind).startsWith('cm-')) [title, body, foot] = cmSheet();
   else if (sheet.kind === 'sb-edit') [title, body, foot] = sbEditSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
