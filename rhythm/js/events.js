@@ -36,7 +36,8 @@ document.addEventListener('click', e => {
     case 'extra': openMeal('extra'); break;
     case 'extra-edit': openMeal('extra', t.dataset.id); break;
     case 'tick': {
-      const k = keyOf(ui.date), slot = t.dataset.slot, d = dayOf(k, true); d.meals = d.meals || {};
+      const k = keyOf(ui.date), slot = t.dataset.slot; if (sbTick(k, slot)) break;
+      const d = dayOf(k, true); d.meals = d.meals || {};
       d.meals[slot] = { id: uid(), at: k === keyOf(today()) ? nowHM() : mealDef(slot).time, items: [], hb: null, fa: null, moods: [], note: '', quick: true };
       save(); render();
       toast(`${mealDef(slot).name} eaten`, { label: 'Undo', fn: () => { const dd = state.days[k]; if (dd && dd.meals) delete dd.meals[slot]; cleanDay(k); save(); render(); } });

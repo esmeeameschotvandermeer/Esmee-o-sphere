@@ -110,7 +110,7 @@ function rhythmCard(d, isToday) {
     if (e) h += `<li class="meal done"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${eatSummary(e)}${e.items.length ? '' : ' · <u>add what you ate</u>'}</small></span></button><span class="check on" aria-label="Eaten">✓</span></li>`;
     else {
       const past = !isToday || toMin(m.time) < now - 120;
-      h += `<li class="meal"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${past ? 'Not logged' : 'around ' + m.time}</small></span></button><button class="check" data-act="tick" data-slot="${m.id}" aria-label="Mark ${esc(m.name)} as eaten">✓</button></li>`;
+      h += `<li class="meal"><button class="meal-main" data-act="log" data-slot="${m.id}"><span class="ico" aria-hidden="true">${m.ico}</span><span class="mm"><b>${esc(m.name)}</b><small>${past ? 'Not logged' : 'around ' + m.time}${(p => p ? ` · ${p.b.e} ${esc(p.b.n)}` : '')(sbPlannedFor(keyOf(ui.date), m.id))}</small></span></button><button class="check" data-act="tick" data-slot="${m.id}" aria-label="Mark ${esc(m.name)} as eaten">✓</button></li>`;
     }
   }
   h += '</ul>';
