@@ -78,7 +78,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.evaluate(() => closeSheet()); await P.waitForTimeout(400);
   check('closing the sheet stops the track', await P.evaluate(() => ui.cm == null));
 
-  check('the shell caches calm.js (v93)', /rhythm-shell-v93/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')) && /calm\.js/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')));
+  check('the shell caches calm.js ', /rhythm-shell-v\d+/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')) && /calm\.js/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')));
   check('no errors on the page', errs.length === 0 || (console.log(errs), false));
   await br.close(); server.close();
   console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

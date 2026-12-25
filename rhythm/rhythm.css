@@ -1376,3 +1376,5 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .cm-done .cm-pom{font-size:3rem}
 .cm-done h3{margin:6px 0}
 @media (prefers-reduced-motion: reduce){.cm-circle{transition:none!important}.plus-ring .plus-calm{animation:none}}
+.plus-ring .ri.sm{width:64px;height:64px;font-size:10.5px;line-height:1.1;text-align:center;padding:0 2px}
+.plus-ring .ri.sm span{font-size:22px}
