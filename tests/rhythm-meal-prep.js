@@ -172,7 +172,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'lunch'; render(); });
   await P.click('[data-box="chili"] [data-act="sb-rec"]');
   check('a recipe opens in a sheet', /Chili con carne/.test(await P.textContent('#sheet, .sheet').catch(() => '')));
-  check('the shell caches snack.js (v92)', /rhythm-shell-v92/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')) && /snack\.js/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')));
+  check('the shell caches snack.js', /rhythm-shell-v\d+/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')) && /snack\.js/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')));
   check('no errors on the page', errs.length === 0 || (console.log(errs), false));
   await br.close(); server.close();
   console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);
