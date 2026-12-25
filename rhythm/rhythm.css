@@ -1332,3 +1332,19 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .sb-plan .sb-tt small { opacity: .75; font-size: .82rem; }
 .sb-plan .fx-td.done b { text-decoration: line-through; opacity: .6; }
 .sb-prep li.done .nx-tick, .sb-plan .fx-td.done .nx-tick{border-color:var(--accent);background:var(--accent-soft)}
+.sb-cat { font-weight: 400; font-size: .75rem; opacity: .65; }
+.sb-filter .chip small { opacity: .6; font-weight: 400; }
+.sb-ed-total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); margin: 0 0 10px; }
+.sb-ed-total b { font-size: 1.25rem; }
+.sb-ed-total.light, .sb-ed-total.heavy { background: color-mix(in srgb, #e3ad2f 22%, transparent); }
+.sb-ed-parts, .sb-ed-lib { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.sb-ed-parts li { display: grid; grid-template-columns: 1.6em 1fr auto 40px 40px; align-items: center; gap: 6px; }
+.sb-ed-parts small { opacity: .65; font-variant-numeric: tabular-nums; }
+.sb-ed-b { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 1.1rem; cursor: pointer; color: inherit; }
+.sb-ed-lib button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.sb-ed-lib small { grid-column: 1; opacity: .65; font-size: .8rem; }
+.sb-ed-lib b { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; }
+.sb-ed-q { margin: 8px 0 6px; font-size: .9rem; }
+.sb-ed-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sb-ed-own { gap: 6px; margin-bottom: 8px; }
+.sb-ed-own #sb-own-k { max-width: 90px; }

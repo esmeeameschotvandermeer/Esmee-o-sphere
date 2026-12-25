@@ -1,10 +1,9 @@
 'use strict';
-// Snack boxes: 25 ready-made boxes of 300–400 kcal. Each has one protein, one fibre and one soul part,
-// sometimes with a topping. Pick a box for a day or for the whole week: one box covers all the snack
-// moments of that day. "✓ Eaten" logs it in the first open snack slot and ticks the others off.
+// Meal prep: breakfasts and lunches of about 400 kcal you can make 1 or 2 days ahead, and snack boxes of
+// 300–400 kcal (one protein, one fibre and one soul part each). Pick per day or for the rest of the week;
+// a snack box covers all the snack moments of a day. Every option can be changed: once, or always.
 
-/* ---------- The boxes ---------- */
-// A part: [text, kcal, shopping names] or [text, kcal, null, recipe id] for homemade.
+/* ---------- Recipes ---------- */
 const SB_R = {
   bars:   { t: 'No-bake protein bars', e: '🍫', makes: '8 bars, ~145 kcal each', keeps: '1 week in the fridge',
             ing: ['Oats (100 g)', 'Protein powder (60 g)', 'Peanut butter (60 g)', 'Honey (60 g)', 'Milk'],
@@ -15,9 +14,9 @@ const SB_R = {
   oatmuf: { t: 'Baked oat muffins', e: '🫐', makes: '12 muffins, ~105 kcal each', keeps: '5 days in the fridge, freezes well',
             ing: ['Oats (200 g)', 'Ripe bananas (2)', 'Eggs (2)', 'Milk (250 ml)', 'Baking powder', 'Cinnamon', 'Blueberries (100 g)'],
             how: 'Blend oats, bananas, eggs, milk, 1 tsp baking powder and cinnamon. Stir in the blueberries, fill a muffin tin and bake 20–25 minutes at 180 °C.' },
-  bocook: { t: 'Banana-oat cookies', e: '🍪', makes: '12 cookies, ~55 kcal each', keeps: '4–5 days in a tin',
-            ing: ['Ripe bananas (2)', 'Oats (100 g)', 'Raisins (30 g)'],
-            how: 'Mash the bananas, mix with oats and raisins. Make 12 small heaps on baking paper and bake 15 minutes at 180 °C.' },
+  bocook: { t: 'Banana-oat cookies', e: '🍪', makes: '12 cookies, ~60 kcal each', keeps: '4–5 days in a tin',
+            ing: ['Ripe bananas (2)', 'Oats (100 g)', 'Dark chocolate chips (30 g)'],
+            how: 'Mash the bananas, mix with oats and chocolate chips. Make 12 small heaps on baking paper and bake 15 minutes at 180 °C.' },
   chick:  { t: 'Roasted chickpeas', e: '🫘', makes: '4 portions, ~90 kcal each', keeps: '3–4 days in a jar',
             ing: ['Chickpeas (1 can)', 'Oil', 'Paprika powder', 'Salt'],
             how: 'Drain and pat the chickpeas dry. Toss with 1 tbsp oil, paprika and salt. Bake 30–35 minutes at 200 °C until crunchy.' },
@@ -33,114 +32,12 @@ const SB_R = {
   mousse: { t: 'Cottage cheese mousse', e: '🥄', makes: '1 portion of 200 g, ~200 kcal', keeps: '3 days in the fridge',
             ing: ['Cottage cheese (200 g tub)', 'Cocoa powder or vanilla'],
             how: 'Blend the cottage cheese with 1 tsp cocoa or vanilla until completely smooth.' },
-  ovoats: { t: 'Overnight oats', e: '🥣', makes: '1 jar, ~140 kcal', keeps: '3–4 days in the fridge',
-            ing: ['Oats (25 g)', 'Milk (60 ml)', 'Frozen berries (50 g)'],
-            how: 'Stir oats, milk and berries together in a jar the evening before.' },
   seedcr: { t: 'Seed crackers', e: '🌾', makes: '16 crackers, ~60 kcal each', keeps: '2 weeks in a tin',
             ing: ['Oats (60 g)', 'Sunflower seeds (40 g)', 'Pumpkin seeds (40 g)', 'Linseed (40 g)', 'Chia seeds (20 g)', 'Salt'],
             how: 'Mix everything with 200 ml water and a pinch of salt. Leave 10 minutes, spread thin on baking paper and bake about 1 hour at 160 °C. Break into 16 pieces.' },
-  popc:   { t: 'Pan popcorn', e: '🍿', makes: '1 portion, ~135 kcal', keeps: 'a few days in a closed jar',
-            ing: ['Popcorn kernels (25 g)', 'Oil', 'Salt'],
-            how: 'Heat 1 tsp oil with the kernels in a pan with a lid, shake now and then until the popping stops. Add salt.' },
   pbcook: { t: 'Peanut butter cookies', e: '🥜', makes: '14 cookies, ~75 kcal each', keeps: '1 week in a tin',
             ing: ['Peanut butter (125 g)', 'Egg (1)', 'Sugar (60 g)'],
             how: 'Mix the three ingredients, make 14 small balls, press flat with a fork and bake 10 minutes at 180 °C.' },
-};
-// [id, emoji, name, keeps-a-week, protein, fibre, soul, topping?]
-const SB_BOXES = [
-  ['pudding-apple', '🍮', 'Pudding & apple', true, ['High-protein pudding (200 g)', 150, ['High-protein pudding']], ['1 apple', 85, ['Apples']], ['2 Tiny Tony\'s', 100, ['Tony\'s Tiny Tony\'s']]],
-  ['eggs-crunch', '🥚', 'Eggs & crunch', true, ['2 boiled eggs', 155, ['Ready-boiled eggs']], ['100 g snack carrots + 2 Wasa', 110, ['Snack carrots', 'Wasa wholegrain']], ['15 g pretzels', 60, ['Pretzels']]],
-  ['skyr-wafel', '🧇', 'Skyr & stroopwafel', true, ['Skyr cup (150 g)', 95, ['Skyr cups']], ['1 pear', 90, ['Pears']], ['1 stroopwafel', 130, ['Stroopwafels']]],
-  ['cottage-choc', '🧀', 'Cottage cheese & dark chocolate', true, ['Cottage cheese (200 g tub)', 190, ['Cottage cheese 200 g']], ['Cherry tomatoes + 2 Wasa', 90, ['Cherry tomatoes', 'Wasa wholegrain']], ['15 g dark chocolate', 80, ['Dark chocolate 70%']]],
-  ['pudding-drop', '🍬', 'Pudding & liquorice', true, ['High-protein pudding (200 g)', 150, ['High-protein pudding']], ['2 mandarins', 70, ['Mandarins']], ['30 g liquorice', 100, ['Liquorice (drop)']]],
-  ['skyr-popcorn', '🍿', 'Skyr & popcorn', true, ['Skyr cup (150 g)', 95, ['Skyr cups']], ['1 apple', 85, ['Apples']], ['25 g salted popcorn', 120, ['Salted popcorn']], ['1 tsp honey on the skyr', 25, ['Honey']]],
-  ['eggs-choc', '🍫', 'Eggs, pear & chocolate', true, ['2 boiled eggs', 155, ['Ready-boiled eggs']], ['1 pear', 90, ['Pears']], ['20 g dark chocolate', 110, ['Dark chocolate 70%']]],
-  ['drink-kitkat', '🥤', 'Protein drink & KitKat', true, ['High-protein drink (250 ml)', 165, ['High-protein drink']], ['1 apple', 85, ['Apples']], ['KitKat 2-finger', 105, ['KitKat 2-finger']]],
-  ['jerky-nuts', '🥩', 'Jerky & pistachios', true, ['Beef jerky (25 g) + Babybel Light', 115, ['Beef jerky', 'Babybel Light']], ['2 kiwis', 90, ['Kiwis']], ['20 g salted pistachios', 115, ['Salted pistachios']]],
-  ['cottage-rye', '🌿', 'Cottage cheese & rye', true, ['Cottage cheese (200 g tub)', 190, ['Cottage cheese 200 g']], ['100 g snack cucumbers + 1 slice rye bread', 110, ['Snack cucumbers', 'Rye bread (roggebrood)']], ['Seaweed snack', 25, ['Seaweed snack']]],
-  ['mozza', '🍅', 'Mini Italian', false, ['Mozzarella light balls (75 g)', 130, ['Mozzarella light mini balls']], ['Cherry tomatoes + 1 slice rye bread', 100, ['Cherry tomatoes', 'Rye bread (roggebrood)']], ['4 TUC crackers', 95, ['TUC crackers']]],
-  ['turkey-olives', '🫒', 'Turkey & olives', false, ['100 g turkey breast slices', 100, ['Turkey breast slices']], ['3 Wasa + snack peppers', 135, ['Wasa wholegrain', 'Snack peppers']], ['50 g olives', 70, ['Olives']], ['1 tsp pesto', 30, ['Pesto']]],
-  ['quark-lotus', '🫐', 'Quark & Lotus', false, ['250 g low-fat quark', 140, ['Low-fat quark (magere kwark)']], ['125 g blueberries', 70, ['Blueberries']], ['2 Lotus biscuits', 75, ['Lotus Biscoff']], ['1 tsp honey', 25, ['Honey']]],
-  ['edamame', '🫛', 'Edamame & sweets', false, ['150 g edamame (thawed)', 190, ['Frozen shelled edamame']], ['2 mandarins', 70, ['Mandarins']], ['Mini bag of sweets', 70, ['Mini bags of sweets']]],
-  ['chicken-hummus', '🍗', 'Chicken & hummus', false, ['100 g grilled chicken pieces', 140, ['Grilled chicken pieces']], ['100 g sugar snaps + 30 g hummus', 125, ['Sugar snap peas', 'Hummus']], ['20 g salted sticks', 75, ['Salted sticks (zoute stengels)']]],
-  ['tuna-mix', '🐟', 'Tuna & Japanese mix', true, ['Small can of tuna in water', 110, ['Tuna in water, small cans']], ['Cherry tomatoes + 2 Wasa', 90, ['Cherry tomatoes', 'Wasa wholegrain']], ['25 g Japanese mix', 120, ['Japanese mix (Japanse mix)']]],
-  ['dutch', '🇳🇱', 'Dutch classic', true, ['2 slices 30+ cheese', 110, ['30+ cheese slices']], ['1 slice rye bread + 1 apple', 165, ['Rye bread (roggebrood)', 'Apples']], ['1 slice ontbijtkoek', 80, ['Ontbijtkoek']]],
-  ['yog-cookies', '🍪', 'Protein yoghurt & cookies', false, ['High-protein yoghurt cup', 140, ['High-protein yoghurt cups']], ['2 banana-oat cookies', 110, null, 'bocook'], ['Chocolate rice cake', 85, ['Chocolate rice cakes']]],
-  ['eggmuf-bark', '🧁', 'Egg muffins & bark', false, ['2 egg muffins', 210, null, 'eggmuf'], ['100 g snack cucumbers', 30, ['Snack cucumbers']], ['1 piece chocolate bark', 90, null, 'bark']],
-  ['bake-trio', '👩‍🍳', 'Homemade trio', false, ['1 no-bake protein bar', 145, null, 'bars'], ['1 baked oat muffin', 105, null, 'oatmuf'], ['1 "Snickers" date', 80, null, 'dates']],
-  ['skymuf-pb', '🥜', 'Skyr muffins & PB cookie', false, ['2 skyr protein muffins', 220, null, 'skymuf'], ['2 mandarins', 70, ['Mandarins']], ['1 peanut butter cookie', 75, null, 'pbcook']],
-  ['mousse-bark', '🥄', 'Chocolate mousse box', false, ['Cottage cheese mousse (200 g)', 200, null, 'mousse'], ['125 g raspberries', 45, ['Raspberries']], ['1 piece chocolate bark', 90, null, 'bark']],
-  ['skyr-oats', '🥣', 'Skyr & overnight oats', false, ['Skyr cup (150 g)', 95, ['Skyr cups']], ['Overnight oats jar', 140, null, 'ovoats'], ['1 "Snickers" date', 80, null, 'dates']],
-  ['eggs-seeds', '🌾', 'Eggs & seed crackers', true, ['2 boiled eggs', 155, ['Ready-boiled eggs']], ['2 seed crackers', 120, null, 'seedcr'], ['2 Lotus biscuits', 75, ['Lotus Biscoff']]],
-  ['salty', '🧂', 'The salty one', false, ['Beef jerky (25 g) + Babybel Light', 115, ['Beef jerky', 'Babybel Light']], ['1 portion roasted chickpeas', 90, null, 'chick'], ['Pan popcorn', 135, null, 'popc']],
-].map(([id, e, n, wp, p, f, s, tp]) => {
-  const part = (x, role) => x && { role, t: x[0], kcal: x[1], buy: x[2] || null, r: x[3] || null };
-  const parts = [part(p, 'p'), part(f, 'f'), part(s, 's'), part(tp, 't')].filter(Boolean);
-  return { id, e, n, wp, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), home: parts.some(x => x.r) };
-});
-
-// Breakfasts and lunches of about 400 kcal that you can make 1 or 2 days ahead.
-// [id, emoji, name, keeps, [[ingredient, kcal, shopping name(s) or 0 for a staple]], how]
-const MP_MEAL = (id, e, n, keeps, ing, how) => {
-  const parts = ing.map(([t, kcal, buy]) => ({ role: '', t, kcal, buy: buy === 0 ? [] : buy ? [].concat(buy) : [t], r: null }));
-  return { id, e, n, keeps, how, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: true };
-};
-const MP_BREAKFAST = [
-  ['oats-berry', '🫐', 'Berry overnight oats', '2 days', [['50 g oats', 190, 'Oats'], ['150 ml milk', 70, 'Milk'], ['100 g skyr', 63, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['1 tsp honey', 21, 'Honey']], 'Stir everything together in a jar with a lid. Leave in the fridge overnight.'],
-  ['oats-pb', '🥜', 'Peanut butter banana oats', '2 days', [['40 g oats', 150, 'Oats'], ['150 ml milk', 70, 'Milk'], ['15 g peanut butter', 90, 'Peanut butter'], ['½ banana', 53, 'Bananas'], ['10 g chia seeds', 50, 'Chia seeds']], 'Stir oats, milk, peanut butter and chia in a jar. Add the banana in the morning so it stays fresh.'],
-  ['oats-choc', '🍫', 'Chocolate overnight oats', '2 days', [['40 g oats', 150, 'Oats'], ['150 ml milk', 70, 'Milk'], ['100 g skyr', 63, 'Skyr'], ['1 tsp cocoa powder', 10, 'Cocoa powder'], ['1 banana, mashed', 105, 'Bananas']], 'Mash the banana and stir everything together in a jar. Overnight in the fridge.'],
-  ['oats-apple', '🍏', 'Apple pie oats', '2 days', [['40 g oats', 150, 'Oats'], ['200 ml milk', 92, 'Milk'], ['1 apple, grated', 85, 'Apples'], ['Cinnamon', 0, 0], ['10 g walnuts', 65, 'Walnuts']], 'Grate the apple into the oats and milk, add cinnamon and stir. Walnuts on top in the morning.'],
-  ['oats-carrot', '🥕', 'Carrot cake oats', '2 days', [['40 g oats', 150, 'Oats'], ['150 ml milk', 70, 'Milk'], ['100 g low-fat quark', 57, 'Low-fat quark (magere kwark)'], ['1 small carrot, grated', 20, 'Carrots'], ['15 g raisins', 45, 'Raisins'], ['10 g walnuts', 65, 'Walnuts']], 'Stir everything with a pinch of cinnamon in a jar. Overnight in the fridge.'],
-  ['bircher', '🍎', 'Bircher muesli', '2 days', [['40 g oats', 150, 'Oats'], ['1 apple, grated', 85, 'Apples'], ['100 ml milk', 46, 'Milk'], ['150 g low-fat quark', 85, 'Low-fat quark (magere kwark)'], ['15 g raisins', 45, 'Raisins']], 'Mix oats, grated apple, milk, quark and raisins. Overnight in the fridge.'],
-  ['chia', '🥭', 'Mango chia pudding', '2 days', [['30 g chia seeds', 150, 'Chia seeds'], ['200 ml milk', 92, 'Milk'], ['100 g low-fat quark', 57, 'Low-fat quark (magere kwark)'], ['100 g frozen mango', 60, 'Frozen mango'], ['1 tsp honey', 21, 'Honey']], 'Whisk chia, milk, quark and honey. Stir again after 10 minutes so it doesn\'t clump, mango on top. Overnight in the fridge.'],
-  ['parfait', '🍓', 'Skyr parfait jar', '2 days (granola apart)', [['200 g skyr', 127, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['45 g granola', 195, 'Granola'], ['1 tsp honey', 21, 'Honey']], 'Layer skyr and berries in a jar. Keep the granola in a small bag and add it in the morning so it stays crunchy.'],
-  ['kwark-bowl', '🍌', 'Quark banana bowl', '2 days (granola apart)', [['250 g low-fat quark', 140, 'Low-fat quark (magere kwark)'], ['1 banana', 105, 'Bananas'], ['30 g granola', 130, 'Granola']], 'Quark in a tub, banana whole next to it, granola in a small bag. Put it together in the morning.'],
-  ['pudding-granola', '🍮', 'Protein pudding & granola', '2 days (granola apart)', [['High-protein pudding (200 g)', 150, 'High-protein pudding'], ['40 g granola', 175, 'Granola'], ['100 g frozen berries', 50, 'Frozen berries']], 'Thaw the berries in a tub overnight. Granola in a small bag.'],
-  ['egg-muffins', '🧁', 'Egg muffins & toast', '4 days', [['3 egg muffins', 315, null], ['1 slice wholegrain bread', 85, 'Wholegrain bread']], 'Bake a batch of egg muffins (see the recipes), 3 per breakfast. Eat cold or warm 30 seconds in the microwave.'],
-  ['burrito', '🌯', 'Breakfast burrito', '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['2 scrambled eggs', 156, 'Eggs'], ['20 g grated 30+ cheese', 55, '30+ cheese, grated'], ['2 tbsp salsa', 10, 'Salsa']], 'Scramble the eggs, let them cool, roll up in the wrap with cheese and salsa. Wrap in foil. Warm in a pan or microwave, or eat cold.'],
-  ['baked-oats', '🍰', 'Baked oats', '2 days', [['40 g oats', 150, 'Oats'], ['1 egg', 78, 'Eggs'], ['1 banana', 105, 'Bananas'], ['50 ml milk', 23, 'Milk'], ['50 g blueberries', 28, 'Blueberries']], 'Blend oats, egg, banana, milk and ½ tsp baking powder. Pour into an oven dish, berries on top, bake 25 minutes at 180 °C.'],
-  ['pancakes', '🥞', 'Protein pancakes', '2 days', [['40 g oats', 150, 'Oats'], ['1 egg', 78, 'Eggs'], ['100 g low-fat quark', 57, 'Low-fat quark (magere kwark)'], ['1 banana', 105, 'Bananas'], ['½ tsp oil', 20, 0]], 'Blend everything and bake 4 small pancakes in a pan. Cool, store in a box. Eat cold or warm briefly.'],
-  ['oat-muffins', '🫐', 'Oat muffins & skyr', '5 days', [['2 baked oat muffins', 210, null], ['150 g skyr', 95, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['1 tsp honey', 21, 'Honey']], 'Bake a batch of oat muffins (see the recipes). Skyr with berries in a tub.'],
-  ['banana-bread', '🍞', 'Banana bread & quark', '4 days', [['2 slices healthier banana bread', 300, null], ['150 g low-fat quark', 85, 'Low-fat quark (magere kwark)']], 'Bake the banana bread (see the recipes) and cut into 10 slices. Freeze what you won\'t eat within 4 days.'],
-  ['smoothie', '🥤', 'Banana oat smoothie', '1 day', [['200 ml milk', 92, 'Milk'], ['1 banana', 105, 'Bananas'], ['30 g oats', 113, 'Oats'], ['15 g peanut butter', 90, 'Peanut butter']], 'Blend everything the evening before, into a bottle with a lid. Shake well in the morning.'],
-  ['skyr-muffins', '🧁', 'Skyr muffins & banana', '4 days', [['2 skyr protein muffins', 220, null], ['1 banana', 105, 'Bananas'], ['10 g almonds', 60, 'Almonds']], 'Bake a batch of skyr muffins (see the recipes).'],
-  ['frittata', '🍳', 'Frittata & bread', '3 days', [['¼ veggie frittata', 220, null], ['2 slices wholegrain bread', 170, 'Wholegrain bread']], 'Bake the frittata (see the recipes), cut into 4. Eat cold or warm.'],
-  ['cottage-toast', '🍅', 'Cottage cheese & bread', '2 days (bread apart)', [['2 slices wholegrain bread', 170, 'Wholegrain bread'], ['150 g cottage cheese', 145, 'Cottage cheese'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['10 g pumpkin seeds', 55, 'Pumpkin seeds']], 'Cottage cheese with tomatoes and seeds in a tub, bread in a bag. Spread in the morning so the bread stays nice.'],
-  ['rye-egg', '🥚', 'Rye bread & eggs', '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['2 boiled eggs', 156, 'Eggs'], ['30 g light cream cheese', 45, 'Light cream cheese'], ['Cucumber slices', 15, 'Cucumber']], 'Boil the eggs ahead. Spread the rye with cream cheese, eggs and cucumber in the morning, or make it the evening before.'],
-  ['rye-pb', '🍌', 'Rye bread, peanut butter & banana', '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['20 g peanut butter', 120, 'Peanut butter'], ['1 banana', 105, 'Bananas']], 'Spread the rye with peanut butter and wrap it. Take the banana whole and slice it on top when you eat.'],
-  ['rye-salmon', '🐟', 'Rye bread & smoked salmon', '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['30 g light cream cheese', 45, 'Light cream cheese'], ['50 g smoked salmon', 90, 'Smoked salmon'], ['Cucumber slices', 15, 'Cucumber'], ['1 boiled egg', 78, 'Eggs']], 'Make the rye with cream cheese, salmon and cucumber, wrap it. Egg on the side.'],
-  ['ham-wrap', '🧀', 'Ham & cheese wrap', '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['50 g lean ham', 55, 'Lean ham'], ['2 slices 30+ cheese', 110, '30+ cheese slices'], ['20 g light cream cheese', 30, 'Light cream cheese'], ['Lettuce and tomato', 15, ['Lettuce', 'Tomatoes']]], 'Spread the wrap with cream cheese, fill and roll tightly. Wrap in foil.'],
-  ['greek-box', '🫒', 'Greek breakfast box', '2 days', [['2 boiled eggs', 156, 'Eggs'], ['1 slice rye bread', 80, 'Rye bread (roggebrood)'], ['30 g light feta', 60, 'Light feta'], ['Cucumber and tomato', 35, ['Cucumber', 'Cherry tomatoes']], ['30 g olives', 40, 'Olives']], 'Boil the eggs ahead. Put everything in a box with compartments.'],
-].map(x => MP_MEAL(...x));
-const MP_LUNCH = [
-  ['pasta-chicken', '🍝', 'Chicken pesto pasta salad', '2 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['1 tbsp pesto', 80, 'Pesto'], ['Handful of spinach', 10, 'Spinach']], 'Cook the pasta, rinse cold and mix with everything. Keep in a box in the fridge.'],
-  ['pasta-mozza', '🍅', 'Pasta caprese', '2 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['1 tbsp pesto', 80, 'Pesto'], ['50 g light mozzarella balls', 85, 'Mozzarella light mini balls'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['Rocket', 5, 'Rocket']], 'Cook the pasta, rinse cold, mix with pesto, mozzarella and halved tomatoes. Rocket on top in the morning.'],
-  ['couscous-feta', '🥗', 'Couscous, chickpea & feta', '2 days', [['150 g cooked couscous (55 g dry)', 170, 'Wholegrain couscous'], ['75 g chickpeas', 90, 'Chickpeas (can)'], ['30 g light feta', 60, 'Light feta'], ['Cucumber and pepper', 25, ['Cucumber', 'Peppers']], ['1 tsp olive oil + lemon', 40, ['Lemons']]], 'Pour boiling water over the couscous, wait 5 minutes, fluff up. Mix with the rest.'],
-  ['couscous-chicken', '🍗', 'Couscous, chicken & roasted veg', '2 days', [['150 g cooked couscous (55 g dry)', 170, 'Wholegrain couscous'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['150 g roasted vegetables', 75, 'Courgette, pepper, red onion'], ['20 g hummus', 55, 'Hummus']], 'Roast a tray of vegetables for 25 minutes at 200 °C (enough for 2 days). Mix with couscous and chicken, hummus on top.'],
-  ['quinoa-egg', '🥚', 'Quinoa bowl with egg', '2 days', [['150 g cooked quinoa (50 g dry)', 180, 'Quinoa'], ['2 boiled eggs', 156, 'Eggs'], ['100 g roasted vegetables', 50, 'Courgette, pepper, red onion']], 'Cook the quinoa and boil the eggs. Fill a box with quinoa, vegetables and halved eggs.'],
-  ['burrito-bowl', '🌶️', 'Burrito bowl', '2 days', [['120 g cooked brown rice (40 g dry)', 130, 'Brown rice'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['75 g black beans', 85, 'Black beans (can)'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['2 tbsp salsa', 20, 'Salsa']], 'Cook the rice, rinse the beans and corn. Fill a box. Salsa in a small pot.'],
-  ['sweet-potato', '🍠', 'Sweet potato & black bean bowl', '2 days', [['150 g roasted sweet potato', 130, 'Sweet potatoes'], ['100 g black beans', 115, 'Black beans (can)'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['30 g light feta', 60, 'Light feta'], ['2 tbsp salsa + 2 tbsp yoghurt', 50, ['Salsa', 'Low-fat yoghurt']]], 'Roast the sweet potato in cubes for 25 minutes at 200 °C. Fill a box with the rest.'],
-  ['tuna-wrap', '🐟', 'Tuna wrap', '1 day', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['Small can of tuna in water', 110, 'Tuna in water, small cans'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['Lettuce', 5, 'Lettuce']], 'Mix tuna, mayo and corn. Roll up in the wrap with lettuce, wrap in foil. Best made the evening before.'],
-  ['greek-wrap', '🌯', 'Greek chicken wrap', '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['40 g tzatziki', 45, 'Tzatziki'], ['Cucumber and tomato', 20, ['Cucumber', 'Tomatoes']], ['20 g light feta', 40, 'Light feta']], 'Spread the wrap with tzatziki, fill and roll tightly. Wrap in foil.'],
-  ['turkey-wrap', '🦃', 'Turkey club wrap', '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['75 g turkey breast slices', 75, 'Turkey breast slices'], ['20 g light cream cheese', 30, 'Light cream cheese'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['Lettuce and tomato', 15, ['Lettuce', 'Tomatoes']], ['30 g avocado', 50, 'Avocado']], 'Spread the wrap with cream cheese, fill and roll tightly. Avocado stays green longer with a drop of lemon.'],
-  ['hummus-wrap', '🥙', 'Hummus veggie wrap', '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['50 g hummus', 135, 'Hummus'], ['Grated carrot, pepper, spinach', 50, ['Carrots', 'Peppers', 'Spinach']], ['20 g light feta', 40, 'Light feta']], 'Spread thickly with hummus, fill with vegetables and feta, roll tightly.'],
-  ['egg-sandwich', '🥪', 'Egg salad sandwich', '2 days', [['2 slices wholegrain bread', 170, 'Wholegrain bread'], ['2 boiled eggs', 156, 'Eggs'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['Cress or lettuce', 5, 'Cress']], 'Mash the boiled eggs with mayo, salt and pepper. Keep in a tub and fill the bread in the morning.'],
-  ['rye-platter', '🧀', 'Rye bread lunch box', '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['50 g lean ham', 55, 'Lean ham'], ['1 boiled egg', 78, 'Eggs'], ['Cucumber and tomato', 30, ['Cucumber', 'Cherry tomatoes']]], 'Boil the egg ahead. Everything in a box with compartments, make your own slices at lunch.'],
-  ['nicoise', '🥔', 'Niçoise salad', '2 days', [['150 g boiled baby potatoes', 120, 'Baby potatoes'], ['100 g green beans', 30, 'Green beans'], ['Small can of tuna in water', 110, 'Tuna in water, small cans'], ['1 boiled egg', 78, 'Eggs'], ['30 g olives', 40, 'Olives']], 'Boil potatoes, beans and egg ahead. Mix in a box, a splash of vinegar and mustard on top.'],
-  ['potato-chicken', '🥗', 'Potato salad with chicken', '2 days', [['200 g boiled baby potatoes', 160, 'Baby potatoes'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['100 g green beans', 30, 'Green beans'], ['30 g mustard-yoghurt dressing', 40, ['Low-fat yoghurt', 'Mustard']], ['1 boiled egg', 78, 'Eggs']], 'Boil potatoes, beans and egg. Mix 2 tbsp yoghurt with 1 tsp mustard as a dressing.'],
-  ['noodles', '🥜', 'Peanut noodle salad', '2 days', [['150 g cooked wholewheat noodles', 200, 'Wholewheat noodles'], ['50 g edamame', 60, 'Frozen shelled edamame'], ['Carrot and pepper strips', 35, ['Carrots', 'Peppers']], ['1 tbsp peanut sauce', 70, 'Peanut sauce (satésaus)'], ['5 g sesame seeds', 30, 'Sesame seeds']], 'Cook the noodles, rinse cold. Mix with vegetables, edamame and the sauce.'],
-  ['fried-rice', '🍳', 'Fried rice', '2 days', [['150 g cooked brown rice (50 g dry)', 165, 'Brown rice'], ['1 egg', 78, 'Eggs'], ['100 g frozen peas and carrots', 60, 'Frozen peas and carrots'], ['50 g grilled chicken pieces', 70, 'Grilled chicken pieces'], ['Soy sauce, ½ tsp oil', 30, 'Soy sauce']], 'Fry the cold rice with the vegetables and chicken, push aside, scramble the egg in and mix. Add soy sauce. Eat warm or cold.'],
-  ['lentil-pasta', '🍝', 'Pasta with lentil tomato sauce', '3 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['200 g lentil tomato sauce', 150, null], ['10 g grated parmesan', 40, 'Parmesan']], 'Make the lentil tomato sauce (see the recipes, 4 portions). Freeze what you won\'t eat within 3 days.'],
-  ['chili', '🌶️', 'Chili con carne with rice', '3 days', [['300 g chili con carne', 280, null], ['100 g cooked brown rice', 110, 'Brown rice']], 'Make the chili (see the recipes, 4 portions). Freezes well.'],
-  ['lentil-soup', '🍲', 'Red lentil soup & bread', '3 days', [['400 ml red lentil soup', 290, null], ['1 slice wholegrain bread', 85, 'Wholegrain bread']], 'Make the soup (see the recipes, 4 portions). Take it in a thermos, or warm it at work.'],
-  ['veg-soup', '🥣', 'Vegetable soup & cheese sandwich', '3 days', [['400 ml vegetable soup', 100, ['Vegetable soup (fresh, chilled)']], ['2 slices wholegrain bread', 170, 'Wholegrain bread'], ['2 slices 30+ cheese', 110, '30+ cheese slices']], 'Ready-made fresh soup from the chilled shelf, or your own. Cheese sandwich the evening before.'],
-  ['quiche', '🥧', 'Crustless quiche & bread', '3 days', [['¼ crustless veggie quiche', 280, null], ['1 slice wholegrain bread', 85, 'Wholegrain bread'], ['Side salad', 15, 'Lettuce']], 'Bake the quiche (see the recipes), cut into 4. Eat cold or warm.'],
-  ['mezze', '🧆', 'Mezze box', '2 days', [['3 falafel balls', 170, 'Falafel (chilled)'], ['30 g hummus', 80, 'Hummus'], ['1 small wholegrain pita', 140, 'Wholegrain pita'], ['Cucumber and tomato', 20, ['Cucumber', 'Cherry tomatoes']]], 'Everything in a box with compartments. Falafel is good cold, or warm it briefly.'],
-  ['lentil-feta', '🫘', 'Lentil & feta salad', '2 days', [['150 g lentils (can, drained)', 150, 'Lentils (can)'], ['30 g light feta', 60, 'Light feta'], ['Tomato, cucumber and pepper', 35, ['Cherry tomatoes', 'Cucumber', 'Peppers']], ['1 slice wholegrain bread', 85, 'Wholegrain bread'], ['1 tsp olive oil + vinegar', 40, 0]], 'Rinse the lentils and mix with the vegetables, feta, oil and vinegar. Bread on the side.'],
-  ['chickpea-salad', '🥫', 'Smashed chickpea sandwich', '2 days', [['2 slices wholegrain bread', 170, 'Wholegrain bread'], ['100 g chickpeas, mashed', 120, 'Chickpeas (can)'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['Pickles and red onion', 10, ['Pickles (augurk)', 'Red onion']], ['10 g grated 30+ cheese', 25, '30+ cheese, grated'], ['Cucumber slices', 15, 'Cucumber']], 'Mash chickpeas with mayo, chopped pickles and onion, salt and pepper. Keep in a tub and fill the bread in the morning.'],
-].map(x => MP_MEAL(...x));
-// The recipes these meals refer to.
-Object.assign(SB_R, {
   bnbread: { t: 'Healthier banana bread', e: '🍞', makes: '10 slices, ~150 kcal each', keeps: '4 days, or freeze slices',
              ing: ['Ripe bananas (3)', 'Eggs (2)', 'Oats, blended (150 g)', 'Wholewheat flour (100 g)', 'Honey (40 g)', 'Baking powder', 'Walnuts (30 g)'],
              how: 'Mash the bananas, mix with eggs and honey, then the blended oats, flour, 2 tsp baking powder and walnuts. Bake 45–50 minutes at 175 °C in a loaf tin.' },
@@ -159,37 +56,216 @@ Object.assign(SB_R, {
   quiche:  { t: 'Crustless veggie quiche', e: '🥧', makes: '4 pieces, ~280 kcal each', keeps: '3 days in the fridge',
              ing: ['Eggs (6)', 'Milk (200 ml)', '30+ cheese, grated (100 g)', 'Leek, mushrooms, pepper (300 g)'],
              how: 'Fry the vegetables briefly. Whisk eggs, milk and cheese, pour over the vegetables in an oven dish and bake 35 minutes at 180 °C.' },
+};
+
+/* ---------- Snack boxes ---------- */
+// [id, emoji, name, keeps-a-week, sweet or salty, protein, fibre, soul, topping?]
+// A part: [text, kcal, shopping names] or [text, kcal, null, recipe id] for homemade.
+const WASA = 'Wasa (knäckebröd)';
+const SB_BOXES = [
+  ['pudding-apple', '🍮', 'Pudding & apple', true, 'sweet', ['High-protein pudding (200 g)', 150, ['High-protein pudding']], ['1 apple', 85, ['Apples']], ['2 Tiny Tony\'s (mini Tony\'s Chocolonely bars)', 95, ['Tony\'s Chocolonely Tiny Tony\'s']]],
+  ['eggs-crunch', '🥚', 'Eggs & Wasa', true, 'salty', ['2 boiled eggs, sliced on the Wasa', 155, ['Ready-boiled eggs']], ['2 Wasa with light cream cheese & cucumber', 105, [WASA, 'Light cream cheese', 'Cucumber']], ['15 g pretzels', 60, ['Pretzels']]],
+  ['skyr-wafel', '🧇', 'Skyr & stroopwafel', true, 'sweet', ['Skyr cup (150 g)', 95, ['Skyr cups']], ['1 pear', 90, ['Pears']], ['1 stroopwafel', 130, ['Stroopwafels']]],
+  ['cottage-choc', '🧀', 'Cottage cheese & dark chocolate', true, 'sweet', ['Cottage cheese (200 g tub), on the Wasa', 190, ['Cottage cheese 200 g']], ['2 Wasa + cherry tomatoes', 90, ['Cherry tomatoes', WASA]], ['15 g dark chocolate', 80, ['Dark chocolate 70%']]],
+  ['pudding-drop', '🍬', 'Pudding & liquorice', true, 'sweet', ['High-protein pudding (200 g)', 150, ['High-protein pudding']], ['2 mandarins', 70, ['Mandarins']], ['30 g liquorice (drop)', 100, ['Liquorice (drop)']]],
+  ['skyr-crisps', '🥔', 'Skyr & crisps', true, 'salty', ['Skyr cup (150 g)', 95, ['Skyr cups']], ['1 apple', 85, ['Apples']], ['25 g oven-baked crisps', 110, ['Oven-baked crisps']], ['1 tsp honey on the skyr', 21, ['Honey']]],
+  ['eggs-choc', '🍫', 'Eggs, pear & chocolate', true, 'sweet', ['2 boiled eggs', 155, ['Ready-boiled eggs']], ['1 pear', 90, ['Pears']], ['20 g dark chocolate', 110, ['Dark chocolate 70%']]],
+  ['drink-kitkat', '🥤', 'Protein drink & KitKat', true, 'sweet', ['High-protein drink (250 ml)', 165, ['High-protein drink']], ['1 apple', 85, ['Apples']], ['KitKat 2-finger', 105, ['KitKat 2-finger']]],
+  ['jerky-nuts', '🥩', 'Jerky & pistachios', true, 'salty', ['Beef jerky (25 g) + Babybel Light', 115, ['Beef jerky', 'Babybel Light']], ['2 kiwis', 90, ['Kiwis']], ['20 g salted pistachios', 115, ['Salted pistachios']]],
+  ['cottage-rye', '🌿', 'Cottage cheese & rye', true, 'salty', ['Cottage cheese (200 g tub), on the rye bread', 190, ['Cottage cheese 200 g']], ['1 slice rye bread + 100 g snack cucumbers', 110, ['Rye bread (roggebrood)', 'Snack cucumbers']], ['Seaweed snack', 25, ['Seaweed snack']]],
+  ['mozza', '🍅', 'Mini Italian', false, 'salty', ['Mozzarella light balls (75 g), on the rye bread', 130, ['Mozzarella light mini balls']], ['1 slice rye bread with 1 tsp pesto + cherry tomatoes', 130, ['Rye bread (roggebrood)', 'Pesto', 'Cherry tomatoes']], ['4 TUC crackers', 95, ['TUC crackers']]],
+  ['turkey-olives', '🫒', 'Turkey & olives', false, 'salty', ['100 g turkey breast slices, on the Wasa', 100, ['Turkey breast slices']], ['3 Wasa + snack peppers', 135, [WASA, 'Snack peppers']], ['50 g olives', 70, ['Olives']], ['1 tsp pesto on the Wasa', 30, ['Pesto']]],
+  ['quark-lotus', '🫐', 'Quark & Lotus', false, 'sweet', ['250 g low-fat quark', 140, ['Low-fat quark (magere kwark)']], ['125 g blueberries', 70, ['Blueberries']], ['2 Lotus biscuits', 75, ['Lotus Biscoff']], ['1 tsp honey', 21, ['Honey']]],
+  ['edamame', '🫛', 'Edamame & sweets', false, 'sweet', ['150 g edamame (thawed)', 190, ['Frozen shelled edamame']], ['2 mandarins', 70, ['Mandarins']], ['Mini bag of sweets', 70, ['Mini bags of sweets']]],
+  ['chicken-hummus', '🍗', 'Chicken & hummus', false, 'salty', ['100 g grilled chicken pieces', 140, ['Grilled chicken pieces']], ['100 g sugar snaps + 30 g hummus', 125, ['Sugar snap peas', 'Hummus']], ['20 g salted sticks (zoute stengels)', 75, ['Salted sticks (zoute stengels)']]],
+  ['tuna-mix', '🐟', 'Tuna & Japanese mix', true, 'salty', ['Small can of tuna in water, on the Wasa', 110, ['Tuna in water, small cans']], ['2 Wasa + cherry tomatoes', 90, ['Cherry tomatoes', WASA]], ['25 g Japanese mix (Japanse mix)', 120, ['Japanese mix (Japanse mix)']], ['1 tsp light mayonnaise with the tuna', 15, ['Light mayonnaise']]],
+  ['dutch', '🇳🇱', 'Dutch classic', true, 'sweet', ['2 slices 30+ cheese, on the rye bread', 110, ['30+ cheese slices']], ['1 slice rye bread + 1 apple', 165, ['Rye bread (roggebrood)', 'Apples']], ['1 slice ontbijtkoek', 80, ['Ontbijtkoek']]],
+  ['yog-cookies', '🍪', 'Protein yoghurt & cookies', false, 'sweet', ['High-protein yoghurt cup', 140, ['High-protein yoghurt cups']], ['2 banana-oat cookies', 120, null, 'bocook'], ['Rice cake with milk chocolate (chocolade rijstwafel)', 85, ['Chocolate rice cakes (chocolade rijstwafels)']]],
+  ['eggmuf-bark', '🧁', 'Egg muffins & bark', false, 'sweet', ['2 egg muffins', 210, null, 'eggmuf'], ['100 g snack cucumbers', 30, ['Snack cucumbers']], ['1 piece chocolate bark', 90, null, 'bark']],
+  ['bake-trio', '👩‍🍳', 'Homemade trio', false, 'sweet', ['1 no-bake protein bar', 145, null, 'bars'], ['1 baked oat muffin', 105, null, 'oatmuf'], ['1 "Snickers" date', 80, null, 'dates']],
+  ['skymuf-pb', '🥜', 'Skyr muffins & PB cookie', false, 'sweet', ['2 skyr protein muffins', 220, null, 'skymuf'], ['2 mandarins', 70, ['Mandarins']], ['1 peanut butter cookie', 75, null, 'pbcook']],
+  ['mousse-bark', '🥄', 'Chocolate mousse box', false, 'sweet', ['Cottage cheese mousse (200 g)', 200, null, 'mousse'], ['125 g raspberries', 45, ['Raspberries']], ['1 piece chocolate bark', 90, null, 'bark']],
+  ['skyr-muffin', '🥣', 'Skyr, oat muffin & date', false, 'sweet', ['Skyr (200 g)', 127, ['Skyr']], ['1 baked oat muffin', 105, null, 'oatmuf'], ['1 "Snickers" date', 80, null, 'dates']],
+  ['eggs-seeds', '🌾', 'Eggs & seed crackers', true, 'sweet', ['2 boiled eggs, sliced on the crackers', 155, ['Ready-boiled eggs']], ['2 seed crackers', 120, null, 'seedcr'], ['2 Lotus biscuits', 75, ['Lotus Biscoff']]],
+  ['salty', '🧂', 'The salty one', false, 'salty', ['Beef jerky (25 g) + Babybel Light', 115, ['Beef jerky', 'Babybel Light']], ['1 portion roasted chickpeas', 90, null, 'chick'], ['25 g Japanese mix (Japanse mix)', 120, ['Japanese mix (Japanse mix)']]],
+].map(([id, e, n, wp, taste, p, f, s, tp]) => {
+  const part = (x, role) => x && { role, t: x[0], kcal: x[1], buy: x[2] || [], r: x[3] || null };
+  const parts = [part(p, 'p'), part(f, 'f'), part(s, 's'), part(tp, 't')].filter(Boolean), home = parts.some(x => x.r);
+  return { id, e, n, wp, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), home, cat: home ? 'home' : taste, nc: !home };
 });
+
+/* ---------- Breakfasts and lunches ---------- */
+// [id, emoji, name, category, no cooking?, keeps, [[ingredient, kcal, shopping name(s), or 0 for a staple]], how]
+// Bread and crispbread always come with something on them, and that counts.
+const sbRoleOf = t => /pudding|yoghurt|skyr|quark|kwark|cottage|egg|cheese|ham|chicken|kipfilet|turkey|tuna|salmon|jerky|mozzarella|feta|edamame|falafel|lentil|chickpea|beans|chili|frittata|quiche|protein/i.test(t) ? 'p'
+  : /jam|honey|syrup|appelstroop|peanut butter|cream cheese|hummus|pesto|mayo|halvarine|butter|salsa|sauce|hagelslag|seeds|walnut|almond|nuts|granola|cocoa|tzatziki|dressing|mustard|oil/i.test(t) ? 't'
+  : /chocolate|tony|stroopwafel|liquorice|pretzel|crisps|kitkat|ontbijtkoek|lotus|sweets|sticks|japanese|tuc|olive|seaweed/i.test(t) ? 's' : 'f';
+const MP_MEAL = (id, e, n, cat, nc, keeps, ing, how) => {
+  const parts = ing.map(([t, kcal, buy]) => ({ role: sbRoleOf(t), t, kcal, buy: buy === 0 ? [] : buy ? [].concat(buy) : [t], r: null }));
+  return { id, e, n, cat, nc, keeps, how, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: !nc };
+};
+const BREAD = 'Wholegrain bread (volkoren)';
+const PORRIDGE = 'Cook the oats with the milk for 3–4 minutes, stirring. Stir in the rest. Keeps 2 days in the fridge: warm 1–2 minutes in the microwave with a splash of milk.';
+const MP_BREAKFAST = [
+  // 🍞 Bread
+  ['cheese-sw', '🧀', 'Cheese sandwiches & apple', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['2 slices 30+ cheese', 110, '30+ cheese slices'], ['1 apple', 85, 'Apples']], 'Make the sandwiches the evening before and wrap them. Apple on the side.'],
+  ['pbj-sw', '🥜', 'Peanut butter & jam sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['15 g peanut butter', 90, 'Peanut butter'], ['15 g jam', 35, 'Jam'], ['200 ml milk', 92, 'Milk']], 'One slice with peanut butter, one with jam (or both on both). A glass of milk with it.'],
+  ['hagel-sw', '🍫', 'Cheese & hagelslag sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['10 g chocolate sprinkles (hagelslag)', 40, 'Hagelslag'], ['150 ml milk', 70, 'Milk'], ['1 mandarin', 35, 'Mandarins']], 'One slice with cheese, one with hagelslag. Milk and a mandarin with it.'],
+  ['ham-sw', '🥪', 'Ham & cheese sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['50 g lean ham', 55, 'Lean ham'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['150 ml milk', 70, 'Milk']], 'Make the sandwiches the evening before and wrap them.'],
+  ['egg-sw', '🥚', 'Egg sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['2 boiled eggs, sliced', 156, 'Ready-boiled eggs'], ['10 g light mayonnaise', 30, 'Light mayonnaise'], ['Cress', 5, 'Cress'], ['1 mandarin', 35, 'Mandarins']], 'Ready-boiled eggs from the shop mean no cooking. Slice them onto the bread with a little mayo and cress.'],
+  ['kipfilet-sw', '🍗', 'Chicken sandwiches & skyr', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['50 g chicken breast slices (kipfilet)', 55, 'Chicken breast slices (kipfilet)'], ['Cucumber slices', 10, 'Cucumber'], ['150 g skyr with 1 tsp honey', 116, ['Skyr', 'Honey']]], 'Make the sandwiches the evening before. Skyr in a small tub.'],
+  ['krentenbol', '🥯', 'Krentenbol with cheese', 'bread', true, '2 days', [['1 krentenbol', 165, 'Krentenbollen'], ['Thin layer of halvarine', 15, 'Halvarine'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['Skyr cup (150 g)', 95, 'Skyr cups'], ['1 apple', 85, 'Apples']], 'Cut the krentenbol open and fill with cheese. Skyr and an apple with it.'],
+  ['rye-cheese-jam', '🍓', 'Rye bread with cheese & jam', 'bread', true, '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['15 g jam', 35, 'Jam'], ['Skyr cup (150 g)', 95, 'Skyr cups'], ['1 mandarin', 35, 'Mandarins']], 'One slice of rye with cheese, one with jam. Skyr and a mandarin with it.'],
+  ['wasa-cottage', '🍐', 'Wasa with cottage cheese & jam', 'bread', true, '2 days (Wasa apart)', [['3 Wasa (knäckebröd)', 105, WASA], ['150 g cottage cheese', 145, 'Cottage cheese'], ['15 g jam', 35, 'Jam'], ['1 pear', 90, 'Pears']], 'Keep the Wasa dry in a bag. Spread cottage cheese and jam on it when you eat, so it stays crunchy.'],
+  ['rye-egg', '🥚', 'Rye bread & eggs', 'bread', true, '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['2 boiled eggs', 156, 'Ready-boiled eggs'], ['30 g light cream cheese', 45, 'Light cream cheese'], ['Cucumber slices', 15, 'Cucumber']], 'Spread the rye with cream cheese, eggs and cucumber on top. Make it the evening before, or in the morning.'],
+  ['rye-pb', '🍌', 'Rye bread, peanut butter & banana', 'bread', true, '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['20 g peanut butter', 120, 'Peanut butter'], ['1 banana', 105, 'Bananas']], 'Spread the rye with peanut butter and wrap it. Take the banana whole and slice it on top when you eat.'],
+  ['rye-salmon', '🐟', 'Rye bread & smoked salmon', 'bread', true, '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['30 g light cream cheese', 45, 'Light cream cheese'], ['50 g smoked salmon', 90, 'Smoked salmon'], ['Cucumber slices', 15, 'Cucumber'], ['1 boiled egg', 78, 'Ready-boiled eggs']], 'Make the rye with cream cheese, salmon and cucumber, wrap it. Egg on the side.'],
+  ['cottage-toast', '🍅', 'Cottage cheese & bread', 'bread', true, '2 days (bread apart)', [['2 slices wholegrain bread', 170, BREAD], ['150 g cottage cheese', 145, 'Cottage cheese'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['10 g pumpkin seeds', 55, 'Pumpkin seeds']], 'Cottage cheese with tomatoes and seeds in a tub, bread in a bag. Spread in the morning so the bread stays nice.'],
+  ['ham-wrap', '🌯', 'Ham & cheese wrap', 'bread', true, '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['50 g lean ham', 55, 'Lean ham'], ['2 slices 30+ cheese', 110, '30+ cheese slices'], ['20 g light cream cheese', 30, 'Light cream cheese'], ['Lettuce and tomato', 15, ['Lettuce', 'Tomatoes']]], 'Spread the wrap with cream cheese, fill and roll tightly. Wrap in foil.'],
+  // 🥣 Yoghurt & oats
+  ['por-berry', '🫐', 'Berry porridge', 'yog', false, '2 days', [['50 g oats', 190, 'Oats'], ['150 ml milk', 70, 'Milk'], ['100 g skyr, stirred in after cooking', 63, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['1 tsp honey', 21, 'Honey']], PORRIDGE],
+  ['por-pb', '🥜', 'Peanut butter banana porridge', 'yog', false, '2 days', [['40 g oats', 150, 'Oats'], ['200 ml milk', 92, 'Milk'], ['15 g peanut butter', 90, 'Peanut butter'], ['½ banana', 53, 'Bananas']], PORRIDGE + ' Add the banana when you eat.'],
+  ['por-choc', '🍫', 'Chocolate porridge', 'yog', false, '2 days', [['40 g oats', 150, 'Oats'], ['150 ml milk', 70, 'Milk'], ['100 g skyr, stirred in after cooking', 63, 'Skyr'], ['1 tsp cocoa powder', 10, 'Cocoa powder'], ['1 banana, mashed', 105, 'Bananas']], PORRIDGE],
+  ['por-apple', '🍏', 'Apple pie porridge', 'yog', false, '2 days', [['40 g oats', 150, 'Oats'], ['200 ml milk', 92, 'Milk'], ['1 apple, grated and cooked along', 85, 'Apples'], ['Cinnamon', 0, 0], ['10 g walnuts', 65, 'Walnuts']], PORRIDGE + ' Walnuts on top when you eat.'],
+  ['por-carrot', '🥕', 'Carrot cake porridge', 'yog', false, '2 days', [['40 g oats', 150, 'Oats'], ['200 ml milk', 92, 'Milk'], ['1 small carrot, grated and cooked along', 20, 'Carrots'], ['100 g low-fat quark, stirred in', 57, 'Low-fat quark (magere kwark)'], ['10 g walnuts', 65, 'Walnuts'], ['1 tsp honey', 21, 'Honey']], PORRIDGE + ' Cinnamon to taste.'],
+  ['chia', '🥭', 'Mango chia pudding', 'yog', true, '2 days', [['30 g chia seeds', 150, 'Chia seeds'], ['200 ml milk', 92, 'Milk'], ['100 g low-fat quark', 57, 'Low-fat quark (magere kwark)'], ['100 g frozen mango', 60, 'Frozen mango'], ['1 tsp honey', 21, 'Honey']], 'Whisk chia, milk, quark and honey. Stir again after 10 minutes so it doesn\'t clump, mango on top. Overnight in the fridge.'],
+  ['parfait', '🍓', 'Skyr parfait jar', 'yog', true, '2 days (granola apart)', [['200 g skyr', 127, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['45 g granola', 195, 'Granola'], ['1 tsp honey', 21, 'Honey']], 'Layer skyr and berries in a jar. Keep the granola in a small bag and add it in the morning so it stays crunchy.'],
+  ['kwark-bowl', '🍌', 'Quark banana bowl', 'yog', true, '2 days (granola apart)', [['250 g low-fat quark', 140, 'Low-fat quark (magere kwark)'], ['1 banana', 105, 'Bananas'], ['30 g granola', 130, 'Granola']], 'Quark in a tub, banana whole next to it, granola in a small bag. Put it together in the morning.'],
+  ['yog-muesli', '🥣', 'Yoghurt with muesli', 'yog', true, '2 days (muesli apart)', [['250 g low-fat yoghurt', 90, 'Low-fat yoghurt'], ['50 g muesli without raisins', 180, 'Muesli (no raisins)'], ['1 banana', 105, 'Bananas']], 'Yoghurt in a tub, muesli in a small bag so it stays crunchy, banana whole.'],
+  ['pudding-granola', '🍮', 'Protein pudding & granola', 'yog', true, '2 days (granola apart)', [['High-protein pudding (200 g)', 150, 'High-protein pudding'], ['40 g granola', 175, 'Granola'], ['100 g frozen berries', 50, 'Frozen berries']], 'Thaw the berries in a tub overnight. Granola in a small bag.'],
+  ['smoothie', '🥤', 'Banana oat smoothie', 'yog', true, '1 day', [['200 ml milk', 92, 'Milk'], ['1 banana', 105, 'Bananas'], ['30 g oats', 113, 'Oats'], ['15 g peanut butter', 90, 'Peanut butter']], 'Blend everything the evening before, into a bottle with a lid. Shake well in the morning.'],
+  // 🥚 Eggs
+  ['egg-muffins', '🧁', 'Egg muffins & cheese sandwich', 'eggs', false, '4 days', [['2 egg muffins', 210, null], ['1 slice wholegrain bread', 85, BREAD], ['1 slice 30+ cheese on the bread', 55, '30+ cheese slices'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes']], 'Bake a batch of egg muffins (see the recipes). Eat cold or warm 30 seconds in the microwave.'],
+  ['burrito', '🌯', 'Breakfast burrito', 'eggs', false, '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['2 scrambled eggs', 156, 'Eggs'], ['20 g grated 30+ cheese', 55, '30+ cheese, grated'], ['2 tbsp salsa', 10, 'Salsa']], 'Scramble the eggs, let them cool, roll up in the wrap with cheese and salsa. Wrap in foil. Warm in a pan or microwave, or eat cold.'],
+  ['frittata', '🍳', 'Frittata & bread', 'eggs', false, '3 days', [['¼ veggie frittata', 220, null], ['2 slices wholegrain bread', 170, BREAD], ['20 g light cream cheese on the bread', 30, 'Light cream cheese']], 'Bake the frittata (see the recipes), cut into 4. Eat cold or warm.'],
+  ['greek-box', '🫒', 'Greek breakfast box', 'eggs', true, '2 days', [['2 boiled eggs', 156, 'Ready-boiled eggs'], ['1 slice rye bread', 80, 'Rye bread (roggebrood)'], ['20 g light cream cheese on the rye', 30, 'Light cream cheese'], ['30 g light feta', 60, 'Light feta'], ['Cucumber and tomato', 35, ['Cucumber', 'Cherry tomatoes']], ['30 g olives', 40, 'Olives']], 'Ready-boiled eggs from the shop mean no cooking. Everything in a box with compartments.'],
+  // 🧁 Baked ahead
+  ['baked-oats', '🍰', 'Baked oats', 'baked', false, '2 days', [['40 g oats', 150, 'Oats'], ['1 egg', 78, 'Eggs'], ['1 banana', 105, 'Bananas'], ['50 ml milk', 23, 'Milk'], ['50 g blueberries', 28, 'Blueberries']], 'Blend oats, egg, banana, milk and ½ tsp baking powder. Pour into an oven dish, berries on top, bake 25 minutes at 180 °C.'],
+  ['pancakes', '🥞', 'Protein pancakes', 'baked', false, '2 days', [['40 g oats', 150, 'Oats'], ['1 egg', 78, 'Eggs'], ['100 g low-fat quark', 57, 'Low-fat quark (magere kwark)'], ['1 banana', 105, 'Bananas'], ['½ tsp oil', 20, 0]], 'Blend everything and bake 4 small pancakes in a pan. Cool, store in a box. Eat cold or warm briefly.'],
+  ['oat-muffins', '🫐', 'Oat muffins & skyr', 'baked', false, '5 days', [['2 baked oat muffins', 210, null], ['150 g skyr', 95, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['1 tsp honey', 21, 'Honey']], 'Bake a batch of oat muffins (see the recipes). Skyr with berries in a tub.'],
+  ['banana-bread', '🍞', 'Banana bread & quark', 'baked', false, '4 days', [['2 slices healthier banana bread', 300, null], ['150 g low-fat quark', 85, 'Low-fat quark (magere kwark)']], 'Bake the banana bread (see the recipes) and cut into 10 slices. Freeze what you won\'t eat within 4 days.'],
+  ['skyr-muffins', '🧁', 'Skyr muffins & banana', 'baked', false, '4 days', [['2 skyr protein muffins', 220, null], ['1 banana', 105, 'Bananas'], ['10 g almonds', 60, 'Almonds']], 'Bake a batch of skyr muffins (see the recipes).'],
+].map(x => MP_MEAL(...x));
+const MP_LUNCH = [
+  // 🥪 Bread
+  ['cheese-tomato-sw', '🧀', 'Cheese & tomato sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['2 slices 30+ cheese', 110, '30+ cheese slices'], ['Tomato slices', 15, 'Tomatoes'], ['1 apple', 85, 'Apples']], 'Make the sandwiches the evening before; put the tomato on in the morning, or in a small tub, so the bread stays nice.'],
+  ['chicken-pesto-sw', '🍗', 'Chicken & pesto sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['1 tsp pesto', 30, 'Pesto'], ['75 g chicken breast slices (kipfilet)', 80, 'Chicken breast slices (kipfilet)'], ['Rocket and tomato', 15, ['Rocket', 'Tomatoes']], ['1 pear', 90, 'Pears']], 'Spread the bread with pesto, chicken and rocket on top. Pear on the side.'],
+  ['ham-mustard-sw', '🥪', 'Ham, cheese & mustard sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['A little mustard', 5, 'Mustard'], ['50 g lean ham', 55, 'Lean ham'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['Lettuce', 5, 'Lettuce'], ['2 mandarins', 70, 'Mandarins']], 'Make the sandwiches the evening before and wrap them.'],
+  ['tuna-salad-sw', '🐟', 'Tuna salad sandwiches', 'bread', true, '1 day', [['2 slices wholegrain bread', 170, BREAD], ['60 g tuna salad (tonijnsalade)', 130, 'Tuna salad (tonijnsalade)'], ['Cucumber slices', 10, 'Cucumber'], ['1 apple', 85, 'Apples']], 'Ready-made tuna salad from the chilled shelf. Best made the evening before.'],
+  ['hummus-sw', '🥙', 'Hummus & veggie sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['50 g hummus', 135, 'Hummus'], ['Cucumber, tomato and pepper', 30, ['Cucumber', 'Tomatoes', 'Peppers']], ['1 mandarin', 35, 'Mandarins']], 'Spread thickly with hummus, vegetables on top. Wrap tightly.'],
+  ['cottage-sw', '🥒', 'Cottage cheese & cucumber sandwiches', 'bread', true, '2 days (bread apart)', [['2 slices wholegrain bread', 170, BREAD], ['150 g cottage cheese', 145, 'Cottage cheese'], ['Cucumber and tomato', 25, ['Cucumber', 'Tomatoes']], ['1 kiwi', 45, 'Kiwis']], 'Cottage cheese in a tub with salt and pepper, bread in a bag. Spread at lunch.'],
+  ['appelstroop-sw', '🍎', 'Cheese & apple syrup sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['Thin layer of halvarine', 30, 'Halvarine'], ['2 slices 30+ cheese', 110, '30+ cheese slices'], ['1 tsp apple syrup (appelstroop)', 25, 'Appelstroop'], ['2 mandarins', 70, 'Mandarins']], 'The Dutch classic: cheese with a thin layer of appelstroop on top.'],
+  ['wasa-lunch', '🍅', 'Wasa with cottage cheese & ham', 'bread', true, '2 days (Wasa apart)', [['4 Wasa (knäckebröd)', 140, WASA], ['100 g cottage cheese', 95, 'Cottage cheese'], ['50 g lean ham', 55, 'Lean ham'], ['Tomato slices', 15, 'Tomatoes'], ['1 pear', 90, 'Pears']], 'Keep the Wasa dry in a bag. Top two with cottage cheese and tomato, two with ham, when you eat.'],
+  ['chicken-avo-sw', '🥑', 'Chicken & avocado sandwiches', 'bread', true, '1 day', [['2 slices wholegrain bread', 170, BREAD], ['40 g avocado, mashed', 65, 'Avocado'], ['50 g chicken breast slices (kipfilet)', 55, 'Chicken breast slices (kipfilet)'], ['Tomato slices', 15, 'Tomatoes'], ['1 apple', 85, 'Apples']], 'Mash the avocado with a drop of lemon so it stays green. Best made the evening before.'],
+  ['egg-sandwich', '🥚', 'Egg salad sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['2 boiled eggs, mashed', 156, 'Ready-boiled eggs'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['Cress or lettuce', 5, 'Cress']], 'Mash ready-boiled eggs with mayo, salt and pepper. Keep in a tub and fill the bread in the morning.'],
+  ['rye-platter', '🧀', 'Rye bread lunch box', 'bread', true, '2 days', [['2 slices rye bread', 160, 'Rye bread (roggebrood)'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['50 g lean ham', 55, 'Lean ham'], ['1 boiled egg', 78, 'Ready-boiled eggs'], ['Cucumber and tomato', 30, ['Cucumber', 'Cherry tomatoes']]], 'Everything in a box with compartments; put cheese and ham on the rye at lunch.'],
+  ['chickpea-salad', '🥫', 'Smashed chickpea sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread', 170, BREAD], ['100 g chickpeas, mashed', 120, 'Chickpeas (can)'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['Pickles and red onion', 10, ['Pickles (augurk)', 'Red onion']], ['10 g grated 30+ cheese', 25, '30+ cheese, grated'], ['Cucumber slices', 15, 'Cucumber']], 'Mash chickpeas with mayo, chopped pickles and onion, salt and pepper. Keep in a tub and fill the bread in the morning.'],
+  // 🌯 Wraps
+  ['tuna-wrap', '🐟', 'Tuna wrap', 'wrap', true, '1 day', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['Small can of tuna in water', 110, 'Tuna in water, small cans'], ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['Lettuce', 5, 'Lettuce']], 'Mix tuna, mayo and corn. Roll up in the wrap with lettuce, wrap in foil. Best made the evening before.'],
+  ['greek-wrap', '🌯', 'Greek chicken wrap', 'wrap', true, '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['40 g tzatziki', 45, 'Tzatziki'], ['Cucumber and tomato', 20, ['Cucumber', 'Tomatoes']], ['20 g light feta', 40, 'Light feta']], 'Spread the wrap with tzatziki, fill and roll tightly. Wrap in foil.'],
+  ['turkey-wrap', '🦃', 'Turkey club wrap', 'wrap', true, '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['75 g turkey breast slices', 75, 'Turkey breast slices'], ['20 g light cream cheese', 30, 'Light cream cheese'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['Lettuce and tomato', 15, ['Lettuce', 'Tomatoes']], ['30 g avocado', 50, 'Avocado']], 'Spread the wrap with cream cheese, fill and roll tightly. Avocado stays green longer with a drop of lemon.'],
+  ['hummus-wrap', '🥙', 'Hummus veggie wrap', 'wrap', true, '2 days', [['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['50 g hummus', 135, 'Hummus'], ['Cucumber, pepper and spinach', 45, ['Cucumber', 'Peppers', 'Spinach']], ['20 g light feta', 40, 'Light feta']], 'Spread thickly with hummus, fill with vegetables and feta, roll tightly.'],
+  ['chicken-pita', '🫓', 'Chicken & tzatziki pita', 'wrap', true, '1 day', [['1 wholegrain pita', 140, 'Wholegrain pita'], ['75 g chicken breast slices (kipfilet)', 80, 'Chicken breast slices (kipfilet)'], ['40 g tzatziki', 45, 'Tzatziki'], ['Cucumber, tomato and lettuce', 20, ['Cucumber', 'Tomatoes', 'Lettuce']], ['1 apple', 85, 'Apples']], 'Fill the pita the evening before, wrap in foil. Apple on the side.'],
+  ['mezze', '🧆', 'Mezze box', 'wrap', true, '2 days', [['3 falafel balls', 170, 'Falafel (chilled)'], ['30 g hummus', 80, 'Hummus'], ['1 small wholegrain pita, to fill with the falafel & hummus', 140, 'Wholegrain pita'], ['Cucumber and tomato', 20, ['Cucumber', 'Cherry tomatoes']]], 'Everything in a box with compartments; fill the pita at lunch. Falafel is good cold, or warm it briefly.'],
+  // 🥗 Salads
+  ['pasta-chicken', '🍝', 'Chicken pesto pasta salad', 'salad', false, '2 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['1 tbsp pesto', 80, 'Pesto'], ['Handful of spinach', 10, 'Spinach']], 'Cook the pasta, rinse cold and mix with everything. Keep in a box in the fridge.'],
+  ['pasta-mozza', '🍅', 'Pasta caprese', 'salad', false, '2 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['1 tbsp pesto', 80, 'Pesto'], ['50 g light mozzarella balls', 85, 'Mozzarella light mini balls'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['Rocket', 5, 'Rocket']], 'Cook the pasta, rinse cold, mix with pesto, mozzarella and halved tomatoes. Rocket on top in the morning.'],
+  ['couscous-feta', '🥗', 'Couscous, chickpea & feta', 'salad', false, '2 days', [['150 g cooked couscous (55 g dry)', 170, 'Wholegrain couscous'], ['75 g chickpeas', 90, 'Chickpeas (can)'], ['30 g light feta', 60, 'Light feta'], ['Cucumber and pepper', 25, ['Cucumber', 'Peppers']], ['1 tsp olive oil + lemon', 40, ['Lemons']]], 'Pour boiling water over the couscous, wait 5 minutes, fluff up. Mix with the rest.'],
+  ['couscous-chicken', '🍗', 'Couscous, chicken & roasted veg', 'salad', false, '2 days', [['150 g cooked couscous (55 g dry)', 170, 'Wholegrain couscous'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['150 g roasted vegetables', 75, 'Courgette, pepper, red onion'], ['20 g hummus', 55, 'Hummus']], 'Roast a tray of vegetables for 25 minutes at 200 °C (enough for 2 days). Mix with couscous and chicken, hummus on top.'],
+  ['quinoa-egg', '🥚', 'Quinoa bowl with egg', 'salad', false, '2 days', [['150 g cooked quinoa (50 g dry)', 180, 'Quinoa'], ['2 boiled eggs', 156, 'Eggs'], ['100 g roasted vegetables', 50, 'Courgette, pepper, red onion']], 'Cook the quinoa and boil the eggs. Fill a box with quinoa, vegetables and halved eggs.'],
+  ['burrito-bowl', '🌶️', 'Burrito bowl', 'salad', false, '2 days', [['120 g cooked brown rice (40 g dry)', 130, 'Brown rice'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['75 g black beans', 85, 'Black beans (can)'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['2 tbsp salsa', 20, 'Salsa']], 'Cook the rice, rinse the beans and corn. Fill a box. Salsa in a small pot.'],
+  ['sweet-potato', '🍠', 'Sweet potato & black bean bowl', 'salad', false, '2 days', [['150 g roasted sweet potato', 130, 'Sweet potatoes'], ['100 g black beans', 115, 'Black beans (can)'], ['50 g sweetcorn', 45, 'Sweetcorn (can)'], ['30 g light feta', 60, 'Light feta'], ['2 tbsp salsa + 2 tbsp yoghurt', 50, ['Salsa', 'Low-fat yoghurt']]], 'Roast the sweet potato in cubes for 25 minutes at 200 °C. Fill a box with the rest.'],
+  ['nicoise', '🥔', 'Niçoise salad', 'salad', false, '2 days', [['150 g boiled baby potatoes', 120, 'Baby potatoes'], ['100 g green beans', 30, 'Green beans'], ['Small can of tuna in water', 110, 'Tuna in water, small cans'], ['1 boiled egg', 78, 'Eggs'], ['30 g olives', 40, 'Olives']], 'Boil potatoes, beans and egg ahead. Mix in a box, a splash of vinegar and mustard on top.'],
+  ['potato-chicken', '🥗', 'Potato salad with chicken', 'salad', false, '2 days', [['200 g boiled baby potatoes', 160, 'Baby potatoes'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['100 g green beans', 30, 'Green beans'], ['30 g mustard-yoghurt dressing', 40, ['Low-fat yoghurt', 'Mustard']], ['1 boiled egg', 78, 'Eggs']], 'Boil potatoes, beans and egg. Mix 2 tbsp yoghurt with 1 tsp mustard as a dressing.'],
+  ['noodles', '🥜', 'Peanut noodle salad', 'salad', false, '2 days', [['150 g cooked wholewheat noodles', 200, 'Wholewheat noodles'], ['50 g edamame', 60, 'Frozen shelled edamame'], ['Cucumber and pepper strips', 35, ['Cucumber', 'Peppers']], ['1 tbsp peanut sauce', 70, 'Peanut sauce (satésaus)'], ['5 g sesame seeds', 30, 'Sesame seeds']], 'Cook the noodles, rinse cold. Mix with vegetables, edamame and the sauce.'],
+  ['lentil-feta', '🫘', 'Lentil & feta salad', 'salad', true, '2 days', [['150 g lentils (can, drained)', 150, 'Lentils (can)'], ['30 g light feta', 60, 'Light feta'], ['Tomato, cucumber and pepper', 35, ['Cherry tomatoes', 'Cucumber', 'Peppers']], ['1 slice wholegrain bread', 85, BREAD], ['20 g hummus on the bread', 55, 'Hummus'], ['Vinegar and mustard', 5, 'Mustard']], 'Rinse the lentils and mix with the vegetables, feta, vinegar and mustard. Bread with hummus on the side.'],
+  // 🍲 Soup & warm
+  ['lentil-pasta', '🍝', 'Pasta with lentil tomato sauce', 'warm', false, '3 days', [['150 g cooked wholegrain pasta (60 g dry)', 190, 'Wholegrain pasta'], ['200 g lentil tomato sauce', 150, null], ['10 g grated parmesan', 40, 'Parmesan']], 'Make the lentil tomato sauce (see the recipes, 4 portions). Freeze what you won\'t eat within 3 days.'],
+  ['chili', '🌶️', 'Chili con carne with rice', 'warm', false, '3 days', [['300 g chili con carne', 280, null], ['100 g cooked brown rice', 110, 'Brown rice']], 'Make the chili (see the recipes, 4 portions). Freezes well.'],
+  ['fried-rice', '🍳', 'Fried rice', 'warm', false, '2 days', [['150 g cooked brown rice (50 g dry)', 165, 'Brown rice'], ['1 egg', 78, 'Eggs'], ['100 g frozen peas and carrots', 60, 'Frozen peas and carrots'], ['50 g grilled chicken pieces', 70, 'Grilled chicken pieces'], ['Soy sauce, ½ tsp oil', 30, 'Soy sauce']], 'Fry the cold rice with the vegetables and chicken, push aside, scramble the egg in and mix. Add soy sauce. Eat warm or cold.'],
+  ['lentil-soup', '🍲', 'Red lentil soup & cheese sandwich', 'warm', false, '3 days', [['350 ml red lentil soup', 255, null], ['1 slice wholegrain bread', 85, BREAD], ['1 slice 30+ cheese on the bread', 55, '30+ cheese slices']], 'Make the soup (see the recipes, 4 portions). Take it in a thermos, or warm it at work.'],
+  ['veg-soup', '🥣', 'Vegetable soup & cheese sandwich', 'warm', true, '3 days', [['400 ml vegetable soup', 100, ['Vegetable soup (fresh, chilled)']], ['2 slices wholegrain bread', 170, BREAD], ['2 slices 30+ cheese', 110, '30+ cheese slices']], 'Ready-made fresh soup from the chilled shelf, just warm it up. Cheese sandwich the evening before.'],
+  ['quiche', '🥧', 'Crustless quiche & bread', 'warm', false, '3 days', [['¼ crustless veggie quiche', 280, null], ['1 slice wholegrain bread', 85, BREAD], ['20 g light cream cheese on the bread', 30, 'Light cream cheese'], ['Side salad', 15, 'Lettuce']], 'Bake the quiche (see the recipes), cut into 4. Eat cold or warm.'],
+].map(x => MP_MEAL(...x));
 // Link the homemade parts of breakfasts and lunches to their recipe.
-{ const link = { '3 egg muffins': 'eggmuf', '2 baked oat muffins': 'oatmuf', '2 slices healthier banana bread': 'bnbread', '2 skyr protein muffins': 'skymuf', '¼ veggie frittata': 'frit',
-    '200 g lentil tomato sauce': 'lsauce', '300 g chili con carne': 'chili', '400 ml red lentil soup': 'lsoup', '¼ crustless veggie quiche': 'quiche' };
+{ const link = { '2 egg muffins': 'eggmuf', '2 baked oat muffins': 'oatmuf', '2 slices healthier banana bread': 'bnbread', '2 skyr protein muffins': 'skymuf', '¼ veggie frittata': 'frit',
+    '200 g lentil tomato sauce': 'lsauce', '300 g chili con carne': 'chili', '350 ml red lentil soup': 'lsoup', '¼ crustless veggie quiche': 'quiche' };
   for (const m of [...MP_BREAKFAST, ...MP_LUNCH]) for (const x of m.parts) if (link[x.t]) { x.r = link[x.t]; x.buy = []; } }
 
+/* ---------- Products to add or exchange ---------- */
+// [group, text, kcal, shopping name]. Groups match the snack box parts.
+const SB_LIB = [
+  ...[['High-protein pudding (200 g)', 150, 'High-protein pudding'], ['High-protein yoghurt cup', 140, 'High-protein yoghurt cups'], ['Skyr cup (150 g)', 95, 'Skyr cups'], ['100 g skyr', 63, 'Skyr'],
+    ['150 g low-fat quark', 85, 'Low-fat quark (magere kwark)'], ['100 g cottage cheese', 95, 'Cottage cheese'], ['Cottage cheese (200 g tub)', 190, 'Cottage cheese 200 g'], ['1 boiled egg', 78, 'Ready-boiled eggs'],
+    ['2 boiled eggs', 156, 'Ready-boiled eggs'], ['1 slice 30+ cheese', 55, '30+ cheese slices'], ['50 g lean ham', 55, 'Lean ham'], ['50 g turkey breast slices', 50, 'Turkey breast slices'],
+    ['50 g chicken breast slices (kipfilet)', 55, 'Chicken breast slices (kipfilet)'], ['75 g grilled chicken pieces', 105, 'Grilled chicken pieces'], ['Small can of tuna in water', 110, 'Tuna in water, small cans'],
+    ['50 g smoked salmon', 90, 'Smoked salmon'], ['50 g light mozzarella balls', 85, 'Mozzarella light mini balls'], ['30 g light feta', 60, 'Light feta'], ['Babybel Light', 40, 'Babybel Light'],
+    ['Beef jerky (25 g)', 75, 'Beef jerky'], ['100 g edamame (thawed)', 125, 'Frozen shelled edamame'], ['High-protein drink (250 ml)', 165, 'High-protein drink'], ['Protein bar', 200, 'Protein bars'],
+    ['200 ml milk', 92, 'Milk']].map(x => ['p', ...x]),
+  ...[['1 apple', 85, 'Apples'], ['1 pear', 90, 'Pears'], ['1 mandarin', 35, 'Mandarins'], ['2 mandarins', 70, 'Mandarins'], ['1 banana', 105, 'Bananas'], ['1 kiwi', 45, 'Kiwis'], ['2 kiwis', 90, 'Kiwis'],
+    ['1 orange', 60, 'Oranges'], ['2 plums', 60, 'Plums'], ['100 g grapes', 70, 'Grapes'], ['125 g blueberries', 70, 'Blueberries'], ['125 g raspberries', 45, 'Raspberries'], ['100 g frozen berries', 50, 'Frozen berries'],
+    ['100 g snack cucumbers', 30, 'Snack cucumbers'], ['100 g snack peppers', 30, 'Snack peppers'], ['100 g cherry tomatoes', 20, 'Cherry tomatoes'], ['100 g sugar snaps', 45, 'Sugar snap peas'], ['100 g radishes', 15, 'Radishes'],
+    ['1 slice wholegrain bread (volkoren)', 85, BREAD], ['1 slice rye bread', 80, 'Rye bread (roggebrood)'], ['1 Wasa (knäckebröd)', 35, WASA], ['2 Wasa (knäckebröd)', 70, WASA], ['1 krentenbol', 165, 'Krentenbollen'],
+    ['1 wholegrain wrap', 180, 'Wholegrain wraps'], ['2 dried figs', 90, 'Dried figs'], ['3 dates', 70, 'Dates'], ['3 prunes', 70, 'Prunes'], ['30 g oats', 113, 'Oats']].map(x => ['f', ...x]),
+  ...[['2 Tiny Tony\'s (mini Tony\'s Chocolonely bars)', 95, 'Tony\'s Chocolonely Tiny Tony\'s'], ['15 g dark chocolate', 80, 'Dark chocolate 70%'], ['20 g dark chocolate', 110, 'Dark chocolate 70%'], ['1 stroopwafel', 130, 'Stroopwafels'],
+    ['30 g liquorice (drop)', 100, 'Liquorice (drop)'], ['15 g pretzels', 60, 'Pretzels'], ['25 g pretzels', 95, 'Pretzels'], ['KitKat 2-finger', 105, 'KitKat 2-finger'], ['Mini chocolate bar (fun size)', 90, 'Mini chocolate bars'],
+    ['25 g oven-baked crisps', 110, 'Oven-baked crisps'], ['20 g salted pistachios', 115, 'Salted pistachios'], ['20 g salted cashews', 120, 'Salted cashews'], ['1 slice ontbijtkoek', 80, 'Ontbijtkoek'],
+    ['Rice cake with milk chocolate (chocolade rijstwafel)', 85, 'Chocolate rice cakes (chocolade rijstwafels)'], ['2 Lotus biscuits', 75, 'Lotus Biscoff'], ['Mini bag of sweets', 70, 'Mini bags of sweets'],
+    ['20 g salted sticks (zoute stengels)', 75, 'Salted sticks (zoute stengels)'], ['25 g Japanese mix (Japanse mix)', 120, 'Japanese mix (Japanse mix)'], ['20 g coated peanuts (borrelnootjes)', 105, 'Coated peanuts (borrelnootjes)'],
+    ['4 TUC crackers', 95, 'TUC crackers'], ['50 g olives', 70, 'Olives'], ['Seaweed snack', 25, 'Seaweed snack']].map(x => ['s', ...x]),
+  ...[['15 g jam', 35, 'Jam'], ['15 g reduced-sugar jam', 20, 'Reduced-sugar jam'], ['1 tsp honey', 21, 'Honey'], ['1 tsp apple syrup (appelstroop)', 25, 'Appelstroop'], ['15 g peanut butter', 90, 'Peanut butter'],
+    ['20 g light cream cheese', 30, 'Light cream cheese'], ['30 g hummus', 80, 'Hummus'], ['1 tsp pesto', 30, 'Pesto'], ['10 g chocolate sprinkles (hagelslag)', 40, 'Hagelslag'], ['Thin layer of halvarine', 15, 'Halvarine'],
+    ['15 g light mayonnaise', 45, 'Light mayonnaise'], ['A little mustard', 5, 'Mustard'], ['15 g granola', 65, 'Granola'], ['10 g chopped nuts', 60, 'Chopped nuts'], ['10 g chia seeds', 50, 'Chia seeds'],
+    ['1 tsp cocoa powder', 10, 'Cocoa powder'], ['1 tbsp sweet chilli sauce', 30, 'Sweet chilli sauce']].map(x => ['t', ...x]),
+].map(([g, t, kcal, buy]) => ({ g, t, kcal, buy: [buy] }));
+
 /* ---------- The three kinds ---------- */
-const SB_ROLE = { p: ['🥚', 'Protein'], f: ['🍎', 'Fibre'], s: ['🍫', 'Soul'], t: ['➕', 'Topping'] };
+const SB_ROLE = { p: ['🥚', 'Protein'], f: ['🍎', 'Fibre: fruit, veg & grains'], s: ['🍫', 'Soul: sweet or salty'], t: ['➕', 'Toppings & spreads'] };
 const SB_SNACKS = ['morning', 'afternoon', 'evening'];
 const SB_KINDS = {
-  breakfast: { ico: '🍳', l: 'Breakfast', list: MP_BREAKFAST, what: 'breakfast' },
-  lunch:     { ico: '🥗', l: 'Lunch', list: MP_LUNCH, what: 'lunch' },
-  snack:     { ico: '🧺', l: 'Snack box', list: SB_BOXES, what: 'snack box' },
+  breakfast: { ico: '🍳', l: 'Breakfast', list: MP_BREAKFAST, what: 'breakfast', lo: 360, hi: 440, cats: [['bread', '🍞 Bread'], ['yog', '🥣 Yoghurt & oats'], ['eggs', '🥚 Eggs'], ['baked', '🧁 Baked ahead']] },
+  lunch:     { ico: '🥗', l: 'Lunch', list: MP_LUNCH, what: 'lunch', lo: 360, hi: 440, cats: [['bread', '🥪 Bread'], ['wrap', '🌯 Wraps'], ['salad', '🥗 Salads'], ['warm', '🍲 Soup & warm']] },
+  snack:     { ico: '🧺', l: 'Snack box', list: SB_BOXES, what: 'snack box', lo: 300, hi: 400, cats: [['sweet', '🍫 Sweet'], ['salty', '🧂 Salty'], ['home', '🧁 Homemade']] },
 };
+// Options that were renamed or replaced keep working in plans made before.
+const SB_RENAMED = { 'oats-berry': 'por-berry', 'oats-pb': 'por-pb', 'oats-choc': 'por-choc', 'oats-apple': 'por-apple', 'oats-carrot': 'por-carrot', bircher: 'por-apple', 'skyr-popcorn': 'skyr-crisps', 'skyr-oats': 'skyr-muffin' };
 const SB_KIND_IDS = Object.keys(SB_KINDS);
-const sbItem = (kind, id) => (SB_KINDS[kind] ? SB_KINDS[kind].list.find(b => b.id === id) : null) || null;
+const sbBase = (kind, id) => (SB_KINDS[kind] ? SB_KINDS[kind].list.find(b => b.id === id) : null) || null;
+// With your changes: "always" changes live in state.sb.custom, "only this day" in state.sb.dayEdit.
+const sbWith = (b, parts, edited) => ({ ...b, parts, kcal: parts.reduce((a, x) => a + (x.kcal || 0), 0), edited });
+function sbItem(kind, id) {
+  const b = sbBase(kind, id); if (!b) return null;
+  const c = typeof state !== 'undefined' && state.sb && state.sb.custom && state.sb.custom[kind] && state.sb.custom[kind][id];
+  return c ? sbWith(b, c, 'always') : b;
+}
 const sbBox = id => sbItem('snack', id);
 
 /* ---------- Data ---------- */
-// state.sb = { plan: { breakfast|lunch|snack: { 'YYYY-MM-DD': id } }, packed: { 'kind:key': true }, eaten: { 'kind:key': [slots it filled] } }
+// state.sb = { plan: { breakfast|lunch|snack: { 'YYYY-MM-DD': id } }, packed: { 'kind:key': true }, eaten: { 'kind:key': [slots it filled] },
+//   custom: { kind: { id: [parts] } }, dayEdit: { 'kind:key': { id, parts } } }
+function sbCleanParts(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 12).map(x => { if (!isObj(x)) return null; const t = str(x.t, 80); if (!t) return null;
+    return { role: ['p', 'f', 's', 't'].includes(x.role) ? x.role : 'f', t, kcal: clampInt(x.kcal, 0, 2000) || 0, buy: (Array.isArray(x.buy) ? x.buy : []).map(y => str(y, 60)).filter(Boolean).slice(0, 4), r: SB_R[x.r] ? x.r : null }; }).filter(Boolean);
+}
 function sbClean(s) {
-  s = isObj(s) ? s : {}; const o = { plan: { breakfast: {}, lunch: {}, snack: {} }, packed: {}, eaten: {} };
+  s = isObj(s) ? s : {}; const o = { plan: { breakfast: {}, lunch: {}, snack: {} }, packed: {}, eaten: {}, custom: { breakfast: {}, lunch: {}, snack: {} }, dayEdit: {} };
   const old = keyOf(addDays(today(), -120)), ok = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= old, kk = x => { const [a, b] = String(x).split(':'); return SB_KINDS[a] && ok(b || ''); };
   const plan = isObj(s.plan) ? s.plan : {};
-  for (const kind of SB_KIND_IDS) for (const [k, v] of Object.entries(isObj(plan[kind]) ? plan[kind] : {})) if (ok(k) && sbItem(kind, v)) o.plan[kind][k] = v;
+  const id = (kind, v) => sbBase(kind, v) ? v : sbBase(kind, SB_RENAMED[v]) ? SB_RENAMED[v] : null;
+  for (const kind of SB_KIND_IDS) for (const [k, v] of Object.entries(isObj(plan[kind]) ? plan[kind] : {})) if (ok(k) && id(kind, v)) o.plan[kind][k] = id(kind, v);
+  const cu = isObj(s.custom) ? s.custom : {};
+  for (const kind of SB_KIND_IDS) for (const [v, p] of Object.entries(isObj(cu[kind]) ? cu[kind] : {})) { const ps = sbCleanParts(p); if (sbBase(kind, v) && ps.length) o.custom[kind][v] = ps; }
+  for (const [k, v] of Object.entries(isObj(s.dayEdit) ? s.dayEdit : {})) { const ps = isObj(v) ? sbCleanParts(v.parts) : []; if (kk(k) && ps.length && sbBase(k.split(':')[0], v.id)) o.dayEdit[k] = { id: v.id, parts: ps }; }
   for (const [k, v] of Object.entries(isObj(s.packed) ? s.packed : {})) if (kk(k) && v === true) o.packed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.eaten) ? s.eaten : {})) if (kk(k) && Array.isArray(v)) o.eaten[k] = v.filter(x => SLOT_IDS.includes(x)).slice(0, 3);
   return o;
 }
-const sb = () => (state.sb = state.sb || sbClean({}));
-const sbOf = (kind, k) => sbItem(kind, sb().plan[kind][k]);
+const sb = () => { if (!state.sb) state.sb = sbClean({}); const S = state.sb; S.custom = S.custom || { breakfast: {}, lunch: {}, snack: {} }; S.dayEdit = S.dayEdit || {}; return S; };
+// What is planned on a day, with that day's own change if there is one.
+function sbOf(kind, k) {
+  const id = sb().plan[kind][k], b = sbItem(kind, id); if (!b) return null;
+  const e = sb().dayEdit[kind + ':' + k]; return e && e.id === id ? sbWith(b, e.parts, 'day') : b;
+}
 const sbDayBox = k => sbOf('snack', k);
 // Weeks here run Sunday to Saturday: prep on Sunday, and "the whole week" runs to Saturday.
 const sbSunday = d => addDays(d, -d.getDay());
@@ -227,7 +303,7 @@ const sbCap = s => s.replace(/^./, c => c.toUpperCase());
 function sbShopNeed(keys) {
   const need = new Map(), add = (t, n = 1) => need.set(t, (need.get(t) || 0) + n), recipes = new Set();
   for (const kind of SB_KIND_IDS) for (const k of keys) { const b = sbOf(kind, k); if (!b) continue;
-    for (const x of b.parts) { if (x.r) recipes.add(x.r); else (x.buy || [x.t]).forEach(t => add(t)); } }
+    for (const x of b.parts) { if (x.r) recipes.add(x.r); else (x.buy || []).forEach(t => add(t)); } }
   for (const r of recipes) SB_R[r].ing.forEach(t => need.has(t) ? 0 : need.set(t, 0));
   // Fresh items counted once per day they're used; staples like oats or milk just once.
   const once = /oats|milk|honey|granola|peanut butter|chia|raisins|walnuts|almonds|seeds|pesto|salsa|soy|mayonnaise|mustard|olive|cream cheese|hummus|feta|skyr$|quark|rice|pasta|couscous|quinoa|noodles|bread|wraps|pita|spinach|lettuce|rocket|cress|cucumber|tomatoes|peppers|carrots|corn|beans|lentils|chickpeas|frozen|parmesan|yoghurt|tzatziki|cocoa|lemons|onion|pickles|sauce/i;
@@ -236,7 +312,7 @@ function sbShopNeed(keys) {
 
 /* ---------- Views ---------- */
 const sbParts = b => `<ul class="sb-parts">${b.parts.map(x => `<li>${x.role ? `<span title="${SB_ROLE[x.role][1]}">${SB_ROLE[x.role][0]}</span>` : '<span>·</span>'}${esc(x.t)}${x.r ? ` <button class="sb-rec" data-act="sb-rec" data-v="${x.r}">recipe</button>` : ''}<small>${x.kcal || ''}</small></li>`).join('')}</ul>`;
-const sbTags = (kind, b) => `<span class="sb-kc">≈ ${b.kcal} kcal</span>${kind === 'snack' ? (b.wp ? '<span class="sb-tag">keeps a week</span>' : '<span class="sb-tag soft">2–4 days</span>') + (b.home ? '<span class="sb-tag home">homemade</span>' : '') : `<span class="sb-tag">keeps ${esc(b.keeps)}</span>`}`;
+const sbTags = (kind, b) => `<span class="sb-kc">≈ ${b.kcal} kcal</span>${b.edited === 'always' ? '<span class="sb-tag home">✏️ your version</span>' : ''}${b.nc && kind !== 'snack' ? '<span class="sb-tag">no cooking</span>' : ''}${kind === 'snack' ? (b.wp ? '<span class="sb-tag">keeps a week</span>' : '<span class="sb-tag soft">2–4 days</span>') + (b.home ? '<span class="sb-tag home">homemade</span>' : '') : `<span class="sb-tag">keeps ${esc(b.keeps)}</span>`}`;
 
 // What's planned today: on the Food page and the Meal prep tab.
 function sbTodayCard(k = keyOf(ui.date || today())) {
@@ -244,9 +320,9 @@ function sbTodayCard(k = keyOf(ui.date || today())) {
   if (!rows.length) { if (!isT || !SB_KIND_IDS.some(kind => Object.keys(sb().plan[kind]).length)) return ''; return `<section class="card sb-today"><h2>🗓️ Meal prep</h2><p class="muted" style="margin:0 0 8px">Nothing planned for today.</p><button class="btn sm" data-act="sb-go">Plan meals</button></section>`; }
   const when = isT ? 'Today' : sbCap(dfmt(parseKey(k), { weekday: 'long' }));
   return `<section class="card sb-today"><h2>🗓️ ${esc(when)}'s prepped food</h2>${rows.map(([kind, b]) => { const K = SB_KINDS[kind], ate = sbEaten(kind, k), n = sbSlots(kind).length;
-    return `<div class="sb-row ${ate ? 'done' : ''}" data-kind="${kind}"><h3><span>${K.ico}</span>${esc(K.l)}: ${b.e} ${esc(b.n)} <small>≈ ${b.kcal} kcal</small></h3>${sbParts(b)}
+    return `<div class="sb-row ${ate ? 'done' : ''}" data-kind="${kind}"><h3><span>${K.ico}</span>${esc(K.l)}: ${b.e} ${esc(b.n)} <small>≈ ${b.kcal} kcal${b.edited === 'day' ? ' · ✏️ changed for this day' : b.edited ? ' · ✏️ your version' : ''}</small></h3>${sbParts(b)}
       ${kind === 'snack' && !ate ? `<p class="muted sb-note">One box covers all ${n > 1 ? `${n} snack moments` : 'snack moments'} of the day. Eat it in parts, whenever suits you.</p>` : ''}
-      <div class="btn-row">${ate ? `<span class="sb-ok">✓ Eaten</span><button class="btn sm soft" data-act="sb-uneat" data-kind="${kind}" data-k="${k}">Undo</button>` : `<button class="btn primary sm" data-act="sb-eat" data-kind="${kind}" data-k="${k}">✓ Eaten</button>`}</div></div>`; }).join('')}
+      <div class="btn-row">${ate ? `<span class="sb-ok">✓ Eaten</span><button class="btn sm soft" data-act="sb-uneat" data-kind="${kind}" data-k="${k}">Undo</button>` : `<button class="btn primary sm" data-act="sb-eat" data-kind="${kind}" data-k="${k}">✓ Eaten</button><button class="btn sm" data-act="sb-edit" data-kind="${kind}" data-v="${b.id}" data-k="${k}">✏️ Change</button>`}</div></div>`; }).join('')}
     <div class="btn-row"><button class="btn sm soft" data-act="sb-go">🗓️ Meal prep</button></div></section>`;
 }
 
@@ -277,13 +353,16 @@ function foodPrepTab() {
       <div class="btn-row"><button class="btn sm" data-act="sb-shop">🛒 Add to my shopping list</button></div></section>`;
   }
   // All options of this kind
-  const f = kind === 'snack' ? (ui.sbFilter || 'all') : 'all', shown = K.list.filter(b => f === 'all' || (f === 'wp' ? b.wp : f === 'home' ? b.home : !b.home));
+  ui.sbCat = ui.sbCat || {}; const f = ui.sbCat[kind] || 'all', nc = !!ui.sbNc;
+  const shown = K.list.map(b => sbItem(kind, b.id)).filter(b => (f === 'all' || (f === 'wp' ? b.wp : b.cat === f)) && (!nc || b.nc));
   h += `<section class="card"><h2>${K.ico} All ${kind === 'snack' ? 'snack boxes' : kind === 'lunch' ? 'lunches' : 'breakfasts'} <small>${K.list.length} options, ${kind === 'snack' ? 'each 300–400 kcal' : 'each about 400 kcal'}</small></h2>
     <p class="muted sb-note">${kind === 'snack' ? 'Every box has one 🥚 protein, one 🍎 fibre and one 🍫 soul part, sometimes a ➕ topping. One box covers all the snack moments of a day.' : 'All of these can be made 1 or 2 days ahead.'} Picking for <b>${esc(sbDayName(ui.sbFor))}</b>.</p>
-    ${kind === 'snack' ? `<div class="sb-filter" role="group">${[['all', 'All'], ['wp', 'Keeps a week'], ['shop', 'Store-bought'], ['home', 'Homemade']].map(([v, l]) => `<button class="chip ${v === f ? 'on' : ''}" data-act="sb-filter" data-v="${v}" aria-pressed="${v === f}">${l}</button>`).join('')}</div>` : ''}
+    <div class="sb-filter" role="group" aria-label="Categories">${[['all', 'All'], ...K.cats, ...(kind === 'snack' ? [['wp', '📦 Keeps a week']] : [])].map(([v, l]) => `<button class="chip ${v === f ? 'on' : ''}" data-act="sb-filter" data-v="${v}" aria-pressed="${v === f}">${l} <small>${v === 'all' ? K.list.length : K.list.filter(b => v === 'wp' ? b.wp : b.cat === v).length}</small></button>`).join('')}
+      <button class="chip ${nc ? 'on' : ''}" data-act="sb-nc" aria-pressed="${nc}">🚫🍳 No cooking</button></div>
+    ${shown.length ? '' : '<p class="fx-empty">Nothing in this category without cooking.</p>'}
     <div class="sb-list">${shown.map(b => { const isFor = P[ui.sbFor] === b.id, nWk = keys.filter(k => P[k] === b.id).length;
-      return `<article class="sb-box ${isFor ? 'on' : ''}" data-box="${b.id}"><h3><span>${b.e}</span>${esc(b.n)}${nWk ? `<small class="sb-n">${nWk}× this week</small>` : ''}</h3><div class="sb-tags">${sbTags(kind, b)}</div>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}
-        <div class="btn-row"><button class="btn sm ${isFor ? 'soft' : 'primary'}" data-act="sb-pick" data-v="${b.id}">${isFor ? `✓ ${esc(sbDayName(ui.sbFor))}` : `Pick for ${esc(sbDayName(ui.sbFor))}`}</button>${until.length > 1 ? `<button class="btn sm" data-act="sb-pick-wk" data-v="${b.id}">Every day until Saturday</button>` : ''}</div></article>`; }).join('')}</div></section>`;
+      return `<article class="sb-box ${isFor ? 'on' : ''}" data-box="${b.id}"><h3><span>${b.e}</span>${esc(b.n)}<small class="sb-cat">${esc((K.cats.find(c => c[0] === b.cat) || ['', ''])[1])}</small>${nWk ? `<small class="sb-n">${nWk}× this week</small>` : ''}</h3><div class="sb-tags">${sbTags(kind, b)}</div>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}
+        <div class="btn-row"><button class="btn sm ${isFor ? 'soft' : 'primary'}" data-act="sb-pick" data-v="${b.id}">${isFor ? `✓ ${esc(sbDayName(ui.sbFor))}` : `Pick for ${esc(sbDayName(ui.sbFor))}`}</button>${until.length > 1 ? `<button class="btn sm" data-act="sb-pick-wk" data-v="${b.id}">Every day until Saturday</button>` : ''}<button class="btn sm soft" data-act="sb-edit" data-kind="${kind}" data-v="${b.id}" data-k="${ui.sbFor}">✏️ Change</button></div></article>`; }).join('')}</div></section>`;
   h += fold('sbrec', '👩‍🍳 Recipes', `${Object.keys(SB_R).length} recipes`, `<div class="sb-recs">${Object.entries(SB_R).map(([id, r]) => sbRecipe(id, r)).join('')}</div>`, false);
   return h;
 }
@@ -316,7 +395,8 @@ document.addEventListener('click', e => {
       const base = x => x.replace(/^\d+× /, '').toLowerCase(), have = new Set(sh.manual.map(m => base(m.t)));
       let n = 0; for (const t of need) if (!have.has(base(t))) { sh.manual.push({ id: uid(), t: t.slice(0, 60) }); n++; }
       save(); render(); toast(n ? `🛒 ${plural(n, 'item')} added to your shopping list (📖 Cookbook)` : 'Everything is already on your shopping list.'); break; }
-    case 'sb-filter': ui.sbFilter = v; render(); break;
+    case 'sb-filter': ui.sbCat = ui.sbCat || {}; ui.sbCat[kind] = v; render(); break;
+    case 'sb-nc': ui.sbNc = !ui.sbNc; render(); break;
     case 'sb-rec': { if (sheet) closeSheet(); openSheet({ kind: 'sb-rec', r: v }); break; }
   }
 });
@@ -383,3 +463,86 @@ function sbPlanCard() {
     <div class="btn-row"><button class="btn sm soft" data-act="sb-go">🗓️ Meal prep</button></div></section>`;
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-act="sb-task"]'); if (!t) return; sbTaskDone(t.dataset.v); render(); });
+
+/* ---------- Change a box or meal: remove, exchange or add, once or always ---------- */
+// The new total is shown before anything is saved; for an exchange or an addition, every choice shows the total it would give.
+const sbSame = (a, b) => JSON.stringify(a.map(x => [x.t, x.kcal])) === JSON.stringify(b.map(x => [x.t, x.kcal]));
+const sbSum = parts => parts.reduce((a, x) => a + (x.kcal || 0), 0);
+function sbEditOpen(kind, id, day) {
+  const planned = day && sb().plan[kind][day] === id, b = planned ? sbOf(kind, day) : sbItem(kind, id); if (!b) return;
+  if (sheet) closeSheet();
+  openSheet({ kind: 'sb-edit', mk: kind, id, day: day || null, parts: b.parts.map(x => ({ ...x, buy: [...(x.buy || [])] })), start: b.parts.map(x => ({ ...x })), was: b.kcal, edited: b.edited || null, pick: null, g: 'f' });
+}
+function sbRange(kind, total) { const K = SB_KINDS[kind]; return total < K.lo ? ['light', K.lo - total] : total > K.hi ? ['heavy', total - K.hi] : ['ok', 0]; }
+const sbOk = (kind, n) => { const [s] = sbRange(kind, n); return s === 'ok' ? '✓' : '⚠️'; };
+function sbEditSheet() {
+  const S = sheet, kind = S.mk, K = SB_KINDS[kind], base = sbBase(kind, S.id), total = sbSum(S.parts), [st, by] = sbRange(kind, total), dirty = !sbSame(S.parts, S.start);
+  if (!base) return ['', '', ''];
+  let h = `<div class="sb-ed-total ${st}"><span>${dirty ? `Was ${S.was} →` : 'Now'}</span> <b>${total} kcal</b> <small>${st === 'ok' ? `✓ within ${K.lo}–${K.hi}` : st === 'light' ? `⚠️ ${by} kcal too light` : `⚠️ ${by} kcal too heavy`}</small></div>`;
+  if (S.pick) {
+    const i = S.pick.i, old = i != null ? S.parts[i] : null, after = x => total - (old ? old.kcal : 0) + x;
+    h += `<p class="sb-ed-q">${old ? `Exchange <b>${esc(old.t)}</b> (${old.kcal} kcal) for:` : 'Add:'}</p>
+      <div class="sb-filter">${Object.entries(SB_ROLE).map(([g, [e, l]]) => `<button class="chip ${g === S.g ? 'on' : ''}" data-act="sb-ed-g" data-v="${g}">${e} ${esc(l.split(':')[0])}</button>`).join('')}</div>
+      <ul class="sb-ed-lib">${SB_LIB.map((x, n) => [x, n]).filter(([x]) => x.g === S.g).map(([x, n]) => { const a = after(x.kcal);
+        return `<li><button data-act="sb-ed-use" data-v="${n}"><span>${esc(x.t)}</span><small>${x.kcal} kcal · ${old ? (x.kcal >= old.kcal ? '+' : '−') + Math.abs(x.kcal - old.kcal) : '+' + x.kcal}</small><b>→ ${a} ${sbOk(kind, a)}</b></button></li>`; }).join('')}</ul>
+      <p class="sb-ed-q">Or something of your own:</p>
+      <div class="inline sb-ed-own"><input class="input" id="sb-own-t" maxlength="60" placeholder="What, e.g. 1 slice ontbijtkoek"><input class="input" id="sb-own-k" type="number" inputmode="numeric" min="0" max="2000" placeholder="kcal"><button class="btn" data-act="sb-ed-own">Use</button></div>
+      <div class="btn-row"><button class="btn sm soft" data-act="sb-ed-back">‹ Back</button></div>`;
+  } else {
+    h += `<ul class="sb-ed-parts">${S.parts.map((x, i) => `<li><span title="${esc(SB_ROLE[x.role][1])}">${SB_ROLE[x.role][0]}</span><b>${esc(x.t)}</b><small>${x.kcal}</small>
+      <button class="sb-ed-b" data-act="sb-ed-swap" data-i="${i}" aria-label="Exchange ${esc(x.t)}">⇄</button><button class="sb-ed-b" data-act="sb-ed-del" data-i="${i}" aria-label="Remove ${esc(x.t)}">−</button></li>`).join('')}</ul>
+      <div class="btn-row"><button class="btn sm" data-act="sb-ed-add">＋ Add something</button>${dirty ? '<button class="btn sm soft" data-act="sb-ed-undo">Undo my changes</button>' : ''}</div>`;
+    // Help to get back in range: top-ups when it's too light, lighter exchanges when it's too heavy.
+    if (st === 'light') { const top = SB_LIB.map((x, n) => [x, n]).filter(([x]) => (kind === 'snack' ? 'pf' : 'pft').includes(x.g) && x.kcal >= by && x.kcal <= by + 70).sort((a, b) => a[0].kcal - b[0].kcal).slice(0, 4);
+      if (top.length) h += `<p class="sb-ed-q">To get it back in range, add for example:</p><div class="sb-ed-sug">${top.map(([x, n]) => `<button class="chip" data-act="sb-ed-use-add" data-v="${n}">＋ ${esc(x.t)} <small>→ ${total + x.kcal}</small></button>`).join('')}</div>`; }
+    if (st === 'heavy') { const sw = []; S.parts.forEach((p, i) => { const alt = SB_LIB.map((x, n) => [x, n]).filter(([x]) => x.g === p.role && x.kcal <= p.kcal - by && x.t !== p.t).sort((a, b) => b[0].kcal - a[0].kcal)[0]; if (alt) sw.push([i, alt]); });
+      h += `<p class="sb-ed-q">To get it back in range, remove something or exchange it for something lighter${sw.length ? ', for example:' : '.'}</p>${sw.length ? `<div class="sb-ed-sug">${sw.slice(0, 3).map(([i, [x, n]]) => `<button class="chip" data-act="sb-ed-use-swap" data-i="${i}" data-v="${n}">${esc(S.parts[i].t)} ⇄ ${esc(x.t)} <small>→ ${total - S.parts[i].kcal + x.kcal}</small></button>`).join('')}</div>` : ''}`; }
+    if (st !== 'ok' && dirty) h += '<p class="muted sb-note">You can still save it like this.</p>';
+  }
+  const dayName = S.day ? sbDayName(S.day) : '';
+  let foot = '';
+  if (!S.pick) {
+    if (dirty) foot = `${S.day ? `<button class="btn primary" data-act="sb-ed-save" data-v="day">Only for ${esc(dayName)}</button>` : ''}<button class="btn ${S.day ? '' : 'primary'}" data-act="sb-ed-save" data-v="always">Always</button><button class="btn soft" data-act="close">Cancel</button>`;
+    else foot = `${S.edited ? `<button class="btn soft" data-act="sb-ed-reset">↩ Back to the original${S.edited === 'day' ? ` for ${esc(dayName)}` : ''}</button>` : ''}<button class="btn" data-act="close">Close</button>`;
+  }
+  const note = !S.pick && dirty ? `<p class="muted sb-note">${S.day ? `<b>Only for ${esc(dayName)}</b> changes just that day (and plans it). ` : ''}<b>Always</b> changes ${esc(base.n)} from today on; days that are already past stay as they were.</p>` : '';
+  return [`✏️ ${base.e} ${esc(base.n)}`, h + note, foot];
+}
+// Before an "always" change, past days keep the version they had.
+function sbKeepPast(kind, id) {
+  const tk = keyOf(today()), S = sb();
+  for (const [k, v] of Object.entries(S.plan[kind])) if (v === id && k < tk && !S.dayEdit[kind + ':' + k]) { const b = sbItem(kind, id); S.dayEdit[kind + ':' + k] = { id, parts: b.parts.map(x => ({ ...x })) }; }
+}
+function sbEditSave(how) {
+  const S = sheet, kind = S.mk, base = sbBase(kind, S.id), parts = S.parts.map(x => ({ role: x.role, t: x.t, kcal: x.kcal, buy: x.buy || [], r: x.r || null })), D = sb();
+  if (how === 'day') { D.dayEdit[kind + ':' + S.day] = { id: S.id, parts }; D.plan[kind][S.day] = S.id; }
+  else { sbKeepPast(kind, S.id); if (sbSame(parts, base.parts)) delete D.custom[kind][S.id]; else D.custom[kind][S.id] = parts;
+    if (S.day && D.dayEdit[kind + ':' + S.day] && D.dayEdit[kind + ':' + S.day].id === S.id) delete D.dayEdit[kind + ':' + S.day]; }
+  closeSheet(); save(); render();
+  toast(`✏️ ${base.n}: ${how === 'day' ? `changed for ${sbDayName(S.day)}` : 'changed from today on'} (${sbSum(parts)} kcal)`);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act^="sb-ed"], [data-act="sb-edit"]'); if (!t) return;
+  const S = sheet, v = t.dataset.v, i = t.dataset.i != null ? Number(t.dataset.i) : null, lib = n => { const x = SB_LIB[Number(n)]; return x && { role: x.g, t: x.t, kcal: x.kcal, buy: [...x.buy], r: null }; };
+  switch (t.dataset.act) {
+    case 'sb-edit': sbEditOpen(t.dataset.kind, v, t.dataset.k || null); return;
+    case 'sb-ed-swap': S.pick = { i }; S.g = S.parts[i].role; break;
+    case 'sb-ed-add': S.pick = { i: null }; S.g = 'f'; break;
+    case 'sb-ed-del': S.parts.splice(i, 1); break;
+    case 'sb-ed-g': S.g = v; break;
+    case 'sb-ed-back': S.pick = null; break;
+    case 'sb-ed-use': { const x = lib(v); if (!x) break; if (S.pick && S.pick.i != null) S.parts[S.pick.i] = x; else S.parts.push(x); S.pick = null; break; }
+    case 'sb-ed-use-add': { const x = lib(v); if (x) S.parts.push(x); break; }
+    case 'sb-ed-use-swap': { const x = lib(v); if (x) S.parts[i] = x; break; }
+    case 'sb-ed-own': { const tt = str(($('#sb-own-t') || {}).value, 60), k = clampInt(($('#sb-own-k') || {}).value, 0, 2000);
+      if (!tt || k == null) { toast('Fill in what it is and how many kcal.'); return; }
+      const x = { role: S.g, t: tt, kcal: k, buy: [tt], r: null }; if (S.pick && S.pick.i != null) S.parts[S.pick.i] = x; else S.parts.push(x); S.pick = null; break; }
+    case 'sb-ed-undo': S.parts = S.start.map(x => ({ ...x })); break;
+    case 'sb-ed-save': sbEditSave(v); return;
+    case 'sb-ed-reset': { const D = sb(), kind = S.mk;
+      if (S.edited === 'day') delete D.dayEdit[kind + ':' + S.day]; else { sbKeepPast(kind, S.id); delete D.custom[kind][S.id]; }
+      closeSheet(); save(); render(); toast('↩ Back to the original'); return; }
+    default: return;
+  }
+  renderSheet();
+});
