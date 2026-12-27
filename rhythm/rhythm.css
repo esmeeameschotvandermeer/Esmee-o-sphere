@@ -1378,3 +1378,55 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion: reduce){.cm-circle{transition:none!important}.plus-ring .plus-calm{animation:none}}
 .plus-ring .ri.sm{width:64px;height:64px;font-size:10.5px;line-height:1.1;text-align:center;padding:0 2px}
 .plus-ring .ri.sm span{font-size:22px}
+
+/* Food in your day: Today's food line, the Food group on Plan, the day schedule, Plan my week */
+.sb-line { padding: 10px 12px; }
+.sb-line-h { display: flex; align-items: center; gap: 8px; }
+.sb-line-h small { color: var(--muted); flex: 1; }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sb-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; font-size: 13px; cursor: pointer; max-width: 100%; }
+.sb-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-chip.make, .sb-chip.thaw { border-style: dashed; }
+.sb-chip.done { opacity: .55; text-decoration: line-through; }
+.sb-nudge { margin-top: 8px; }
+.fx-bucket.food h3 { color: var(--accent, inherit); }
+.sb-trow { align-items: flex-start; }
+.sb-at { min-width: 42px; font-size: 12px; font-weight: 700; color: var(--muted); padding-top: 6px; line-height: 1.2; }
+.sb-sched { list-style: none; margin: 0; padding: 0; }
+.sb-sched li { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+.sb-sched li:last-child { border-bottom: none; }
+.sb-sched li span { min-width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sb-sched li b { font-weight: 500; }
+.sb-sched li.food b { font-weight: 650; }
+.sb-sched li.past { opacity: .5; }
+.sb-sched li.done b { text-decoration: line-through; }
+.sb-sched li.sb-now { border-bottom: 2px solid var(--rasp-strong, currentColor); color: var(--rasp-strong, inherit); font-size: 12px; padding: 2px 0; }
+.sb-like { display: inline-flex; gap: 2px; margin-left: auto; }
+.sb-like button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 8px; cursor: pointer; font-size: 15px; opacity: .55; }
+.sb-like button.on { opacity: 1; border-color: currentColor; }
+.sb-box.nope { opacity: .7; }
+.sb-hid { margin-top: 10px; }
+.sb-hid summary { cursor: pointer; color: var(--muted); }
+.sb-ed-amt { display: inline-flex; gap: 2px; }
+.sb-wdots { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.sb-wdots button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 16px; opacity: .6; }
+.sb-wdots button.on { opacity: 1; border-width: 2px; border-color: currentColor; }
+.sb-wdots button.past { opacity: .9; }
+.sb-wnav { display: flex; justify-content: space-between; gap: 8px; }
+.sb-wstyle { display: grid; gap: 8px; }
+.sb-wstyle button { text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.sb-wstyle button.on { border-width: 2px; border-color: currentColor; }
+.sb-wstyle small { display: block; color: var(--muted); margin-top: 2px; }
+.sb-weve { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.sb-weve input { max-width: 120px; }
+.sb-wopts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sb-wopts li { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; }
+.sb-wopts li.on { border-width: 2px; border-color: currentColor; }
+.sb-wopts li > div { flex: 1; min-width: 0; }
+.sb-wopts small { display: block; font-size: 12px; }
+.sb-wbtn { display: flex; flex-direction: column; gap: 4px; }
+.sb-fit.f3, .sb-fit.f2 { font-weight: 650; }
+.sb-fit.f0 { color: var(--muted); }
+.sb-wsum { margin: 0 0 8px; padding-left: 18px; }
+.sb-tt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sb-tt small { color: var(--muted); font-size: 12.5px; }

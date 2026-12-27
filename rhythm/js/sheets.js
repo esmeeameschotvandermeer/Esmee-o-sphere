@@ -43,6 +43,7 @@ function renderSheet() {
   else if (sheet.kind === 'sb-rec') [title, body, foot] = sbSheet();
   else if (String(sheet.kind).startsWith('cm-')) [title, body, foot] = cmSheet();
   else if (sheet.kind === 'sb-edit') [title, body, foot] = sbEditSheet();
+  else if (sheet.kind === 'sb-week') [title, body, foot] = sbWeekSheet();
   const scrollTop = $('.sheet-body') ? $('.sheet-body').scrollTop : 0;
   const el = $('#sheet-root .sheet');
   // Same sheet already on screen: update its contents in place, so nothing flashes or re-animates.
