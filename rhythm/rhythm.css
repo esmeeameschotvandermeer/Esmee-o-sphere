@@ -1430,3 +1430,13 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .sb-wsum { margin: 0 0 8px; padding-left: 18px; }
 .sb-tt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .sb-tt small { color: var(--muted); font-size: 12.5px; }
+/* Dinner: batches, freezer, removed options, book source */
+.sb-dopts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+.sb-dopts small { flex-basis: 100%; }
+.sb-frz { list-style: none; margin: 0 0 8px; padding: 0; }
+.sb-frz li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.sb-frz li span { flex: 1; min-width: 0; }
+.sb-frz li:last-child { border-bottom: none; }
+.sb-src { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+.sb-del { margin-left: 4px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 8px; cursor: pointer; font-size: 14px; opacity: .6; }
+.sb-del:hover, .sb-del:focus-visible { opacity: 1; }

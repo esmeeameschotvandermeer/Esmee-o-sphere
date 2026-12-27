@@ -88,11 +88,13 @@ const SB_BOXES = [
   ['skyr-muffin', '🥣', 'Skyr, oat muffin & date', false, 'sweet', ['Skyr (200 g)', 127, ['Skyr']], ['1 baked oat muffin', 105, null, 'oatmuf'], ['1 "Snickers" date', 80, null, 'dates']],
   ['eggs-seeds', '🌾', 'Eggs & seed crackers', true, 'sweet', ['2 boiled eggs (about 110 g), sliced on the crackers', 155, ['Ready-boiled eggs']], ['2 seed crackers', 120, null, 'seedcr'], ['2 Lotus biscuits', 75, ['Lotus Biscoff']]],
   ['salty', '🧂', 'The salty one', false, 'salty', ['Beef jerky (25 g) + Babybel Light', 115, ['Beef jerky', 'Babybel Light']], ['1 portion roasted chickpeas', 90, null, 'chick'], ['25 g Japanese mix (Japanse mix)', 120, ['Japanese mix (Japanse mix)']]],
+  ...RB_BOXES,
 ].map(([id, e, n, wp, taste, p, f, s, tp]) => {
   const part = (x, role) => x && { role, t: x[0], kcal: x[1], buy: x[2] || [], r: x[3] || null };
   const parts = [part(p, 'p'), part(f, 'f'), part(s, 's'), part(tp, 't')].filter(Boolean), home = parts.some(x => x.r);
-  return { id, e, n, wp, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), home, cat: home ? 'home' : taste, nc: !home };
+  return { id, e, n, wp, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), home, cat: home ? 'home' : taste, nc: !home, src: RB_BOX_SRC[id] || null };
 });
+Object.assign(SB_R, RB_R);
 
 /* ---------- Breakfasts and lunches ---------- */
 // [id, emoji, name, category, no cooking?, keeps, [[ingredient, kcal, shopping name(s), or 0 for a staple]], how]
@@ -100,10 +102,17 @@ const SB_BOXES = [
 const sbRoleOf = t => /pudding|yoghurt|skyr|quark|kwark|cottage|egg|cheese|ham|chicken|kipfilet|turkey|tuna|salmon|jerky|mozzarella|feta|edamame|falafel|lentil|chickpea|beans|chili|frittata|quiche|protein/i.test(t) ? 'p'
   : /jam|honey|syrup|appelstroop|peanut butter|cream cheese|hummus|pesto|mayo|halvarine|butter|salsa|sauce|hagelslag|seeds|walnut|almond|nuts|granola|cocoa|tzatziki|dressing|mustard|oil/i.test(t) ? 't'
   : /chocolate|tony|stroopwafel|liquorice|pretzel|crisps|kitkat|ontbijtkoek|lotus|sweets|sticks|japanese|tuc|olive|seaweed/i.test(t) ? 's' : 'f';
-const MP_MEAL = (id, e, n, cat, nc, keeps, ing, how) => {
+const MP_MEAL = (id, e, n, cat, nc, keeps, ing, how, src) => {
   const parts = ing.map(([t, kcal, buy]) => ({ role: sbRoleOf(t), t, kcal, buy: buy === 0 ? [] : buy ? [].concat(buy) : [t], r: null }));
-  return { id, e, n, cat, nc, keeps, how, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: !nc };
+  return { id, e, n, cat, nc, keeps, how, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: !nc, src: src || null };
 };
+// Dinners are cooked for 4: the parts are your own portion (that's what gets logged), the shopping is for everyone.
+const MP_DIN = (id, e, n, cat, frz, min, ing, shop, how, src) => {
+  const parts = ing.map(([t, kcal]) => ({ role: null, t, kcal, buy: [], r: null }));
+  return { id, e, n, cat, nc: false, keeps: frz ? '3 days' : '2 days', how, parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: true, frz, min, shop, src, serves: 4 };
+};
+// Options replaced by a version from the books (same id, so plans keep working).
+const RB_REPLACES = new Set([...RB_BREAKFAST, ...RB_LUNCH].map(x => x[0]));
 const BREAD = 'Wholegrain bread (volkoren)';
 const PORRIDGE = 'Cook the oats with the milk for 3–4 minutes, stirring. Stir in the rest. Keeps 2 days in the fridge: warm 1–2 minutes in the microwave with a splash of milk.';
 const MP_BREAKFAST = [
@@ -145,7 +154,7 @@ const MP_BREAKFAST = [
   ['oat-muffins', '🫐', 'Oat muffins & skyr', 'baked', false, '5 days', [['2 baked oat muffins', 210, null], ['150 g skyr', 95, 'Skyr'], ['100 g frozen berries', 50, 'Frozen berries'], ['1 tsp honey', 21, 'Honey']], 'Bake a batch of oat muffins (see the recipes). Skyr with berries in a tub.'],
   ['banana-bread', '🍞', 'Banana bread & quark', 'baked', false, '4 days', [['2 slices healthier banana bread', 300, null], ['150 g low-fat quark', 85, 'Low-fat quark (magere kwark)']], 'Bake the banana bread (see the recipes) and cut into 10 slices. Freeze what you won\'t eat within 4 days.'],
   ['skyr-muffins', '🧁', 'Skyr muffins & banana', 'baked', false, '4 days', [['2 skyr protein muffins', 220, null], ['1 banana', 105, 'Bananas'], ['10 g almonds', 60, 'Almonds']], 'Bake a batch of skyr muffins (see the recipes).'],
-].map(x => MP_MEAL(...x));
+].filter(x => !RB_REPLACES.has(x[0])).concat(RB_BREAKFAST).map(x => MP_MEAL(...x));
 const MP_LUNCH = [
   // 🥪 Bread
   ['cheese-tomato-sw', '🧀', 'Cheese & tomato sandwiches', 'bread', true, '2 days', [['2 slices wholegrain bread (70 g)', 170, BREAD], ['Thin layer of halvarine (10 g)', 30, 'Halvarine'], ['2 slices 30+ cheese (40 g)', 110, '30+ cheese slices'], ['Tomato slices', 15, 'Tomatoes'], ['1 apple', 85, 'Apples']], 'Make the sandwiches the evening before; put the tomato on in the morning, or in a small tub, so the bread stays nice.'],
@@ -186,13 +195,15 @@ const MP_LUNCH = [
   ['lentil-soup', '🍲', 'Red lentil soup & cheese sandwich', 'warm', false, '3 days', [['350 ml red lentil soup', 255, null], ['1 slice wholegrain bread (35 g)', 85, BREAD], ['1 slice 30+ cheese (20 g) on the bread', 55, '30+ cheese slices']], 'Make the soup (see the recipes, 4 portions). Take it in a thermos, or warm it at work.'],
   ['veg-soup', '🥣', 'Vegetable soup & cheese sandwich', 'warm', true, '3 days', [['400 ml vegetable soup', 100, ['Vegetable soup (fresh, chilled)']], ['2 slices wholegrain bread (70 g)', 170, BREAD], ['2 slices 30+ cheese (40 g)', 110, '30+ cheese slices']], 'Ready-made fresh soup from the chilled shelf, just warm it up. Cheese sandwich the evening before.'],
   ['quiche', '🥧', 'Crustless quiche & bread', 'warm', false, '3 days', [['¼ crustless veggie quiche', 280, null], ['1 slice wholegrain bread (35 g)', 85, BREAD], ['20 g light cream cheese on the bread', 30, 'Light cream cheese'], ['Side salad', 15, 'Lettuce']], 'Bake the quiche (see the recipes), cut into 4. Eat cold or warm.'],
-].map(x => MP_MEAL(...x));
+].filter(x => !RB_REPLACES.has(x[0])).concat(RB_LUNCH).map(x => MP_MEAL(...x));
+const MP_DINNER = RB_DINNER.map(x => MP_DIN(...x));
 // Freezes well: made on Sunday, these can go in the freezer and come out the evening before.
-const SB_FREEZE = ['cheese-sw', 'pbj-sw', 'appelstroop-sw', 'egg-muffins', 'burrito', 'frittata', 'baked-oats', 'pancakes', 'oat-muffins', 'banana-bread', 'skyr-muffins', 'lentil-pasta', 'chili', 'fried-rice', 'lentil-soup', 'quiche'];
+const SB_FREEZE = ['courgette-slice', 'choc-banana-oats', 'oat-slice', 'greek-couscous', 'teriyaki-bowl', 'thai-noodle-soup', 'cheese-sw', 'pbj-sw', 'appelstroop-sw', 'egg-muffins', 'burrito', 'frittata', 'baked-oats', 'pancakes', 'oat-muffins', 'banana-bread', 'skyr-muffins', 'lentil-pasta', 'chili', 'fried-rice', 'lentil-soup', 'quiche'];
 for (const m of [...MP_BREAKFAST, ...MP_LUNCH]) m.frz = SB_FREEZE.includes(m.id);
 // Link the homemade parts of breakfasts and lunches to their recipe.
 { const link = { '2 egg muffins': 'eggmuf', '2 baked oat muffins': 'oatmuf', '2 slices healthier banana bread': 'bnbread', '2 skyr protein muffins': 'skymuf', '¼ veggie frittata': 'frit',
-    '200 g lentil tomato sauce': 'lsauce', '300 g chili con carne': 'chili', '350 ml red lentil soup': 'lsoup', '¼ crustless veggie quiche': 'quiche' };
+    '200 g lentil tomato sauce': 'lsauce', '300 g chili con carne': 'chili', '350 ml red lentil soup': 'lsoup', '¼ crustless veggie quiche': 'quiche',
+    '1 slice cheesy veg frittata': 'frit', '1 piece breakfast oat slice (⅕ tray)': 'oatslice', '1 piece courgette slice (⅙ tray)': 'zucslice' };
   for (const m of [...MP_BREAKFAST, ...MP_LUNCH]) for (const x of m.parts) if (link[x.t]) { x.r = link[x.t]; x.buy = []; } }
 
 /* ---------- Products to add or exchange ---------- */
@@ -229,6 +240,7 @@ const SB_KINDS = {
   breakfast: { ico: '🍳', l: 'Breakfast', list: MP_BREAKFAST, what: 'breakfast', lo: 360, hi: 440, cats: [['bread', '🍞 Bread'], ['yog', '🥣 Yoghurt & oats'], ['eggs', '🥚 Eggs'], ['baked', '🧁 Baked ahead']] },
   lunch:     { ico: '🥗', l: 'Lunch', list: MP_LUNCH, what: 'lunch', lo: 360, hi: 440, cats: [['bread', '🥪 Bread'], ['wrap', '🌯 Wraps'], ['salad', '🥗 Salads'], ['warm', '🍲 Soup & warm']] },
   snack:     { ico: '🧺', l: 'Snack box', list: SB_BOXES, what: 'snack box', lo: 300, hi: 400, cats: [['sweet', '🍫 Sweet'], ['salty', '🧂 Salty'], ['home', '🧁 Homemade']] },
+  dinner:    { ico: '🍽️', l: 'Dinner', list: MP_DINNER, what: 'dinner', lo: 400, hi: 550, cats: [['pasta', '🍝 Pasta'], ['rice', '🍚 Rice & noodles'], ['potato', '🥔 Potatoes'], ['wrap', '🌮 Wraps & tacos'], ['bake', '🍲 Stews & bakes'], ['plate', '🥩 Meat & fish']] },
 };
 // Options that were renamed or replaced keep working in plans made before.
 const SB_RENAMED = { 'oats-berry': 'por-berry', 'oats-pb': 'por-pb', 'oats-choc': 'por-choc', 'oats-apple': 'por-apple', 'oats-carrot': 'por-carrot', bircher: 'por-apple', 'skyr-popcorn': 'skyr-crisps', 'skyr-oats': 'skyr-muffin' };
@@ -251,8 +263,9 @@ function sbCleanParts(a) {
     return { role: ['p', 'f', 's', 't'].includes(x.role) ? x.role : 'f', t, kcal: clampInt(x.kcal, 0, 2000) || 0, buy: (Array.isArray(x.buy) ? x.buy : []).map(y => str(y, 60)).filter(Boolean).slice(0, 4), r: SB_R[x.r] ? x.r : null }; }).filter(Boolean);
 }
 function sbClean(s) {
-  s = isObj(s) ? s : {}; const o = { plan: { breakfast: {}, lunch: {}, snack: {} }, packed: {}, eaten: {}, custom: { breakfast: {}, lunch: {}, snack: {} }, dayEdit: {},
-    set: { eve: '19:00', style: 'freeze' }, wkStyle: {}, thawed: {}, like: {}, never: [...SB_NEVER_START] };
+  s = isObj(s) ? s : {}; const per = () => Object.fromEntries(SB_KIND_IDS.map(k => [k, {}]));
+  const o = { plan: per(), packed: {}, eaten: {}, custom: per(), dayEdit: {}, set: { eve: '19:00', style: 'freeze' }, wkStyle: {}, thawed: {}, like: {}, never: [...SB_NEVER_START],
+    batch: {}, fromFrz: {}, stock: {}, removed: {} };
   const st = isObj(s.set) ? s.set : {}; if (isHM(st.eve)) o.set.eve = st.eve; if (['freeze', 'wed'].includes(st.style)) o.set.style = st.style;
   if (Array.isArray(s.never)) o.never = s.never.map(w => str(w, 30).toLowerCase()).filter(Boolean).slice(0, 60);
   const old = keyOf(addDays(today(), -120)), ok = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= old, kk = x => { const [a, b] = String(x).split(':'); return SB_KINDS[a] && ok(b || ''); };
@@ -266,11 +279,17 @@ function sbClean(s) {
   for (const [k, v] of Object.entries(isObj(s.thawed) ? s.thawed : {})) if (kk(k) && v === true) o.thawed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.wkStyle) ? s.wkStyle : {})) if (ok(k) && ['freeze', 'wed'].includes(v)) o.wkStyle[k] = v;
   for (const [k, v] of Object.entries(isObj(s.like) ? s.like : {})) { const [a, b] = k.split(':'); if (sbBase(a, b) && (v === 1 || v === -1)) o.like[k] = v; }
+  for (const [k, v] of Object.entries(isObj(s.removed) ? s.removed : {})) { const [a, b] = k.split(':'); if (sbBase(a, b) && v === true) o.removed[k] = true; }
+  // Dinner: 2 batches on a day (the second for the freezer), days eaten from the freezer, and what's in the freezer.
+  for (const [k, v] of Object.entries(isObj(s.batch) ? s.batch : {})) if (ok(k) && v === 2) o.batch[k] = 2;
+  for (const [k, v] of Object.entries(isObj(s.fromFrz) ? s.fromFrz : {})) if (ok(k) && v === true) o.fromFrz[k] = true;
+  for (const [id, n] of Object.entries(isObj(s.stock) ? s.stock : {})) { const c = clampInt(n, 0, 20); if (sbBase('dinner', id) && c) o.stock[id] = c; }
   for (const [k, v] of Object.entries(isObj(s.eaten) ? s.eaten : {})) if (kk(k) && Array.isArray(v)) o.eaten[k] = v.filter(x => SLOT_IDS.includes(x)).slice(0, 3);
   return o;
 }
 const SB_NEVER_START = ['popcorn', 'raisins', 'pomegranate', 'celery', 'persimmon'];
-const sb = () => { if (!state.sb) state.sb = sbClean({}); const S = state.sb; S.custom = S.custom || { breakfast: {}, lunch: {}, snack: {} }; S.dayEdit = S.dayEdit || {};
+const sb = () => { if (!state.sb) state.sb = sbClean({}); const S = state.sb; S.plan = S.plan || {}; S.custom = S.custom || {}; for (const k of SB_KIND_IDS) { S.plan[k] = S.plan[k] || {}; S.custom[k] = S.custom[k] || {}; } S.dayEdit = S.dayEdit || {};
+  for (const k of ['batch', 'fromFrz', 'stock', 'removed']) S[k] = S[k] || {};
   S.set = S.set || { eve: '19:00', style: 'freeze' }; S.wkStyle = S.wkStyle || {}; S.thawed = S.thawed || {}; S.like = S.like || {}; if (!Array.isArray(S.never)) S.never = [...SB_NEVER_START]; return S; };
 /* ---------- What you like: 👍 / 👎 and a never-suggest list ---------- */
 const sbLike = (kind, id) => sb().like[kind + ':' + id] || 0;
@@ -278,7 +297,11 @@ const sbLike = (kind, id) => sb().like[kind + ':' + id] || 0;
 function sbBlockedText(t) { const txt = String(t).toLowerCase().replace(/\b(without|no)\s+\w+/g, ''); return sb().never.find(w => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/s$/, '')}s?\\b`).test(txt)) || null; }
 const sbBlocked = b => b.parts.map(x => sbBlockedText(x.t)).find(Boolean) || null;
 // Options worth suggesting: not 👎, nothing from the never list.
-const sbOkToSuggest = (kind, b) => sbLike(kind, b.id) !== -1 && !sbBlocked(b);
+const sbRemoved = (kind, id) => !!sb().removed[kind + ':' + id];
+const sbOkToSuggest = (kind, b) => sbLike(kind, b.id) !== -1 && !sbBlocked(b) && !sbRemoved(kind, b.id);
+// Dinner from the freezer: how many family meals of it are in there, minus the ones already planned to come out.
+const sbStock = id => sb().stock[id] || 0;
+const sbStockFree = (id, except) => sbStock(id) - Object.keys(sb().fromFrz).filter(k => k !== except && k >= keyOf(today()) && sb().plan.dinner[k] === id && !sb().thawed['dinner:' + k]).length;
 // What is planned on a day, with that day's own change if there is one.
 function sbOf(kind, k) {
   const id = sb().plan[kind][k], b = sbItem(kind, id); if (!b) return null;
@@ -310,7 +333,7 @@ function sbUneat(kind, k) { const d = state.days[k], key = kind + ':' + k, e = s
 
 function sbPick(kind, id, keys) {
   const P = sb().plan[kind], was = keys.map(k => [k, P[k]]);
-  for (const k of keys) { if (id) P[k] = id; else delete P[k]; } save(); render();
+  for (const k of keys) { if (P[k] !== id && kind === 'dinner') { delete sb().fromFrz[k]; delete sb().batch[k]; } if (id) P[k] = id; else delete P[k]; } save(); render();
   const b = sbItem(kind, id), undo = { label: 'Undo', fn: () => { const Q = sb().plan[kind]; was.forEach(([k, v]) => { if (v) Q[k] = v; else delete Q[k]; }); save(); render(); } };
   toast(b ? `${b.e} ${b.n}: ${keys.length > 1 ? `${sbDayName(keys[0])} to ${sbDayName(keys[keys.length - 1])}` : sbDayName(keys[0])}` : 'Removed', undo);
 }
@@ -320,17 +343,21 @@ const sbCap = s => s.replace(/^./, c => c.toUpperCase());
 // What the plans of these days need from the shop: store items counted, recipes as ingredients.
 function sbShopNeed(keys) {
   const need = new Map(), add = (t, n = 1) => need.set(t, (need.get(t) || 0) + n), recipes = new Set();
+  const din = new Map();
   for (const kind of SB_KIND_IDS) for (const k of keys) { const b = sbOf(kind, k); if (!b) continue;
+    // Dinner: the shopping for 4, twice for 2 batches; nothing when it comes from the freezer.
+    if (kind === 'dinner') { if (!sb().fromFrz[k]) for (const t of b.shop) din.set(t, (din.get(t) || 0) + (sb().batch[k] === 2 && b.frz ? 2 : 1)); continue; }
     for (const x of b.parts) { if (x.r) recipes.add(x.r); else (x.buy || []).forEach(t => add(t)); } }
   for (const r of recipes) SB_R[r].ing.forEach(t => need.has(t) ? 0 : need.set(t, 0));
   // Fresh items counted once per day they're used; staples like oats or milk just once.
   const once = /oats|milk|honey|granola|peanut butter|chia|raisins|walnuts|almonds|seeds|pesto|salsa|soy|mayonnaise|mustard|olive|cream cheese|hummus|feta|skyr$|quark|rice|pasta|couscous|quinoa|noodles|bread|wraps|pita|spinach|lettuce|rocket|cress|cucumber|tomatoes|peppers|carrots|corn|beans|lentils|chickpeas|frozen|parmesan|yoghurt|tzatziki|cocoa|lemons|onion|pickles|sauce/i;
-  return { list: [...need.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => (n > 1 && !once.test(t) ? `${n}× ` : '') + t), recipes: [...recipes] };
+  return { list: [...need.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => (n > 1 && !once.test(t) ? `${n}× ` : '') + t)
+    .concat([...din.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([t, n]) => `🍽️ ${t}${n > 1 ? ` (×${n})` : ''}`)), recipes: [...recipes] };
 }
 
 /* ---------- Views ---------- */
 const sbParts = b => `<ul class="sb-parts">${b.parts.map(x => `<li>${x.role ? `<span title="${SB_ROLE[x.role][1]}">${SB_ROLE[x.role][0]}</span>` : '<span>·</span>'}${esc(x.t)}${x.r ? ` <button class="sb-rec" data-act="sb-rec" data-v="${x.r}">recipe</button>` : ''}<small>${x.kcal || ''}</small></li>`).join('')}</ul>`;
-const sbTags = (kind, b) => `<span class="sb-kc">≈ ${b.kcal} kcal</span>${b.edited === 'always' ? '<span class="sb-tag home">✏️ your version</span>' : ''}${b.nc && kind !== 'snack' ? '<span class="sb-tag">no cooking</span>' : ''}${kind === 'snack' ? (b.wp ? '<span class="sb-tag">keeps a week</span>' : '<span class="sb-tag soft">2–4 days</span>') + (b.home ? '<span class="sb-tag home">homemade</span>' : '') : `<span class="sb-tag">keeps ${esc(b.keeps)}</span>`}`;
+const sbTags = (kind, b) => kind === 'dinner' ? `<span class="sb-kc">≈ ${b.kcal} kcal your portion</span><span class="sb-tag">🍽️ cooks for 4</span><span class="sb-tag soft">⏱ ${b.min} min</span>${b.frz ? '<span class="sb-tag">🧊 freezes well</span>' : ''}${sbStock(b.id) ? `<span class="sb-tag home">🧊 ${sbStock(b.id)}× in your freezer</span>` : ''}${b.edited === 'always' ? '<span class="sb-tag home">✏️ your version</span>' : ''}` : `<span class="sb-kc">≈ ${b.kcal} kcal</span>${b.edited === 'always' ? '<span class="sb-tag home">✏️ your version</span>' : ''}${b.nc && kind !== 'snack' ? '<span class="sb-tag">no cooking</span>' : ''}${kind === 'snack' ? (b.wp ? '<span class="sb-tag">keeps a week</span>' : '<span class="sb-tag soft">2–4 days</span>') + (b.home ? '<span class="sb-tag home">homemade</span>' : '') : `<span class="sb-tag">keeps ${esc(b.keeps)}</span>`}`;
 
 // What's planned today: on the Food page and the Meal prep tab.
 function sbTodayCard(k = keyOf(ui.date || today())) {
@@ -339,11 +366,19 @@ function sbTodayCard(k = keyOf(ui.date || today())) {
   const when = isT ? 'Today' : sbCap(dfmt(parseKey(k), { weekday: 'long' }));
   return `<section class="card sb-today"><h2>🗓️ ${esc(when)}'s prepped food</h2>${rows.map(([kind, b]) => { const K = SB_KINDS[kind], ate = sbEaten(kind, k), n = sbSlots(kind).length;
     return `<div class="sb-row ${ate ? 'done' : ''}" data-kind="${kind}"><h3><span>${K.ico}</span>${esc(K.l)}: ${b.e} ${esc(b.n)} <small>≈ ${b.kcal} kcal${b.edited === 'day' ? ' · ✏️ changed for this day' : b.edited ? ' · ✏️ your version' : ''}</small></h3>${sbParts(b)}
+      ${kind === 'dinner' && !ate && k >= keyOf(today()) ? sbDinnerOpts(k) : ''}
       ${kind === 'snack' && !ate ? `<p class="muted sb-note">One box covers all ${n > 1 ? `${n} snack moments` : 'snack moments'} of the day. Eat it in parts, whenever suits you.</p>` : ''}
       <div class="btn-row">${ate ? `<span class="sb-ok">✓ Eaten</span><button class="btn sm soft" data-act="sb-uneat" data-kind="${kind}" data-k="${k}">Undo</button><small class="muted">Again?</small>${sbLikeBtns(kind, b.id)}` : `<button class="btn primary sm" data-act="sb-eat" data-kind="${kind}" data-k="${k}">✓ Eaten</button><button class="btn sm" data-act="sb-edit" data-kind="${kind}" data-v="${b.id}" data-k="${k}">✏️ Change</button>`}</div></div>`; }).join('')}
     <div class="btn-row"><button class="btn sm soft" data-act="sb-go">🗓️ Meal prep</button></div></section>`;
 }
 
+// Dinner on a day: cook 1 or 2 batches (the second goes in the freezer), or take it from the freezer.
+function sbDinnerOpts(k) {
+  const S = sb(), b = sbOf('dinner', k); if (!b) return '';
+  const fromF = !!S.fromFrz[k], free = sbStockFree(b.id, k), two = S.batch[k] === 2;
+  if (fromF) return `<div class="sb-dopts"><button class="chip on" data-act="sb-frz" data-k="${k}" aria-pressed="true">🧊 From the freezer</button><small class="muted">Out of the freezer the evening before; no cooking, no shopping.</small></div>`;
+  return `<div class="sb-dopts" role="group" aria-label="Batches">${b.frz ? `<button class="chip ${two ? '' : 'on'}" data-act="sb-batch" data-k="${k}" data-v="1" aria-pressed="${!two}">🍲 1 batch (4)</button><button class="chip ${two ? 'on' : ''}" data-act="sb-batch" data-k="${k}" data-v="2" aria-pressed="${two}">🍲🍲 2 batches (4 + 4 for the freezer)</button>` : '<small class="muted">Cooked fresh for 4 (doesn\'t freeze well).</small>'}${free > 0 ? `<button class="chip" data-act="sb-frz" data-k="${k}" aria-pressed="false">🧊 Take it from the freezer (${free})</button>` : ''}</div>`;
+}
 function foodPrepTab() {
   const tk = keyOf(today()), days = sbWeekDays(), keys = days.map(keyOf), S = sb();
   const kind = SB_KINDS[ui.sbKind] ? ui.sbKind : (ui.sbKind = 'breakfast'), K = SB_KINDS[kind], P = S.plan[kind];
@@ -357,6 +392,7 @@ function foodPrepTab() {
     <div class="sb-week">${days.map((dt, i) => { const k = keys[i], b = sbItem(kind, P[k]), ate = sbEaten(kind, k);
       return `<button class="sb-day ${k === ui.sbFor ? 'on' : ''} ${k < tk ? 'past' : ''} ${k === tk ? 'today' : ''} ${ate ? 'ate' : ''}" data-act="sb-for" data-v="${k}" aria-pressed="${k === ui.sbFor}"><small>${esc(dfmt(dt, { weekday: 'short' }))}</small><span>${b ? b.e : '＋'}</span>${ate ? '<i>✓</i>' : ''}</button>`; }).join('')}</div>
     <p class="sb-for">${(() => { const b = sbItem(kind, P[ui.sbFor]); return `<b>${esc(sbCap(sbDayName(ui.sbFor)))}:</b> ${b ? `${b.e} ${esc(b.n)} <button class="btn sm soft" data-act="sb-clear">Remove</button>` : '<span class="muted">nothing yet</span>'}`; })()}</p>
+    ${kind === 'dinner' ? sbDinnerOpts(ui.sbFor) : ''}
     <div class="btn-row"><button class="btn sm primary" data-act="sb-week-open" data-v="${keyOf(days[0])}">🗓️ Plan this week step by step</button><button class="btn sm" data-act="sb-random">🎲 Fill the empty days for me</button>${keys.some(k => P[k]) ? '<button class="btn sm soft" data-act="sb-clear-wk">Clear the week</button>' : ''}</div></section>`;
   // Prep list and shopping for all three kinds
   const planned = keys.filter(k => SB_KIND_IDS.some(kd => S.plan[kd][k]));
@@ -372,24 +408,29 @@ function foodPrepTab() {
   }
   // All options of this kind
   ui.sbCat = ui.sbCat || {}; const f = ui.sbCat[kind] || 'all', nc = !!ui.sbNc;
-  const inCat = K.list.map(b => sbItem(kind, b.id)).filter(b => (f === 'all' || (f === 'wp' ? b.wp : b.cat === f)) && (!nc || b.nc));
-  // 👍 first; 👎 and anything from your never list go to a folded list at the end.
+  const all = K.list.filter(b => !sbRemoved(kind, b.id)), gone = K.list.filter(b => sbRemoved(kind, b.id));
+  const inCat = all.map(b => sbItem(kind, b.id)).filter(b => (f === 'all' || (f === 'wp' ? b.wp : f === 'frz' ? b.frz : b.cat === f)) && (!nc || b.nc));
+  // 👍 first; 👎 and anything from your never list go to a folded list at the end. Removed ones are gone, until you bring them back.
   const shown = inCat.filter(b => sbOkToSuggest(kind, b)).sort((a, b) => sbLike(kind, b.id) - sbLike(kind, a.id)), hid = inCat.filter(b => !sbOkToSuggest(kind, b));
-  h += `<section class="card"><h2>${K.ico} All ${kind === 'snack' ? 'snack boxes' : kind === 'lunch' ? 'lunches' : 'breakfasts'} <small>${K.list.length} options, ${kind === 'snack' ? 'each 300–400 kcal' : 'each about 400 kcal'}</small></h2>
-    <p class="muted sb-note">${kind === 'snack' ? 'Every box has one 🥚 protein, one 🍎 fibre and one 🍫 soul part, sometimes a ➕ topping. One box covers all the snack moments of a day.' : 'All of these can be made 1 or 2 days ahead.'} Picking for <b>${esc(sbDayName(ui.sbFor))}</b>.</p>
-    <div class="sb-filter" role="group" aria-label="Categories">${[['all', 'All'], ...K.cats, ...(kind === 'snack' ? [['wp', '📦 Keeps a week']] : [])].map(([v, l]) => `<button class="chip ${v === f ? 'on' : ''}" data-act="sb-filter" data-v="${v}" aria-pressed="${v === f}">${l} <small>${v === 'all' ? K.list.length : K.list.filter(b => v === 'wp' ? b.wp : b.cat === v).length}</small></button>`).join('')}
-      <button class="chip ${nc ? 'on' : ''}" data-act="sb-nc" aria-pressed="${nc}">🚫🍳 No cooking</button></div>
+  if (kind === 'dinner') { const st = Object.entries(sb().stock).filter(([, n]) => n > 0);
+    h += `<section class="card sb-freezer"><h2>🧊 In your freezer <small>${st.length ? `${st.reduce((a, [, n]) => a + n, 0)} dinners for 4` : 'empty'}</small></h2>${st.length ? `<ul class="sb-frz">${st.map(([id, n]) => { const b = sbBase('dinner', id); return `<li><span>${b.e} ${esc(b.n)}</span><b>${n}×</b><button class="sb-ed-b" data-act="sb-stock" data-v="${id}" data-n="-1" aria-label="One less">−</button><button class="sb-ed-b" data-act="sb-stock" data-v="${id}" data-n="1" aria-label="One more">＋</button></li>`; }).join('')}</ul>` : ''}
+      <p class="muted sb-note">Cook 2 batches of a dinner that freezes well, and the second batch is counted here when you tick it off. Plan it on another day with <b>🧊 Take it from the freezer</b>: it comes out the evening before, and there's nothing to cook or buy.</p></section>`; }
+  h += `<section class="card"><h2>${K.ico} All ${kind === 'snack' ? 'snack boxes' : kind === 'lunch' ? 'lunches' : kind === 'dinner' ? 'dinners' : 'breakfasts'} <small>${all.length} options, ${kind === 'snack' ? 'each 300–400 kcal' : kind === 'dinner' ? 'each 400–550 kcal' : 'each about 400 kcal'}</small></h2>
+    <p class="muted sb-note">${kind === 'snack' ? 'Every box has one 🥚 protein, one 🍎 fibre and one 🍫 soul part, sometimes a ➕ topping. One box covers all the snack moments of a day.' : kind === 'dinner' ? 'Cooked for 4 on the day; the calories are for your own portion, and the shopping is for everyone. 🗑️ removes a dinner you don\'t like from the list.' : 'All of these can be made 1 or 2 days ahead.'} Picking for <b>${esc(sbDayName(ui.sbFor))}</b>.</p>
+    <div class="sb-filter" role="group" aria-label="Categories">${[['all', 'All'], ...K.cats, ...(kind === 'snack' ? [['wp', '📦 Keeps a week']] : kind === 'dinner' ? [['frz', '🧊 Freezes well']] : [])].map(([v, l]) => `<button class="chip ${v === f ? 'on' : ''}" data-act="sb-filter" data-v="${v}" aria-pressed="${v === f}">${l} <small>${v === 'all' ? all.length : all.filter(b => v === 'wp' ? b.wp : v === 'frz' ? b.frz : b.cat === v).length}</small></button>`).join('')}
+      ${kind === 'dinner' ? '' : `<button class="chip ${nc ? 'on' : ''}" data-act="sb-nc" aria-pressed="${nc}">🚫🍳 No cooking</button>`}</div>
     ${shown.length ? '' : '<p class="fx-empty">Nothing to show here.</p>'}
     <div class="sb-list">${shown.map(b => sbCard(kind, b, P, keys, until)).join('')}</div>
-    ${hid.length ? `<details class="sb-hid"><summary>👎 Not again and never-list (${hid.length})</summary><div class="sb-list">${hid.map(b => sbCard(kind, b, P, keys, until)).join('')}</div></details>` : ''}</section>`;
+    ${hid.length ? `<details class="sb-hid"><summary>👎 Not again and never-list (${hid.length})</summary><div class="sb-list">${hid.map(b => sbCard(kind, b, P, keys, until)).join('')}</div></details>` : ''}
+    ${gone.length ? `<details class="sb-hid sb-gone"><summary>🗑️ Removed (${gone.length})</summary><ul class="sb-frz">${gone.map(b => `<li><span>${b.e} ${esc(b.n)}</span><button class="btn sm soft" data-act="sb-restore" data-kind="${kind}" data-v="${b.id}">↩ Bring back</button></li>`).join('')}</ul></details>` : ''}</section>`;
   h += fold('sbnever', '🚫 Never suggest', `${sb().never.length} words`, sbNeverBox(), false);
   h += fold('sbrec', '👩‍🍳 Recipes', `${Object.keys(SB_R).length} recipes`, `<div class="sb-recs">${Object.entries(SB_R).map(([id, r]) => sbRecipe(id, r)).join('')}</div>`, false);
   return h;
 }
 function sbCard(kind, b, P, keys, until) {
   const K = SB_KINDS[kind], isFor = P[ui.sbFor] === b.id, nWk = keys.filter(k => P[k] === b.id).length, lk = sbLike(kind, b.id), bl = sbBlocked(b);
-  return `<article class="sb-box ${isFor ? 'on' : ''} ${lk < 0 || bl ? 'nope' : ''}" data-box="${b.id}"><h3><span>${b.e}</span>${esc(b.n)}<small class="sb-cat">${esc((K.cats.find(c => c[0] === b.cat) || ['', ''])[1])}</small>${nWk ? `<small class="sb-n">${nWk}× this week</small>` : ''}</h3><div class="sb-tags">${sbTags(kind, b)}${bl ? `<span class="sb-tag soft">🚫 has ${esc(bl)}</span>` : ''}</div>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}
-    <div class="btn-row"><button class="btn sm ${isFor ? 'soft' : 'primary'}" data-act="sb-pick" data-v="${b.id}">${isFor ? `✓ ${esc(sbDayName(ui.sbFor))}` : `Pick for ${esc(sbDayName(ui.sbFor))}`}</button>${until.length > 1 ? `<button class="btn sm" data-act="sb-pick-wk" data-v="${b.id}">Every day until Saturday</button>` : ''}<button class="btn sm soft" data-act="sb-edit" data-kind="${kind}" data-v="${b.id}" data-k="${ui.sbFor}">✏️ Change</button>${sbLikeBtns(kind, b.id)}</div></article>`;
+  return `<article class="sb-box ${isFor ? 'on' : ''} ${lk < 0 || bl ? 'nope' : ''}" data-box="${b.id}"><h3><span>${b.e}</span>${esc(b.n)}<small class="sb-cat">${esc((K.cats.find(c => c[0] === b.cat) || ['', ''])[1])}</small>${nWk ? `<small class="sb-n">${nWk}× this week</small>` : ''}</h3><div class="sb-tags">${sbTags(kind, b)}${bl ? `<span class="sb-tag soft">🚫 has ${esc(bl)}</span>` : ''}</div>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}${b.shop ? `<details class="sb-shop"><summary>🛒 Shopping for 4</summary><ul>${b.shop.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}${b.src ? `<p class="sb-src">📖 Inspired by ${esc(b.src)}</p>` : ''}
+    <div class="btn-row"><button class="btn sm ${isFor ? 'soft' : 'primary'}" data-act="sb-pick" data-v="${b.id}">${isFor ? `✓ ${esc(sbDayName(ui.sbFor))}` : `Pick for ${esc(sbDayName(ui.sbFor))}`}</button>${until.length > 1 && kind !== 'dinner' ? `<button class="btn sm" data-act="sb-pick-wk" data-v="${b.id}">Every day until Saturday</button>` : ''}<button class="btn sm soft" data-act="sb-edit" data-kind="${kind}" data-v="${b.id}" data-k="${ui.sbFor}">✏️ Change</button>${sbLikeBtns(kind, b.id)}<button class="sb-del" data-act="sb-remove" data-kind="${kind}" data-v="${b.id}" aria-label="Remove ${esc(b.n)} from my list" title="Remove from my list">🗑️</button></div></article>`;
 }
 const sbLikeBtns = (kind, id) => { const lk = sbLike(kind, id); return `<span class="sb-like"><button class="${lk > 0 ? 'on' : ''}" data-act="sb-like" data-kind="${kind}" data-v="${id}" data-n="1" aria-pressed="${lk > 0}" aria-label="I like this, again please">👍</button><button class="${lk < 0 ? 'on' : ''}" data-act="sb-like" data-kind="${kind}" data-v="${id}" data-n="-1" aria-pressed="${lk < 0}" aria-label="Not again">👎</button></span>`; };
 function sbNeverBox() {
@@ -441,6 +482,14 @@ document.addEventListener('click', e => {
     case 'sb-never-add': { const w = str(($('#sb-never-t') || {}).value, 30).toLowerCase().trim(); if (!w) break; if (!S.never.includes(w)) S.never.push(w); save(); render(); toast(`🚫 "${w}" won't be suggested`); break; }
     case 'sb-never-del': { const w = S.never[Number(v)]; S.never.splice(Number(v), 1); save(); render(); toast(`"${w}" removed`, { label: 'Undo', fn: () => { sb().never.push(w); save(); render(); } }); break; }
     case 'sb-week-open': sbWeekOpen(v || null); break;
+    case 'sb-remove': { const key = t.dataset.kind + ':' + v, b = sbBase(t.dataset.kind, v); S.removed[key] = true; save(); render();
+      toast(`🗑️ ${b.n} removed from your list`, { label: 'Undo', fn: () => { delete sb().removed[key]; save(); render(); } }); break; }
+    case 'sb-restore': { delete S.removed[t.dataset.kind + ':' + v]; save(); render(); toast(`↩ ${sbBase(t.dataset.kind, v).n} is back`); break; }
+    case 'sb-batch': { const k = t.dataset.k; if (v === '2') S.batch[k] = 2; else delete S.batch[k]; save(); if (sheet) renderSheet(); render();
+      if (v === '2') toast('🍲🍲 2 batches: 4 for that day, 4 portions for the freezer. Shopping ×2.'); break; }
+    case 'sb-frz': { const k = t.dataset.k; if (S.fromFrz[k]) delete S.fromFrz[k]; else { S.fromFrz[k] = true; delete S.batch[k]; } save(); if (sheet) renderSheet(); render();
+      if (S.fromFrz[k]) toast('🧊 From the freezer: it comes out the evening before'); break; }
+    case 'sb-stock': { const n = Math.max(0, sbStock(v) + Number(t.dataset.n)); if (n) S.stock[v] = n; else delete S.stock[v]; save(); render(); break; }
     case 'sb-ics': sbDownloadIcs(); break;
   }
 });
@@ -465,6 +514,9 @@ const sbLow = n => n.charAt(0).toLowerCase() + n.slice(1);
 // Where and when each planned day's food gets made.
 function sbHowMade(kind, k) {
   const b = sbOf(kind, k); if (!b) return null;
+  // Dinner is cooked on the day, starting its cooking time before dinner; or it comes out of the freezer the evening before.
+  if (kind === 'dinner') { if (sb().fromFrz[k]) return { thawOnly: true };
+    return { day: k, at: hmBefore(sbMealAt('dinner'), Math.max(15, b.min || 30)), why: 'cook', cook: true, batch: sb().batch[k] === 2 && b.frz ? 2 : 1 }; }
   const d = parseKey(k), dow = d.getDay(), sun = keyOf(sbSunday(d)), eve = sbEve(), before = keyOf(addDays(d, -1));
   if (sbWeekPlanned(kind, sun)) {
     if (dow === 0 || dow === 6) return { spot: true };
@@ -480,6 +532,9 @@ function sbSchedule0() {
   const S = sb(), tk = keyOf(today()), groups = new Map(), thaw = new Map();
   for (let i = 0; i < 15; i++) { const k = keyOf(addDays(today(), i));
     for (const kind of SB_KIND_IDS) { const h = sbHowMade(kind, k); if (!h || h.spot) continue; const b = sbOf(kind, k);
+      if (h.thawOnly) { const td = keyOf(addDays(parseKey(k), -1)), tday = td < tk ? tk : td;
+        thaw.set([tday, kind, k].join('|'), { type: 'thaw', kind, day: tday, at: td < tk ? null : sbEve(), eat: [k], b, dinner: true }); continue; }
+      if (h.cook) { groups.set([k, 'dinner'].join('|'), { type: 'make', kind, day: k < tk ? tk : k, at: h.at, why: 'cook', b, eat: [k], frz: [], boxes: [b], cook: true, batch: h.batch }); continue; }
       let day = h.day, at = h.at; if (day < tk) { day = tk; at = null; }
       const gk = [day, at, kind, kind === 'snack' ? '' : b.id + JSON.stringify(b.parts.map(x => x.t))].join('|');
       if (!groups.has(gk)) groups.set(gk, { type: 'make', kind, day, at, why: day === h.day ? h.why : 'planned late', b, eat: [], frz: [], boxes: [] });
@@ -489,10 +544,14 @@ function sbSchedule0() {
   const out = [...groups.values(), ...thaw.values()];
   for (const g of out) {
     g.keys = g.eat.map(k => g.kind + ':' + k); const K = SB_KINDS[g.kind];
+    if (g.type === 'thaw' && g.dinner) { g.ref = 'th:' + g.keys[0]; g.done = !!S.thawed[g.keys[0]]; g.ico = '🧊';
+      g.t = `Take ${sbLow(g.b.n)} (dinner for 4) out of the freezer`; g.sub = `For ${sbDayWord(g.eat[0])}'s dinner · into the fridge overnight, then just reheat`; continue; }
     if (g.type === 'thaw') { g.ref = 'th:' + g.keys[0]; g.done = g.keys.every(x => S.thawed[x]); g.ico = '🧊';
       g.t = `Take ${g.eat.length > 1 ? `${g.eat.length} portions` : sbDayWord(g.eat[0]) + '\'s'} ${g.b ? sbLow(g.b.n) : K.what} out of the freezer`; g.sub = `${K.ico} ${K.l} · into the fridge, so it's thawed in time`; continue; }
     g.ref = 'mk:' + g.keys[0]; g.done = g.eat.every(k => S.packed[g.kind + ':' + k] || sbEaten(g.kind, k));
     const fr = g.eat.filter(k => !g.frz.includes(k)), when = g.at ? (g.why === 'the evening before' ? '' : g.why) : 'as soon as you can';
+    if (g.cook) { g.ico = g.b.e; g.t = `Cook ${sbLow(g.b.n)}${g.batch === 2 ? ' × 2 batches' : ''}`;
+      g.sub = [`for 4${g.batch === 2 ? ', plus 4 portions for the freezer' : ''}`, `⏱ about ${g.b.min} min`, g.b.how].join(' · '); continue; }
     if (g.kind === 'snack') { g.ico = '🧺'; g.t = `Pack ${g.eat.length > 1 ? `${g.eat.length} snack boxes` : 'your snack box'} for ${sbDayList(g.eat)}`; g.sub = [when, [...new Set(g.boxes.map(x => `${x.e} ${x.n}`))].join(' · ')].filter(Boolean).join(' · '); }
     else { g.ico = g.b.e; g.t = `Make ${g.eat.length > 1 ? `${g.eat.length}× ` : ''}${sbLow(g.b.n)} for ${sbDayList(g.eat)}`;
       g.sub = [when, g.frz.length ? `🥶 fridge: ${fr.length ? sbDayList(fr) : 'none'} · 🧊 freezer: ${sbDayList(g.frz)}` : ''].filter(Boolean).join(' · '); }
@@ -507,7 +566,7 @@ function sbEatTasks(k) {
     const at = isT ? usualTime(slots.find(s => !(d.meals && d.meals[s])) || slots[0]) : sbMealAt(kind === 'snack' ? 'afternoon' : kind);
     const h = sbHowMade(kind, k), spot = h && h.spot;
     out.push({ type: 'eat', ref: `ea:${kind}:${k}`, kind, b, at, done: ate, ico: kind === 'snack' ? '🧺' : b.e,
-      t: kind === 'snack' ? `Snack box: ${b.n}` : `${SB_KINDS[kind].l}: ${sbLow(b.n)}`, sub: [spot ? 'make it fresh, on the spot' : '', kind === 'snack' ? 'covers all snack moments' : ''].filter(Boolean).join(' · ') });
+      t: kind === 'snack' ? `Snack box: ${b.n}` : `${SB_KINDS[kind].l}: ${sbLow(b.n)}`, sub: [spot ? 'make it fresh, on the spot' : '', kind === 'snack' ? 'covers all snack moments' : '', kind === 'dinner' ? (sb().fromFrz[k] ? 'from the freezer: just reheat' : `your portion ≈ ${b.kcal} kcal`) : ''].filter(Boolean).join(' · ') });
   }
   return out;
 }
@@ -523,13 +582,16 @@ function sbTaskDone(ref) {
   const [ty, kind, k] = String(ref || '').split(':');
   if (ty === 'ea') { if (!sbEaten(kind, k)) sbEat(kind, k); return true; }
   const g = sbSchedule().find(x => x.ref === ref); if (!g) return ty === 'mk' || ty === 'th';
-  if (ty === 'mk') g.keys.forEach(x => { sb().packed[x] = true; });
-  if (ty === 'th') g.keys.forEach(x => { sb().thawed[x] = true; });
+  if (ty === 'mk') { g.keys.forEach(x => { sb().packed[x] = true; }); if (g.cook && g.batch === 2) sb().stock[g.b.id] = sbStock(g.b.id) + 1; }
+  if (ty === 'th') { g.keys.forEach(x => { sb().thawed[x] = true; }); if (g.dinner) { const n = sbStock(g.b.id) - 1; if (n > 0) sb().stock[g.b.id] = n; else delete sb().stock[g.b.id]; } }
   save(); return true;
 }
 function sbTaskUndo(ref) {
   const g = sbSchedule().find(x => x.ref === ref); if (!g) return;
-  g.keys.forEach(x => { delete sb()[g.type === 'thaw' ? 'thawed' : 'packed'][x]; }); save();
+  g.keys.forEach(x => { delete sb()[g.type === 'thaw' ? 'thawed' : 'packed'][x]; });
+  if (g.cook && g.batch === 2) { const n = sbStock(g.b.id) - 1; if (n > 0) sb().stock[g.b.id] = n; else delete sb().stock[g.b.id]; }
+  if (g.dinner) sb().stock[g.b.id] = sbStock(g.b.id) + 1;
+  save();
 }
 // The planned meal, shown on the open meal in "Your rhythm" and the Food day line.
 function sbPlannedFor(k, slot) {
@@ -552,7 +614,7 @@ function sbPlanNudge() {
 function sbTodayLine() {
   const L = sbDayTasks(), nudge = sbPlanNudge();
   if (!L.length && !nudge) return '';
-  const open = L.filter(x => !x.done), chips = L.map(x => `<button class="sb-chip ${x.done ? 'done' : ''} ${x.type}" data-act="sb-task" data-v="${esc(x.ref)}" aria-pressed="${x.done}" title="${esc(x.t)}">${x.done ? '✓' : esc(x.ico)} <span>${x.at ? `${x.at} ` : ''}${esc(x.type === 'eat' ? x.b.n : x.type === 'thaw' ? 'from the freezer' : x.kind === 'snack' ? 'pack boxes' : 'make ' + sbLow(x.b.n))}</span></button>`).join('');
+  const open = L.filter(x => !x.done), chips = L.map(x => `<button class="sb-chip ${x.done ? 'done' : ''} ${x.type}" data-act="sb-task" data-v="${esc(x.ref)}" aria-pressed="${x.done}" title="${esc(x.t)}">${x.done ? '✓' : esc(x.ico)} <span>${x.at ? `${x.at} ` : ''}${esc(x.type === 'eat' ? x.b.n : x.type === 'thaw' ? 'from the freezer' : x.cook ? 'cook ' + sbLow(x.b.n) : x.kind === 'snack' ? 'pack boxes' : 'make ' + sbLow(x.b.n))}</span></button>`).join('');
   return `<section class="card sb-line"><div class="sb-line-h"><b>🍽️ Today's food</b><small>${L.length ? (open.length ? `${open.length} to go` : 'all done ✓') : ''}</small><button class="btn sm soft" data-act="nav" data-view="plan">📋</button></div>
     ${L.length ? `<div class="sb-chips">${chips}</div>` : ''}${nudge ? `<button class="btn sm sb-nudge" data-act="sb-week-open" data-v="${nudge}">🗓️ Plan next week's food</button>` : ''}</section>`;
 }
@@ -701,7 +763,7 @@ document.addEventListener('click', e => {
 
 /* ---------- Plan my week: breakfasts, lunches and snack boxes in one go ---------- */
 // Step 0 the prep style, then one step per kind, then the shopping and prep schedule.
-const SB_WSTEPS = ['start', 'breakfast', 'lunch', 'snack', 'done'];
+const SB_WSTEPS = ['start', 'breakfast', 'lunch', 'snack', 'dinner', 'done'];
 function sbWeekOpen(sun) {
   const d = today(), s = sun || keyOf(d.getDay() >= 5 ? addDays(sbSunday(d), 7) : sbSunday(d)); // from Friday on: next week
   if (sheet) closeSheet(); openSheet({ kind: 'sb-week', sun: s, step: 0, day: keyOf(addDays(parseKey(s), 1)) });
@@ -709,6 +771,7 @@ function sbWeekOpen(sun) {
 const sbWkKeys = sun => Array.from({ length: 7 }, (_, i) => keyOf(addDays(parseKey(sun), i)));
 // How well an option suits a week prepped on Sunday: keeps until Friday, freezes, or needs a second moment.
 function sbFit(kind, b, style) {
+  if (kind === 'dinner') return b.frz ? [2, '🧊 freezes well: cook 2 batches?'] : [1, `cooked fresh · ⏱ ${b.min} min`];
   const keep = sbKeepDays(b);
   if (keep >= 5) return [3, '✓ keeps until Friday'];
   if (style === 'freeze' && b.frz) return [2, '🧊 freezes well'];
@@ -719,7 +782,7 @@ function sbFit(kind, b, style) {
 function sbWeekSheet() {
   const S = sheet, D = sb(), keys = sbWkKeys(S.sun), tk = keyOf(today()), step = SB_WSTEPS[S.step], style = sbStyleOf(S.sun);
   const range = `${dfmt(parseKey(keys[0]), { day: 'numeric', month: 'short' })} – ${dfmt(parseKey(keys[6]), { day: 'numeric', month: 'short' })}`;
-  const dots = `<div class="sb-wdots">${SB_WSTEPS.map((x, i) => `<button class="${i === S.step ? 'on' : i < S.step ? 'past' : ''}" data-act="sb-wk-go" data-v="${i}" aria-label="Step ${i + 1}">${['⚙️', '🍳', '🥗', '🧺', '✓'][i]}</button>`).join('')}</div>`;
+  const dots = `<div class="sb-wdots">${SB_WSTEPS.map((x, i) => `<button class="${i === S.step ? 'on' : i < S.step ? 'past' : ''}" data-act="sb-wk-go" data-v="${i}" aria-label="Step ${i + 1}">${['⚙️', '🍳', '🥗', '🧺', '🍽️', '✓'][i]}</button>`).join('')}</div>`;
   let h = dots, foot = '';
   const nav = (back, next, nextL) => `${back ? '<button class="btn soft" data-act="sb-wk-go" data-v="' + (S.step - 1) + '">‹ Back</button>' : ''}<button class="btn primary" data-act="sb-wk-go" data-v="${S.step + 1}">${nextL || 'Next ›'}</button>`;
   if (step === 'start') {
@@ -735,7 +798,7 @@ function sbWeekSheet() {
   } else if (step === 'done') {
     const sched = sbSchedule().filter(g => g.eat.some(k => keys.includes(k))), need = sbShopNeed(keys.filter(k => SB_KIND_IDS.some(kd => D.plan[kd][k])));
     const cnt = SB_KIND_IDS.map(kind => [kind, keys.filter(k => D.plan[kind][k]).length]);
-    h += `<p class="sb-ed-q">Your week of ${esc(range)}</p><ul class="sb-wsum">${cnt.map(([kind, n]) => `<li>${SB_KINDS[kind].ico} ${esc(SB_KINDS[kind].l)}: <b>${n ? `${n} day${n > 1 ? 's' : ''}` : 'nothing yet'}</b>${sbWeekPlanned(kind, S.sun) ? ' · made on Sunday' : n ? ' · made the evening before' : ''}</li>`).join('')}</ul>
+    h += `<p class="sb-ed-q">Your week of ${esc(range)}</p><ul class="sb-wsum">${cnt.map(([kind, n]) => `<li>${SB_KINDS[kind].ico} ${esc(SB_KINDS[kind].l)}: <b>${n ? `${n} day${n > 1 ? 's' : ''}` : 'nothing yet'}</b>${kind === 'dinner' ? (n ? ' · cooked on the day, for 4' : '') : sbWeekPlanned(kind, S.sun) ? ' · made on Sunday' : n ? ' · made the evening before' : ''}</li>`).join('')}</ul>
       <h3 class="sb-h3">🗓️ When you prep</h3>${sched.length ? `<ul class="fx-list">${sched.map(g => `<li class="fx-td sb-trow"><span class="sb-at">${esc(dfmt(parseKey(g.day), { weekday: 'short' }))}<br>${g.at || 'now'}</span><span class="sb-tt"><b>${esc(g.ico)} ${esc(g.t)}</b>${g.sub ? `<small>${esc(g.sub)}</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing to prep yet.</p>'}
       <h3 class="sb-h3">🛒 Shopping (${need.list.length})</h3><details class="sb-shop"><summary>Show the list</summary><ul>${need.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
       <div class="btn-row"><button class="btn sm" data-act="sb-wk-shop">🛒 Add to my shopping list</button><button class="btn sm" data-act="sb-ics">📅 Add prep moments to my calendar</button></div>
@@ -747,10 +810,11 @@ function sbWeekSheet() {
     h += `<p class="sb-ed-q">${K.ico} ${esc(K.l)} for ${esc(range)}</p>
       <div class="sb-week">${keys.map(k => { const b = sbItem(kind, P[k]); return `<button class="sb-day ${k === day ? 'on' : ''} ${k < tk ? 'past' : ''}" data-act="sb-wk-day" data-v="${k}" aria-pressed="${k === day}"><small>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</small><span>${b ? b.e : '＋'}</span></button>`; }).join('')}</div>
       <p class="sb-for"><b>${esc(sbCap(dfmt(parseKey(day), { weekday: 'long' })))}:</b> ${P[day] ? `${sbItem(kind, P[day]).e} ${esc(sbItem(kind, P[day]).n)} <button class="btn sm soft" data-act="sb-wk-pick" data-v="">Remove</button>` : '<span class="muted">nothing yet</span>'}</p>
+      ${kind === 'dinner' ? sbDinnerOpts(day) : ''}
       <div class="btn-row"><button class="btn sm" data-act="sb-wk-fill" data-v="${kind}">🎲 Fill the empty days</button>${keys.some(k => P[k]) ? '<button class="btn sm soft" data-act="sb-wk-clear">Clear</button>' : ''}</div>
-      <p class="muted sb-note">${sbWeekPlanned(kind, S.sun) ? '✓ Monday to Friday planned: made on Sunday.' : 'Tip: plan Monday to Friday to prep it all on Sunday.'} Best fits for a Sunday prep come first${D.like && Object.keys(D.like).length ? ', after your 👍' : ''}.</p>
+      <p class="muted sb-note">${kind === 'dinner' ? 'Dinner is cooked on the day, for 4. Dinners that freeze well come first: cook 2 batches and take the second from the freezer on a busy day' : `${sbWeekPlanned(kind, S.sun) ? '✓ Monday to Friday planned: made on Sunday.' : 'Tip: plan Monday to Friday to prep it all on Sunday.'} Best fits for a Sunday prep come first`}${D.like && Object.keys(D.like).length ? ', after your 👍' : ''}.</p>
       <ul class="sb-wopts">${opts.map(([b, [fs, fl]]) => `<li class="${P[day] === b.id ? 'on' : ''}"><div><b>${b.e} ${esc(b.n)}</b><small>≈ ${b.kcal} kcal · <span class="sb-fit f${fs}">${esc(fl)}</span>${sbLike(kind, b.id) > 0 ? ' · 👍' : ''}</small><small class="muted">${b.parts.map(x => esc(x.t)).join(' · ')}</small></div>
-        <span class="sb-wbtn"><button class="btn sm ${P[day] === b.id ? 'soft' : 'primary'}" data-act="sb-wk-pick" data-v="${b.id}">${esc(dfmt(parseKey(day), { weekday: 'short' }))}</button><button class="btn sm" data-act="sb-wk-pick5" data-v="${b.id}">Mon–Fri</button></span></li>`).join('')}</ul>`;
+        <span class="sb-wbtn"><button class="btn sm ${P[day] === b.id ? 'soft' : 'primary'}" data-act="sb-wk-pick" data-v="${b.id}">${esc(dfmt(parseKey(day), { weekday: 'short' }))}</button>${kind === 'dinner' ? (sbStockFree(b.id) > 0 ? `<small class="sb-fit f2">🧊 ${sbStockFree(b.id)} in freezer</small>` : '') : `<button class="btn sm" data-act="sb-wk-pick5" data-v="${b.id}">Mon–Fri</button>`}</span></li>`).join('')}</ul>`;
     foot = nav(true, true);
   }
   return [`🗓️ Plan my week`, h, foot];
@@ -760,7 +824,9 @@ document.addEventListener('click', e => {
   const S = sheet, D = sb(), v = t.dataset.v, keys = sbWkKeys(S.sun), kind = SB_WSTEPS[S.step], tk = keyOf(today());
   const undoOf = was => ({ label: 'Undo', fn: () => { SB_KIND_IDS.forEach(kd => { const P = sb().plan[kd]; keys.forEach(k => delete P[k]); Object.entries(was[kd]).forEach(([k, id]) => { P[k] = id; }); }); save(); render(); if (sheet && sheet.kind === 'sb-week') renderSheet(); } });
   const snap = () => Object.fromEntries(SB_KIND_IDS.map(kd => [kd, Object.fromEntries(keys.filter(k => D.plan[kd][k]).map(k => [k, D.plan[kd][k]]))]));
-  const fill = kd => { const P = D.plan[kd], open = keys.filter(k => k >= tk && !P[k]), wk = [1, 2, 3, 4, 5].map(i => keys[i]).filter(k => open.includes(k)), we = open.filter(k => !wk.includes(k)), st = sbStyleOf(S.sun);
+  const fill = kd => { const P = D.plan[kd], open = keys.filter(k => k >= tk && !P[k]);
+    if (kd === 'dinner') { sbSuggest(kd, open.length, { used: keys.map(k => P[k]).filter(Boolean) }).forEach((id, i) => { if (id) P[open[i]] = id; }); return open.length; }
+    const wk = [1, 2, 3, 4, 5].map(i => keys[i]).filter(k => open.includes(k)), we = open.filter(k => !wk.includes(k)), st = sbStyleOf(S.sun);
     // One option for Monday to Friday (fewer prep moments), chosen from what keeps or freezes; different ones at the weekend.
     const [main] = sbSuggest(kd, 1, { rank: b => sbFit(kd, b, st)[0] * 10 + (b.wp ? 1 : 0), fit: b => sbFit(kd, b, st)[0] >= 2 });
     wk.forEach(k => { if (main) P[k] = main; }); sbSuggest(kd, we.length, { used: [main] }).forEach((id, i) => { if (id) P[we[i]] = id; }); return open.length; };
@@ -770,7 +836,7 @@ document.addEventListener('click', e => {
     case 'sb-wk-style': D.wkStyle[S.sun] = v; D.set.style = v; save(); break;
     case 'sb-wk-eve': return;
     case 'sb-wk-day': S.day = v; break;
-    case 'sb-wk-pick': { const P = D.plan[kind]; if (v && P[S.day] !== v) P[S.day] = v; else delete P[S.day]; save();
+    case 'sb-wk-pick': { const P = D.plan[kind]; if (kind === 'dinner' && P[S.day] !== v) { delete D.fromFrz[S.day]; delete D.batch[S.day]; } if (v && P[S.day] !== v) P[S.day] = v; else delete P[S.day]; save();
       const i = keys.indexOf(S.day); if (v && i < 6 && !P[keys[i + 1]]) S.day = keys[i + 1]; break; }
     case 'sb-wk-pick5': { const P = D.plan[kind]; [1, 2, 3, 4, 5].forEach(i => { P[keys[i]] = v; }); save(); S.day = keys[6]; toast(`${sbItem(kind, v).e} Monday to Friday: ${sbItem(kind, v).n}`); break; }
     case 'sb-wk-clear': { const was = snap(); keys.forEach(k => delete D.plan[kind][k]); save(); toast('Cleared', undoOf(was)); break; }
