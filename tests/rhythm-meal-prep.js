@@ -18,7 +18,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   // 1. The options
   const info = await P.evaluate(() => Object.fromEntries(Object.entries(SB_KINDS).map(([k, K]) => [k, { n: K.list.length, ids: new Set(K.list.map(b => b.id)).size, min: Math.min(...K.list.map(b => b.kcal)), max: Math.max(...K.list.map(b => b.kcal)),
     roles: K.list.every(b => k !== 'snack' || ['p', 'f', 's'].every(r => b.parts.filter(x => x.role === r).length === 1)), recipes: K.list.every(b => b.parts.every(x => !x.r || SB_R[x.r])), keeps: K.list.every(b => k === 'snack' || sbKeepDays(b) >= 1) }])));
-  check('43 breakfasts, 44 lunches, 33 snack boxes and 41 dinners, all different', info.breakfast.n === 43 && info.lunch.n === 44 && info.snack.n === 33 && info.dinner.n === 41 && ['breakfast', 'lunch', 'snack', 'dinner'].every(k => info[k].ids === info[k].n));
+  check('43 breakfasts, 54 lunches, 33 snack boxes and 41 dinners, all different', info.breakfast.n === 43 && info.lunch.n === 54 && info.snack.n === 33 && info.dinner.n === 41 && ['breakfast', 'lunch', 'snack', 'dinner'].every(k => info[k].ids === info[k].n));
   check('breakfasts and lunches are about 400 kcal (360–440)', ['breakfast', 'lunch'].every(k => info[k].min >= 360 && info[k].max <= 440));
   check('dinners are 400–550 kcal for your portion', info.dinner.min >= 400 && info.dinner.max <= 550);
   check('every option has a category of its kind', await P.evaluate(() => Object.values(SB_KINDS).every(K => K.list.every(b => K.cats.some(c => c[0] === b.cat)))));
@@ -57,8 +57,8 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('the week strip shows it on those days', (await P.$$('.sb-day span')).filter(Boolean).length === 7 && await P.evaluate(() => [...document.querySelectorAll('.sb-day span')].filter(x => x.textContent === '🫐').length === 5));
   // A single day
   await P.evaluate(() => { ui.sbKind = 'lunch'; ui.sbFor = keyOf(today()); render(); });
-  await P.click('[data-box="burrito-bowl"] [data-act="sb-pick"]');
-  check('picking one lunch for today only sets today', await P.evaluate(() => sb().plan.lunch[keyOf(today())] === 'burrito-bowl' && Object.keys(sb().plan.lunch).length === 1));
+  await P.click('[data-box="bento"] [data-act="sb-pick"]');
+  check('picking one lunch for today only sets today', await P.evaluate(() => sb().plan.lunch[keyOf(today())] === 'bento' && Object.keys(sb().plan.lunch).length === 1));
   await P.evaluate(() => { ui.sbKind = 'snack'; ui.sbFor = keyOf(today()); render(); });
   await P.click('[data-box="pudding-apple"] [data-act="sb-pick"]');
   check('a snack box for today too', await P.evaluate(() => sb().plan.snack[keyOf(today())] === 'pudding-apple'));
@@ -284,6 +284,30 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('the books\' recipes use Lidl/Jumbo products, not Australian brands', await P.evaluate(() => !/Woolworths|Coles|YoPro|Weet-?bix|Simson|Wicked Sister/i.test(JSON.stringify([MP_DINNER, MP_BREAKFAST, MP_LUNCH, SB_BOXES]))));
   check('the planner has a dinner step', await P.evaluate(() => SB_WSTEPS.includes('dinner')));
   await P.evaluate(() => { const S = sb(); S.plan.dinner = {}; S.stock = {}; S.batch = {}; S.fromFrz = {}; save(); ui.sbKind = 'breakfast'; render(); });
+
+  // 9f. Lunch without real cooking, and filters in Plan my week
+  const LU = await P.evaluate(() => {
+    const out = {}, fresh = sbClean({});
+    out.tidied = SB_LUNCH_COOKED.every(id => fresh.removed['lunch:' + id]) && SB_LUNCH_COOKED.every(id => /pasta|rice|couscous|quinoa|noodle|potato|soup|chili/i.test(JSON.stringify(sbBase('lunch', id))));
+    out.left = MP_LUNCH.filter(b => !fresh.removed['lunch:' + b.id]).length;
+    out.noCooked = MP_LUNCH.filter(b => !fresh.removed['lunch:' + b.id]).every(b => !/cooked (wholegrain )?pasta|cooked (brown )?rice|couscous|quinoa|wholewheat noodles|instant noodles|chili con carne|boiled baby potatoes/i.test(b.parts.map(x => x.t).join(' ')));
+    const back = { ...fresh, removed: { ...fresh.removed } }; delete back.removed['lunch:chili']; out.staysBack = !sbClean(JSON.parse(JSON.stringify(back))).removed['lunch:chili'];
+    out.baked = MP_LUNCH.filter(b => b.cat === 'baked').length; out.boxes = MP_LUNCH.filter(b => b.cat === 'box').length;
+    return out; });
+  check('lunches with pasta, rice, couscous, noodles or potatoes start in 🗑️ Removed', LU.tidied && LU.noCooked);
+  check('34 lunches are left: sandwiches, wraps, lunch boxes and bakes', LU.left === 34 && LU.baked >= 5 && LU.boxes >= 4);
+  check('a lunch you bring back stays back', LU.staysBack);
+  await P.evaluate(() => { const S = sb(); S.removed = sbClean({}).removed; S.like = { 'lunch:tosti': 1 }; save(); sbWeekOpen(); sheet.step = SB_WSTEPS.indexOf('lunch'); renderSheet(); });
+  const nAll = (await P.$$('.sb-wopts li')).length;
+  check('Plan my week shows filter chips for lunch', (await P.$$('[data-act="sb-wk-cat"]')).length >= 6 && nAll === 34);
+  await P.click('[data-act="sb-wk-cat"][data-v="baked"]');
+  check('…🧁 Baked ahead shows only bakes', await P.evaluate(() => [...document.querySelectorAll('.sb-wopts li b')].length > 0 && [...document.querySelectorAll('.sb-wopts [data-act="sb-wk-pick"]')].every(x => !x.dataset.v || sbBase('lunch', x.dataset.v).cat === 'baked')) && (await P.$$('.sb-wopts li')).length < nAll);
+  await P.click('[data-act="sb-wk-cat"][data-v="fav"]');
+  check('…👍 Favourites shows your favourites', (await P.$$('.sb-wopts li')).length === 1);
+  await P.click('.sb-wopts [data-act="sb-wk-pick"][data-v="tosti"]');
+  check('…and picking from a filtered list works', await P.evaluate(() => Object.values(sb().plan.lunch).includes('tosti')));
+  await shot(P, 'plan-week-filter.png');
+  await P.evaluate(() => { const S = sb(); S.plan.lunch = {}; S.like = {}; save(); closeSheet(); render(); });
 
   // 10. Saved, backed up and loaded back
   const rt = await P.evaluate(() => { const tk = keyOf(today()), S = sb(); S.plan.lunch[tk] = 'nicoise'; S.plan.breakfast[tk] = 'por-berry'; S.like = { 'lunch:chili': 1 }; S.wkStyle = { [keyOf(sbSunday(today()))]: 'wed' }; S.set.eve = '19:30'; S.stock = { bolognese: 2 }; S.removed = { 'dinner:chicken-ramen': true }; S.batch = { [tk]: 2 }; save();
