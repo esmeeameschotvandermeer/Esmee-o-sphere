@@ -394,6 +394,7 @@ function remindersIcs() {
     ...ev('wind', hmBefore(W.bed, W.win), '🌙 Time to wind down', `Bedtime is at ${W.bed}. Open Rhythm for your evening routine.`),
     ...ev('eat', eatCheckTime(), '🍽️ Have you eaten?', `A gentle check from ${name}. If it has been a while, a small snack counts.`),
     ...fxIcs(ev),
+    ...(typeof sbIcs === 'function' ? sbIcs(stamp) : []),
     'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 function downloadReminders() {

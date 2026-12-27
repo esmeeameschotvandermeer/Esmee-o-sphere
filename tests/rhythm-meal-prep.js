@@ -71,7 +71,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
 
   // 4. Prep list and shopping
   check('the prep list shows the planned days', await P.$('.sb-prep') !== null);
-  check('it tells you to make breakfast and lunch 1 or 2 days ahead', /1 or 2 days ahead/.test(await P.textContent('.card:has(.sb-prep)')));
+  check('it explains when things get made', /made on Sunday/.test(await P.textContent('.card:has(.sb-prep)')));
   const n0 = await P.evaluate(() => state.shop.manual.length);
   await P.click('[data-act="sb-shop"]');
   check('the shopping goes to the shopping list', await P.evaluate(n => state.shop.manual.length > n && state.shop.manual.some(m => /Oats/.test(m.t)), n0));
@@ -79,35 +79,71 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.click('[data-act="sb-shop"]');
   check('adding again does not double things', await P.evaluate(n => state.shop.manual.length === n, n1));
 
-  // 5. Making ahead: what to make today, grouped while it keeps
-  const B1 = await P.evaluate(() => { const s = sbSunday(today()); sb().plan.breakfast = {}; for (let i = 1; i <= 6; i++) sb().plan.breakfast[keyOf(addDays(s, i))] = 'por-berry';
-    return sbBatches(keyOf(s)).filter(b => b.kind === 'breakfast').map(b => ({ eat: b.eat.length, make: parseKey(b.eat[0]).getDay() })); });
-  check('the same breakfast 6 days in a row is made in batches of 2 (it keeps 2 days)', B1.length === 3 && B1.every(b => b.eat === 2));
-  const lateMake = await P.evaluate(() => { const tk = keyOf(today()); sb().plan.breakfast = { [tk]: 'egg-muffins' }; return sbBatches().find(b => b.kind === 'breakfast').make === tk; });
-  check('something planned for today that wasn\'t made yet shows up to make today', lateMake);
+  // 5. The prep schedule. Use next week so every day is in the future.
+  const W = await P.evaluate(() => {
+    const sun = keyOf(addDays(sbSunday(today()), 7)), day = i => keyOf(addDays(parseKey(sun), i)), S = sb(), out = {};
+    const run = (fn) => { save(); return fn(sbSchedule().filter(g => g.eat.some(k => k >= sun && k <= day(6)))); };
+    // Whole working week of frittata (keeps 3 days, freezes), Niçoise (keeps 2, doesn't freeze), with style A
+    S.plan = { breakfast: {}, lunch: {}, snack: {} }; S.packed = {}; S.thawed = {}; S.wkStyle = { [sun]: 'freeze' };
+    for (let i = 1; i <= 5; i++) { S.plan.breakfast[day(i)] = 'frittata'; S.plan.lunch[day(i)] = 'nicoise'; S.plan.snack[day(i)] = 'pudding-apple'; }
+    S.plan.breakfast[day(6)] = 'frittata';
+    out.a = run(L => L.map(g => ({ type: g.type, kind: g.kind, day: parseKey(g.day).getDay(), at: g.at, n: g.eat.length, frz: (g.frz || []).length })));
+    out.breakfastAt = mealDef('breakfast').time; out.lunchAt = mealDef('lunch').time;
+    // Style B: Wednesday evening
+    S.wkStyle[sun] = 'wed';
+    out.b = run(L => L.filter(g => g.kind === 'breakfast' && g.type === 'make').map(g => ({ day: parseKey(g.day).getDay(), at: g.at, n: g.eat.length })));
+    // Only Monday and Tuesday: the evening before
+    S.plan.breakfast = { [day(1)]: 'por-berry', [day(2)]: 'por-berry' };
+    out.c = run(L => L.filter(g => g.kind === 'breakfast').map(g => ({ day: parseKey(g.day).getDay(), at: g.at, n: g.eat.length })));
+    return out; });
+  const A = W.a, bmk = A.filter(g => g.kind === 'breakfast' && g.type === 'make');
+  check('A whole week: breakfasts are made on Sunday at breakfast time', bmk.length === 1 && bmk[0].day === 0 && bmk[0].at === W.breakfastAt && bmk[0].n === 5);
+  check('…what doesn\'t keep until its day goes in the freezer', bmk[0].frz === 2);
+  check('…and comes out the evening before', A.filter(g => g.type === 'thaw' && g.kind === 'breakfast').map(g => g.day).join() === '3,4');
+  check('Saturday is made on the spot (no prep task)', !A.some(g => g.kind === 'breakfast' && g.type === 'make' && g.day === 5));
+  const lmk = A.filter(g => g.kind === 'lunch');
+  check('a lunch that doesn\'t freeze: Sunday lunch for what keeps, the evening before for the rest', lmk[0].day === 0 && lmk[0].at === W.lunchAt && lmk.length > 1 && lmk.slice(1).every(g => g.at === '19:00'));
+  check('snack boxes are packed on Sunday evening', A.some(g => g.kind === 'snack' && g.day === 0 && g.at === '19:00'));
+  check('B: Thursday and Friday are made on Wednesday evening', W.b.length === 2 && W.b[1].day === 3 && W.b[1].at === '19:00' && W.b[1].n === 2 && W.b[0].n === 3);
+  check('only some days planned: made the evening before at 19:00', W.c.length === 2 && W.c.every(g => g.at === '19:00') && W.c.map(g => g.day).join() === '0,1');
+  const lateMake = await P.evaluate(() => { const tk = keyOf(today()); sb().plan.breakfast = { [tk]: 'por-berry' }; sb().plan.lunch = {}; sb().plan.snack = {}; save(); const g = sbSchedule().find(b => b.kind === 'breakfast'); return g && g.day === tk && g.at === null; });
+  check('something planned for today that wasn\'t made yet: today, as soon as you can', lateMake);
   // Put a lunch on tomorrow: today's task is to make it
   await P.evaluate(() => { const tk = keyOf(today()), tm = keyOf(addDays(today(), 1)); sb().plan = { breakfast: { [tk]: 'por-berry' }, lunch: { [tm]: 'chili' }, snack: { [tk]: 'pudding-apple' } }; sb().packed = {}; sb().eaten = {}; save(); });
   const tasks = await P.evaluate(() => { const t = sbTasksToday(); return { make: t.make.map(b => b.t), eat: t.eat.map(x => x.kind) }; });
   check('today: make tomorrow\'s chili', tasks.make.some(t => /^Make chili con carne with rice for tomorrow/.test(t)));
   check('today: eat breakfast and the snack box', tasks.eat.includes('breakfast') && tasks.eat.includes('snack'));
 
-  // 6. The Plan tab
+  // 6. Food in your day: Today's line, the Plan tab's Food group, the day schedule
+  await P.evaluate(() => { ui.view = 'day'; ui.date = today(); render(); });
+  check('Today has a slim "Today\'s food" line', /Today's food/.test(await P.textContent('.sb-line')) && await P.$$eval('.sb-line .sb-chip', l => l.length) >= 3);
   await P.evaluate(() => { ui.view = 'plan'; render(); });
-  check('the Plan tab has a Food prep today card', await P.$('.sb-plan') !== null);
-  check('it lists making the chili', /Make chili con carne/.test(await P.textContent('.sb-plan')));
+  check('the Plan tab has a 🍳 Food group in Today', await P.$('.fx-bucket.food') !== null);
+  check('it lists making the chili with a time', /19:00/.test(await P.textContent('.fx-bucket.food')) && /Make chili con carne/.test(await P.textContent('.fx-bucket.food')));
+  check('food doesn\'t count toward the musts', await P.evaluate(() => fxTodos('today').every(x => !/chili/i.test(x.t))));
+  check('the day schedule mixes anchors and food', await P.$('.sb-daycard') !== null && /Make chili/.test(await P.textContent('.sb-daycard')));
   await shot(P, 'plan-food.png');
-  await P.click(`.sb-plan [data-act="sb-task"][data-v="mk:lunch:${await P.evaluate(() => keyOf(addDays(today(), 1)))}"]`);
-  check('ticking it marks it made in the prep list too', await P.evaluate(() => sb().packed['lunch:' + keyOf(addDays(today(), 1))] === true));
+  await P.click(`.fx-bucket.food [data-act="sb-task"][data-v="mk:lunch:${await P.evaluate(() => keyOf(addDays(today(), 1)))}"]`);
+  check('ticking it marks it made', await P.evaluate(() => sb().packed['lunch:' + keyOf(addDays(today(), 1))] === true));
+  await P.click(`.fx-bucket.food [data-act="sb-task"][data-v="mk:lunch:${await P.evaluate(() => keyOf(addDays(today(), 1)))}"]`);
+  check('tapping again undoes it', await P.evaluate(() => !sb().packed['lunch:' + keyOf(addDays(today(), 1))]));
 
-  // 7. Next up: the meal shows up from 30 minutes before its time
-  const q = await P.evaluate(() => { const tk = keyOf(today()); sb().plan.lunch[keyOf(addDays(today(), 2))] = 'mezze'; sb().packed = {};
-    // Move breakfast time to just after now, then to two hours later (only when that stays on today).
-    const bf = state.settings.meals.find(m => m.id === 'breakfast'), was = bf.time, hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60), n = nowMin();
-    bf.time = hm(Math.min(n + 10, 1439)); const a = fxQueue().map(x => x.ref);
-    bf.time = hm(Math.min(n + 120, 1439)); const b = n + 120 <= 1439 ? fxQueue().map(x => x.ref) : []; bf.time = was; return { a, b, tk }; });
+  // 7. Next up and reminders
+  const q = await P.evaluate(() => { const tk = keyOf(today()); sb().packed = {};
+    const bf = state.settings.meals.find(m => m.id === 'breakfast'), was = bf.time, hm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60), n = nowMin(), ev = sb().set.eve;
+    bf.time = hm(Math.min(n + 10, 1439)); sb().set.eve = hm(Math.min(n + 5, 1439)); save(); const a = fxQueue().map(x => x.ref);
+    bf.time = hm(Math.min(n + 120, 1439)); sb().set.eve = hm(Math.min(n + 120, 1439)); save(); const b = n + 120 <= 1439 ? fxQueue().map(x => x.ref) : [];
+    // The reminder: a heads-up before the prep moment
+    sb().set.eve = hm(Math.max(0, n - 1 + (fx().set.warn || 0))); save(); const fired = []; sbWatch((id, at, title) => { if (n >= at && n <= at + 20) fired.push(title); }, fx().set.warn || 10);
+    const ics = sbIcs('20260101T000000Z').join('\n');
+    bf.time = was; sb().set.eve = ev; save(); return { a, b, tk, tm: keyOf(addDays(today(), 1)), fired, ics }; });
   check('Next up shows breakfast near breakfast time', q.a.includes('ea:breakfast:' + q.tk));
   check('but not two hours before', !q.b.includes('ea:breakfast:' + q.tk));
-  check('making food for later is in the queue too', q.a.some(r => r.startsWith('mk:')));
+  check('a prep moment shows up in Next up when it\'s near', q.a.includes('mk:lunch:' + q.tm));
+  check('…but not two hours before', !q.b.includes('mk:lunch:' + q.tm));
+  check('a heads-up fires before the prep moment', q.fired.some(t => /^⏳ In \d+ minutes: Make chili/.test(t)));
+  check('prep moments go into the calendar export with an alarm', /SUMMARY:.*Make chili/.test(q.ics) && /TRIGGER:-PT\d+M/.test(q.ics));
+  check('…and into the main reminders file', await P.evaluate(() => /Make chili/.test(remindersIcs())));
 
   // 8. Eating: breakfast logs with its foods; the snack box covers all snack moments
   await P.evaluate(() => { const tk = keyOf(today()), d = state.days[tk]; if (d) delete d.meals; state.settings.meals.forEach(m => { if (['morning', 'afternoon', 'evening'].includes(m.id)) m.on = true; }); save(); ui.view = 'food'; ui.fdTab = 'day'; ui.date = today(); render(); });
@@ -163,8 +199,53 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('changes survive a backup round-trip', await P.evaluate(() => { sb().custom.lunch.chili = [{ role: 'p', t: 'Veggie chili', kcal: 250, buy: [], r: null }]; const o = normalize(JSON.parse(JSON.stringify(state))); const ok = o.sb.custom.lunch.chili[0].t === 'Veggie chili'; delete sb().custom.lunch.chili; return ok && o.sb.dayEdit['snack:' + keyOf(today())].parts[1].t === '1 pear'; }));
   check('old plans with renamed options keep working', await P.evaluate(() => sbClean({ plan: { breakfast: { [keyOf(today())]: 'oats-berry' }, snack: { [keyOf(today())]: 'skyr-popcorn' } } }).plan.breakfast[keyOf(today())] === 'por-berry'));
 
+  // 9b. Plan my week (step by step)
+  await P.evaluate(() => { const S = sb(); S.plan = { breakfast: {}, lunch: {}, snack: {} }; S.like = {}; save(); sbWeekOpen(keyOf(addDays(sbSunday(today()), 7))); });
+  check('Plan my week opens with the prep style choice', await P.$('.sb-wstyle') !== null);
+  await P.click('[data-act="sb-wk-style"][data-v="wed"]');
+  check('choosing Sunday + Wednesday is remembered for that week and next time', await P.evaluate(() => { const s = keyOf(addDays(sbSunday(today()), 7)); return sb().wkStyle[s] === 'wed' && sb().set.style === 'wed'; }));
+  await P.click('[data-act="sb-wk-style"][data-v="freeze"]');
+  await P.click('.sheet-foot [data-act="sb-wk-go"]');
+  check('step 2 is breakfasts, best fits for Sunday first', await P.evaluate(() => { const f = [...document.querySelectorAll('.sb-wopts .sb-fit')].map(x => x.className.match(/f(\d)/)[1]); return f.length > 20 && f[0] >= f[f.length - 1] && f[0] === '3'; }));
+  await shot(P, 'plan-week.png');
+  await P.click('.sb-wopts li:first-child [data-act="sb-wk-pick5"]');
+  check('Mon–Fri fills the working week with one option', await P.evaluate(() => sbWeekPlanned('breakfast', keyOf(addDays(sbSunday(today()), 7)))));
+  await P.click('.sheet-foot [data-act="sb-wk-go"]:last-child');
+  await P.click('[data-act="sb-wk-fill"]');
+  check('🎲 fills lunches: one that keeps or freezes for Mon–Fri', await P.evaluate(() => { const s = keyOf(addDays(sbSunday(today()), 7)), P = sb().plan.lunch, ids = [1, 2, 3, 4, 5].map(i => P[keyOf(addDays(parseKey(s), i))]); return new Set(ids).size === 1 && sbFit('lunch', sbItem('lunch', ids[0]), 'freeze')[0] >= 2; }));
+  await P.evaluate(() => { sheet.step = 4; renderSheet(); });
+  check('the last step shows when you prep and the shopping', /When you prep/.test(await P.textContent('.sheet')) && /Make .* for Mon/.test(await P.textContent('.sheet')));
+  await P.evaluate(() => closeSheet());
+  const same = await P.evaluate(() => { const s = keyOf(addDays(sbSunday(today()), 14)); sbWeekOpen(s); document.querySelector('[data-act="sb-wk-same"]').click(); const ok = sbWeekPlanned('breakfast', s) && sbWeekPlanned('lunch', s); closeSheet(); return ok; });
+  check('↻ Same as last week copies the week', same);
+
+  // 9c. 👍 / 👎 and the never list
+  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'snack'; ui.sbCat = {}; ui.sbNc = false; render(); });
+  await P.click('.sb-box[data-box="pudding-apple"] [data-act="sb-like"][data-n="1"]');
+  check('👍 puts it at the top', await P.evaluate(() => sbLike('snack', 'pudding-apple') === 1 && document.querySelector('.sb-list .sb-box').dataset.box === 'pudding-apple'));
+  const first = await P.evaluate(() => document.querySelectorAll('.sb-list .sb-box')[1].dataset.box);
+  await P.click(`.sb-box[data-box="${first}"] [data-act="sb-like"][data-n="-1"]`);
+  check('👎 moves it to the "Not again" list', await P.evaluate(id => !document.querySelector('.sb-list').querySelector(`.sb-box[data-box="${id}"]`) && !!document.querySelector(`.sb-hid .sb-box[data-box="${id}"]`), first));
+  check('🎲 never suggests a 👎 option', await P.evaluate(id => Array.from({ length: 30 }, () => sbSuggest('snack', 3)).flat().every(x => x !== id), first));
+  check('the never list starts with what you don\'t like', await P.evaluate(() => ['popcorn', 'raisins', 'pomegranate', 'celery', 'persimmon'].every(w => sb().never.includes(w))));
+  check('"without raisins" is not blocked, "15 g raisins" is', await P.evaluate(() => !sbBlockedText('Muesli without raisins') && sbBlockedText('15 g raisins') === 'raisins'));
+  await P.evaluate(() => { ui.fold.sbnever = true; render(); }); await P.fill('#sb-never-t', 'Pretzels');
+  await P.click('[data-act="sb-never-add"]');
+  check('adding "pretzels" to the never list hides boxes with pretzels', await P.evaluate(() => sb().never.includes('pretzels') && [...document.querySelector('.sb-list').querySelectorAll('.sb-box')].every(b => !/pretzel/i.test(b.textContent))));
+  await P.evaluate(() => { sb().never = sb().never.filter(w => w !== 'pretzels'); sb().like = {}; save(); render(); });
+
+  // 9d. Grams, and changing an amount
+  check('slices and Wasa show their grams', await P.evaluate(() => { const t = [...MP_BREAKFAST, ...MP_LUNCH, ...SB_BOXES].flatMap(b => b.parts).map(x => x.t); return t.filter(x => /^\d+ (slices? 30\+ cheese|Wasa|slices? (wholegrain|rye) bread|wholegrain wrap)/.test(x)).every(x => /\d+ g\b/.test(x)); }));
+  check('one slice of 30+ cheese is 20 g', await P.evaluate(() => SB_LIB.some(x => x.t === '1 slice 30+ cheese (20 g)' && x.kcal === 55)));
+  check('amounts scale text and grams', await P.evaluate(() => sbScale('2 slices 30+ cheese (40 g)', 1.5) === '3 slices 30+ cheese (60 g)' && sbScale('1 pear', .5) === '½ pear' && sbScale('Light cream cheese', 2) === '2× Light cream cheese'));
+  await P.evaluate(() => sbEditOpen('breakfast', 'cheese-sw', null));
+  const amt = await P.evaluate(() => { const i = sheet.parts.findIndex(x => /cheese/.test(x.t)), k0 = sheet.parts[i].kcal; document.querySelector(`[data-act="sb-ed-amt"][data-i="${i}"][data-v="1"]`).click(); const x = sheet.parts[i]; return { t: x.t, ok: x.kcal === Math.round(k0 * 1.5), total: document.querySelector('.sb-ed-total b').textContent }; });
+  check('＋½ makes the cheese 1½× and recalculates the total first', amt.ok && /\(60 g\)/.test(amt.t) && /kcal/.test(amt.total));
+  await P.evaluate(() => closeSheet());
+
   // 10. Saved, backed up and loaded back
-  const rt = await P.evaluate(() => { const o = normalize(JSON.parse(JSON.stringify(state))); return o.sb.plan.lunch[keyOf(today())] === 'nicoise' && o.sb.plan.breakfast[keyOf(today())] === 'por-berry'; });
+  const rt = await P.evaluate(() => { const tk = keyOf(today()), S = sb(); S.plan.lunch[tk] = 'nicoise'; S.plan.breakfast[tk] = 'por-berry'; S.like = { 'lunch:chili': 1 }; S.wkStyle = { [keyOf(sbSunday(today()))]: 'wed' }; S.set.eve = '19:30'; save();
+    const o = normalize(JSON.parse(JSON.stringify(state))); if (!(o.sb.like['lunch:chili'] === 1 && o.sb.wkStyle[keyOf(sbSunday(today()))] === 'wed' && o.sb.set.eve === '19:30' && o.sb.never.includes('raisins'))) return false; return o.sb.plan.lunch[keyOf(today())] === 'nicoise' && o.sb.plan.breakfast[keyOf(today())] === 'por-berry'; });
   check('plans survive a backup round-trip', rt);
   check('unknown ids are dropped when loading', await P.evaluate(() => Object.keys(sbClean({ plan: { lunch: { '2099-01-01': 'nope', [keyOf(today())]: 'chili' } } }).plan.lunch).length === 1));
 

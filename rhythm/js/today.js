@@ -50,7 +50,7 @@ function renderDay() {
   // Every day uses the calm Today layout; past days leave out the today-only parts.
   const k = keyOf(ui.date), isToday = k === keyOf(today()), S = state.settings, d = state.days[k] || {};
   // Pom's scene always comes first; everything else follows below it (see todayBody).
-  let h = isToday ? fxNextUp() + feelTodayCard() + giftCard() : '';
+  let h = isToday ? fxNextUp() + sbTodayLine() + feelTodayCard() + giftCard() : '';
   if (!Object.keys(state.days).length && autoCopies.length) h += autoOfferCard();
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
