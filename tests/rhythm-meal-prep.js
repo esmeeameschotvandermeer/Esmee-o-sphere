@@ -10,7 +10,9 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await new Promise(r => server.listen(0, r)); const B = `http://localhost:${server.address().port}/rhythm/rhythm.html`;
   const br = await chromium.launch(), ctx = await br.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: true });
   const errs = [];
-  const boot = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); await p.waitForFunction(() => typeof booted !== 'undefined' && booted); await p.waitForTimeout(900); return p; };
+  const boot = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(B); await p.waitForFunction(() => typeof booted !== 'undefined' && booted); await p.waitForTimeout(900);
+    // Options are short rows that open on a tap (checked in rhythm-overview.js); here every option is open, to reach its buttons.
+    await p.evaluate(() => { ui.sbOpen = new Proxy({}, { get: () => true, deleteProperty: () => true }); }); return p; };
   const shot = async (p, n) => { if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, n), fullPage: false }); } };
   const P = await boot();
   await P.evaluate(() => { if (sheet) closeSheet(); state.settings.introSeen = true; state.ritual = keyOf(today()); save(); });
