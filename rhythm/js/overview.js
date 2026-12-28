@@ -106,14 +106,15 @@ function rxTipFeature() {
 function rxTipCard() {
   if (!state.settings.introSeen || RX.tipsOff) return '';
   const f = rxTipFeature(); if (!f) return '';
-  return `<section class="card rx-tip"><span class="rx-e">${f.e}</span><div><small>✨ Try something new</small><b>${esc(f.tip)}</b>
-    <div class="btn-row"><button class="btn sm primary" data-act="rx-go" data-v="${f.id}">Show me</button><button class="btn sm soft" data-act="rx-tip-no" data-v="${f.id}">Not now</button><button class="btn sm soft" data-act="rx-map">🗺️ Everything</button></div></div></section>`;
+  return `<section class="card rx-tip"><span class="rx-e">${f.e}</span><div><b><small>✨ Try:</small> ${esc(f.tip)}</b>
+    <div class="rx-tb"><button class="btn sm primary" data-act="rx-go" data-v="${f.id}">Show me</button><button class="btn sm soft" data-act="rx-tip-no" data-v="${f.id}">Not now</button><button class="linkish" data-act="rx-map">🗺️ everything</button></div></div></section>`;
 }
 
 // ✨ What's new: shown once after an update. Add a line here with each version.
 const RX_NEWS = [
   [97, ['🥪 Lunches without real cooking: sandwiches, wraps, lunch boxes and bakes', '🔎 Filters in Plan my week']],
   [98, ['🗺️ Everything in Rhythm: every feature in one list, under ＋ and in Settings', '✨ A small "Try something new" tip on Today, at most once a day', '📋 Meal prep options as short rows: tap one to see the details', '⚙️ Settings in groups', '↩️ The back gesture closes what you opened, and each tab remembers where you scrolled']],
+  [99, ['📅 Meal prep opens with your whole week: every meal per day, with kcal, and the day\'s list underneath', '⇄ Exchanging an item keeps its amount (20 g stays 20 g), and you can type the grams', '😴 Sleep in one place, and Today so far as tiles', '🥄 Spoons as one slim row, then a small badge by the date', '✉️ Letters from Pom are in 🌟 Look back']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {

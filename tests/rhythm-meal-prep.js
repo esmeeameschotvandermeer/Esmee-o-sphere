@@ -38,8 +38,8 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   // 2. The Meal prep tab
   await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; render(); });
   check('Food has a Meal prep tab', await P.$('[data-act="fd-tab"][data-to="prep"]') !== null);
-  check('it switches between breakfast, lunch, snack box and dinner', (await P.$$('[data-act="sb-kind"]')).length === 4);
-  check('the week strip runs Sunday to Saturday', await P.evaluate(() => { const d = [...document.querySelectorAll('.sb-day small')].map(x => x.textContent); return d.length === 7 && /^Sun/.test(d[0]) && /^Sat/.test(d[6]); }));
+  check('it switches between breakfast, lunch, snack box and dinner', (await P.$$('.sb-kinds [data-act="sb-kind"]')).length === 4 && (await P.$$('.sb-gk')).length === 4);
+  check('the week grid runs Sunday to Saturday', await P.evaluate(() => { const d = [...document.querySelectorAll('.sb-gd small')].map(x => x.textContent); return d.length === 7 && /^Sun/.test(d[0]) && /^Sat/.test(d[6]); }));
   check('43 breakfasts are listed', (await P.$$('.sb-list .sb-box')).length === 43);
   await P.click('[data-act="sb-filter"][data-v="bread"]');
   check('the 🍞 Bread category shows only bread breakfasts', await P.evaluate(() => [...document.querySelectorAll('.sb-box')].every(b => sbBase('breakfast', b.dataset.box).cat === 'bread')) && (await P.$$('.sb-box')).length === 14);
@@ -56,7 +56,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.click(`[data-act="sb-for"][data-v="${tues}"]`);
   await P.click('[data-box="por-berry"] [data-act="sb-pick-wk"]');
   check('picking for the week fills Tuesday to Saturday, not Sunday or Monday', await P.evaluate(t => { const p = sb().plan.breakfast, s = sbSunday(today()); return [0, 1].every(i => !p[keyOf(addDays(s, i))]) && [2, 3, 4, 5, 6].every(i => p[keyOf(addDays(s, i))] === 'por-berry'); }, tues));
-  check('the week strip shows it on those days', (await P.$$('.sb-day span')).filter(Boolean).length === 7 && await P.evaluate(() => [...document.querySelectorAll('.sb-day span')].filter(x => x.textContent === '🫐').length === 5));
+  check('the week grid shows it on those days', (await P.$$('.sb-gc[data-kind="breakfast"]')).length === 7 && await P.evaluate(() => [...document.querySelectorAll('.sb-gc[data-kind="breakfast"]')].filter(x => x.textContent.startsWith('🫐')).length === 5));
   // A single day
   await P.evaluate(() => { ui.sbKind = 'lunch'; ui.sbFor = keyOf(today()); render(); });
   await P.click('[data-box="bento"] [data-act="sb-pick"]');
@@ -272,7 +272,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('…nothing to cook and nothing to buy that day', DN.noCook && DN.noShop);
   check('…and it counts as planned out of the freezer', DN.free === 0);
   check('taking it out of the freezer lowers the stock, undo puts it back', DN.stockAfterThaw === 0 && DN.stockUndo === 1);
-  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'dinner'; ui.sbCat = {}; ui.sbWeek = sbSunday(today()); ui.sbFor = keyOf(addDays(today(), 1)); render(); });
+  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'dinner'; ui.sbCat = {}; ui.sbWeek = sbSunday(today()); ui.sbFor = keyOf(addDays(today(), 1)); ui.sbDayOpen = { ['dinner:' + ui.sbFor]: true }; render(); });
   check('the dinner tab shows the freezer', /In your freezer/.test(await P.textContent('.sb-freezer')) && /Bolognese/.test(await P.textContent('.sb-freezer')));
   check('41 dinners are listed, each with its book page', (await P.$$('.sb-list .sb-box')).length === 41 && (await P.$$('.sb-list .sb-src')).length === 41);
   check('1 or 2 batches can be chosen for a planned dinner', await P.$('.sb-dopts [data-act="sb-batch"][data-v="2"]') !== null);
