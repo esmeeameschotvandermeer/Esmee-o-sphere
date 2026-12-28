@@ -453,8 +453,10 @@ function normalize(raw) {
   { const sh = raw.shop && typeof raw.shop === 'object' ? raw.shop : {}; out.shop = { manual: (Array.isArray(sh.manual) ? sh.manual : []).map(m => m && str(m.t, 60) ? { id: str(m.id, 40) || uid(), t: str(m.t, 60) } : null).filter(Boolean).slice(0, 100), done: (Array.isArray(sh.done) ? sh.done : []).filter(x => typeof x === 'string').map(x => x.slice(0, 120)).slice(-300) }; }
   out.sharedProjects = (Array.isArray(raw.sharedProjects) ? raw.sharedProjects : []).filter(x => typeof x === 'string').slice(-200);
   if (raw.importedHwf && typeof raw.importedHwf === 'object') out.importedHwf = { at: str(raw.importedHwf.at, 40), n: clampInt(raw.importedHwf.n, 0, 1e6) || 0 };
-  out.sb = sbClean(raw.sb); // breakfast, lunch and snack box plans (snack.js)
-  out.fx = fxClean(raw.fx); // plan, anchors, easy meals, timer choices (focus.js)
+  // Meal prep and Plan check their own parts. If one of those checks ever fails, that part is kept as it was saved
+  // (Rhythm wrote it itself) instead of the whole of your data being treated as unreadable.
+  try { out.sb = sbClean(raw.sb); } catch (e) { console.error('Rhythm: meal prep check failed', e); out.sb = isObj(raw.sb) ? raw.sb : sbClean(null); }
+  try { out.fx = fxClean(raw.fx); } catch (e) { console.error('Rhythm: plan check failed', e); out.fx = isObj(raw.fx) ? raw.fx : fxClean(null); }
   if (raw.imported && typeof raw.imported === 'object') out.imported = { at: str(raw.imported.at, 40), days: clampInt(raw.imported.days, 0, 1e6) || 0, meals: clampInt(raw.imported.meals, 0, 1e7) || 0 };
   return out;
 }

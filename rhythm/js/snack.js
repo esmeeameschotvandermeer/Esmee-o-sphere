@@ -266,7 +266,7 @@ const SB_DIN_CATS = SB_KINDS.dinner.cats0;
 const SB_KIND_IDS = Object.keys(SB_KINDS);
 // Your own meals from ingredients are dinner options too (per serving; the shopping is the whole recipe).
 function sbMine() {
-  if (typeof state === 'undefined' || !state.dishes) return [];
+  if (typeof state === 'undefined' || !state || !Array.isArray(state.dishes)) return [];
   return memo('sb-mine', () => state.dishes.filter(d => d.rec && (d.rec.ing || []).length).map(d => { const sv = Math.max(1, d.rec.serv || 1);
     const parts = d.rec.ing.map(i => ({ role: null, t: itemLabel(i) + (sv > 1 ? ` (${sv === 2 ? 'half' : '1/' + sv})` : ''), kcal: Math.round(itemKcal(i) / sv), buy: [], r: null }));
     return { id: 'my-' + d.id, e: '🍳', n: d.name, cat: 'mine', nc: false, keeps: '2 days', how: '', parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: true, frz: false, min: 30, shop: d.rec.ing.map(itemLabel), src: null, serves: sv, mine: true }; }));
@@ -296,11 +296,12 @@ function sbClean(s) {
   if (Array.isArray(s.never)) o.never = s.never.map(w => str(w, 30).toLowerCase()).filter(Boolean).slice(0, 60);
   const old = keyOf(addDays(today(), -120)), ok = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= old, kk = x => { const [a, b] = String(x).split(':'); return SB_KINDS[a] && ok(b || ''); };
   const plan = isObj(s.plan) ? s.plan : {};
-  const id = (kind, v) => sbBase(kind, v) ? v : sbBase(kind, SB_RENAMED[v]) ? SB_RENAMED[v] : null;
+  const mine = v => typeof v === 'string' && /^my-[\w-]{1,40}$/.test(v); // your own meals: known only once your foods are loaded
+  const id = (kind, v) => mine(v) ? v : sbBase(kind, v) ? v : sbBase(kind, SB_RENAMED[v]) ? SB_RENAMED[v] : null;
   for (const kind of SB_KIND_IDS) for (const [k, v] of Object.entries(isObj(plan[kind]) ? plan[kind] : {})) if (ok(k) && id(kind, v)) o.plan[kind][k] = id(kind, v);
   const cu = isObj(s.custom) ? s.custom : {};
-  for (const kind of SB_KIND_IDS) for (const [v, p] of Object.entries(isObj(cu[kind]) ? cu[kind] : {})) { const ps = sbCleanParts(p); if (sbBase(kind, v) && ps.length) o.custom[kind][v] = ps; }
-  for (const [k, v] of Object.entries(isObj(s.dayEdit) ? s.dayEdit : {})) { const ps = isObj(v) ? sbCleanParts(v.parts) : []; if (kk(k) && ps.length && sbBase(k.split(':')[0], v.id)) o.dayEdit[k] = { id: v.id, parts: ps }; }
+  for (const kind of SB_KIND_IDS) for (const [v, p] of Object.entries(isObj(cu[kind]) ? cu[kind] : {})) { const ps = sbCleanParts(p); if ((mine(v) || sbBase(kind, v)) && ps.length) o.custom[kind][v] = ps; }
+  for (const [k, v] of Object.entries(isObj(s.dayEdit) ? s.dayEdit : {})) { const ps = isObj(v) ? sbCleanParts(v.parts) : []; if (kk(k) && ps.length && (mine(v.id) || sbBase(k.split(':')[0], v.id))) o.dayEdit[k] = { id: v.id, parts: ps }; }
   for (const [k, v] of Object.entries(isObj(s.packed) ? s.packed : {})) if (kk(k) && v === true) o.packed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.thawed) ? s.thawed : {})) if (kk(k) && v === true) o.thawed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.wkStyle) ? s.wkStyle : {})) if (ok(k) && ['freeze', 'wed'].includes(v)) o.wkStyle[k] = v;

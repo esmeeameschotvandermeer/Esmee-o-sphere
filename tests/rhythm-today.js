@@ -115,6 +115,15 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   check('…one tap logs it', await P.evaluate(() => !sheet && sbEaten('lunch', keyOf(today()))));
   check('recipes list what you need one per line', await P.evaluate(() => { openSheet({ kind: 'sb-rec', r: 'vegmuf' }); const n = document.querySelectorAll('.sheet .sb-ing li').length; closeSheet(); return n >= 6; }));
 
+  // Your data survives a refresh: saved days, planned dinners (also your own meals) and changes, without any warning.
+  await P.evaluate(() => { const S = sb(), k = keyOf(today()), t1 = keyOf(addDays(today(), 1)); S.plan.dinner[k] = 'korma'; S.plan.dinner[t1] = 'my-tp1'; S.custom.dinner = { 'my-tp1': sbItem('dinner', 'my-tp1').parts.slice(0, 1) }; save(); });
+  await P.waitForTimeout(400);
+  const before = await P.evaluate(() => ({ days: Object.keys(state.days).length, din: JSON.stringify(sb().plan.dinner), lunch: JSON.stringify(sb().plan.lunch) }));
+  // Open Rhythm again, as after closing it (same browser storage).
+  await P.close(); const P2 = await ctx.newPage(); P2.on('pageerror', e => errs.push(e.message)); await P2.goto(B); await P2.waitForFunction(() => typeof booted !== 'undefined' && booted, null, { timeout: 60000 }); await P2.waitForTimeout(600);
+  const after = await P2.evaluate(() => ({ msg: loadIssue.msg, days: Object.keys(state.days).length, din: JSON.stringify(sb().plan.dinner), lunch: JSON.stringify(sb().plan.lunch), mine: !!sbOf('dinner', keyOf(addDays(today(), 1))), custom: !!(sb().custom.dinner || {})['my-tp1'], spare: Object.keys(localStorage).some(x => /unreadable/.test(x)) }));
+  check('after a refresh there is no "could not be read" message', !after.msg && !after.spare);
+  check('…and every day, dinner (also your own meal) and lunch is still there', after.days === before.days && after.din === before.din && after.lunch === before.lunch && after.mine && after.custom);
   check('no errors on the page', !errs.length); if (errs.length) console.log(errs);
   await br.close(); server.close();
   console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);
