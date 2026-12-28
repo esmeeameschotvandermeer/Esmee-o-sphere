@@ -17,8 +17,16 @@ function jrYearStart(y) {
   const m = first && +first.slice(0, 4) === y ? Math.min(+first.slice(5, 7) - 1, 9) : 0; // keep at least 3 months
   return new Date(y, m, 1);
 }
+// A week that has only just begun (fewer than 2 days with anything logged) opens on last week,
+// until you choose a week yourself with ‹ › or Back to now.
+function jrWeekAuto() {
+  if (ui.jrPicked || jrScaleOf() !== 'week' || keyOf(mondayOf(jrAt())) !== keyOf(mondayOf(today()))) return false;
+  const mon = mondayOf(today()), tk = keyOf(today()); let n = 0;
+  for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); if (k <= tk && hasData(state.days[k] || {})) n++; }
+  return n < 2;
+}
 function jrPeriod() {
-  const sc = jrScaleOf(), at = jrAt(), tk = keyOf(today());
+  const sc = jrScaleOf(), at = jrWeekAuto() ? addDays(mondayOf(today()), -7) : jrAt(), tk = keyOf(today());
   let start, n;
   if (sc === 'day') { start = at; n = 1; }
   else if (sc === 'week') { start = mondayOf(at); n = 7; }
@@ -38,7 +46,7 @@ function jrLabel(P) {
   return [String(P.y), 'your year'];
 }
 function jrStep(d) {
-  const sc = jrScaleOf(), at = jrAt();
+  const sc = jrScaleOf(), at = jrPeriod().at; ui.jrPicked = true;
   let nx = sc === 'day' ? addDays(at, d) : sc === 'week' ? addDays(at, 7 * d) : sc === 'month' ? new Date(at.getFullYear(), at.getMonth() + d, 1) : new Date(at.getFullYear() + d, 0, 1);
   if (nx > today()) nx = today();
   ui.jrAt = nx;
@@ -110,6 +118,15 @@ function cyStrip(P) {
     const c = p ? ['', '#f3a6c4', '#e64980', '#a61e4d'][p] : ci && ci.n ? PH[ci.phase].c : 'var(--surface-2)';
     return `<rect x="${(i * bw).toFixed(2)}" y="2" width="${Math.max(.6, bw - (bw > 4 ? 1 : 0)).toFixed(2)}" height="16" rx="${bw > 4 ? 2 : 0}" style="fill:${c};opacity:${p ? 1 : ci && ci.n ? .55 : 1}"/>`; }).join('')}</svg>`;
 }
+// On the Feelings page the four colours are explained once, at the top; the cards below leave their legend out.
+let jrOneLegend = false;
+// A chart card as a fold, closed until you open it: its title stays visible.
+function jrFoldCard(id, html) {
+  const m = html.match(/^<section class="card[^"]*"><h2>([\s\S]*?)<\/h2>([\s\S]*)<\/section>\s*$/);
+  if (!m) return html;
+  const sm = m[1].match(/<small>([\s\S]*?)<\/small>/);
+  return fold(id, m[1].replace(/\s*<small>[\s\S]*?<\/small>/, ''), sm ? sm[1] : '', m[2], false);
+}
 const JR = {
   sleep: {
     sum: P => { const h = meanOf(P.past.map(k => sleepH(state.days[k] || {}))), f = meanOf(P.past.map(k => fogOf(state.days[k] || {})));
@@ -140,7 +157,8 @@ const JR = {
     },
   },
   food: {
-    sum: P => { const v = meanOf(P.past.map(k => mealsFrac(state.days[k] || {}))); return v != null ? `${Math.round(v * 100)}% of your meals and snacks` : 'no meals logged'; },
+    sum: P => { const v = meanOf(P.past.map(k => mealsFrac(state.days[k] || {}))), n = state.settings.meals.filter(m => m.on).length;
+      return v != null && n ? `${Math.round(v * n)} of ${n} meals logged${P.sc === 'day' ? '' : ' a day'}` : 'no meals logged'; },
     mini: P => P.sc === 'day' ? '' : jrBars(P, jrAvg(P, mealsFrac), 1, 'var(--accent)', 40, v => Math.round(v * 100) + '%'),
     page: P => {
       let h = '';
@@ -157,8 +175,11 @@ const JR = {
     page: P => {
       let h = `<section class="card chart"><h2>🌈 Mood stream <small>${P.sc === 'day' ? 'through the day' : P.sc === 'year' ? 'week by week' : 'day by day'}</small></h2>${jrStream(P, 90) || '<p class="muted">No feelings named in this period yet.</p>'}${QUAD_LG()}</section>`;
       h += `<section class="card"><h2>💭 Feelings you named</h2>${jrRanked(P)}</section>`;
-      if (P.sc === 'month') h += monthBlocksCard(P.mk, 'mood') + patternsSection();
-      if (P.sc === 'year') h += yearBlocksCard(P.y, 'mood') + patternSection(P.y) + spiralSection(P.y);
+      jrOneLegend = true;
+      try {
+        if (P.sc === 'month') h += monthBlocksCard(P.mk, 'mood') + patternsSection();
+        if (P.sc === 'year') h += yearBlocksCard(P.y, 'mood') + jrFoldCard('jrweb', patternSection(P.y)) + jrFoldCard('jrspiral', spiralSection(P.y));
+      } finally { jrOneLegend = false; }
       return h;
     },
   },
@@ -205,15 +226,24 @@ function renderJourneyNew() {
     h += `<div class="jr-subhead"><button class="navbtn" data-act="jr-subj" data-v="" aria-label="All subjects">‹</button><span>${s[1]}</span><b>${esc(s[2])}</b><small>${esc(JR[s[0]].sum(P))}</small></div>`;
     return h + `<div class="jr-part">${JR[s[0]].page(P)}</div>`;
   }
-  h += subs.map(([id, ic, name]) => { const g = JR[id].mini(P);
+  // Topics with nothing in this period share one line at the bottom; each name still opens its page.
+  const JR_EMPTY = /^(no |nothing |tap on bleeding|tick what you did)/, empty = subs.filter(([id]) => JR_EMPTY.test(JR[id].sum(P)));
+  if (jrWeekAuto()) h += `<p class="hint jr-auto">This week has only just started, so this is last week.</p>`;
+  h += subs.filter(x => !empty.includes(x)).map(([id, ic, name]) => { const g = JR[id].mini(P);
     return `<button class="card jr-subj" data-act="jr-subj" data-v="${id}"><span class="jr-st"><span class="jr-ic">${ic}</span><span class="jr-tt"><b>${esc(name)}</b><small>${esc(JR[id].sum(P))}</small></span><span class="dsf-a">›</span></span>${g ? `<span class="jr-g">${g}</span>` : ''}</button>`; }).join('');
-  if (P.sc !== 'day') h += patternFinderCard();
+  if (empty.length) h += `<section class="card jr-empty"><small>Nothing yet${P.sc === 'day' ? ' this day' : ` this ${P.sc}`}:</small>${empty.map(([id, ic, name]) => `<button class="chip" data-act="jr-subj" data-v="${id}">${ic} ${esc(name)}</button>`).join('')}</section>`;
+  if (P.sc === 'month' || P.sc === 'year') h += patternFinderCard();
   if (P.sc === 'week') {
     const sun = addDays(P.mon, 6), tk = keyOf(today()), ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk), wk = state.weeks[keyOf(P.mon)] || {};
     ui.weekOf = P.mon;
-    h += `<section class="card"><h2>Your patterns <small>last 4 weeks</small></h2>${ins.need ? `<p class="muted">Patterns show up after about a week of noticing. ${plural(ins.need, 'more day')} with check-ins to go.</p>` : `<ul class="ins">${ins.list.map(w => `<li><span aria-hidden="true">${w[0]}</span><span>${esc(w[1])}</span></li>`).join('')}</ul>`}</section>
-    <section class="card"><h2>Reflection</h2><div class="field"><label for="wk-helped">What helped this week?</label><textarea class="input" id="wk-helped" data-week="helped" placeholder="Even small things count">${esc(wk.helped || '')}</textarea></div>
-    <div class="field" style="margin-bottom:0"><label for="wk-try">What would you like to try next week?</label><textarea class="input" id="wk-try" data-week="tryNext" placeholder="One small, kind experiment">${esc(wk.tryNext || '')}</textarea></div></section>`;
+    // One patterns card: this week's notes (last 4 weeks) and what tends to go together (90 days).
+    const pf = patternFinds(), il = ins.need ? [] : ins.list.filter(w => !/^No clear patterns yet/.test(w[1]));
+    const items = [...il.map(w => [w[0], w[1], '']), ...pf.list.map(x => [x.good ? '🌱' : '🌧️', x.text, x.good ? 'good' : ''])];
+    h += `<section class="card nx-pf"><h2>🔎 Your patterns <small>last 4 weeks · 90 days</small></h2>${items.length ? `<ul class="ins">${items.map(([e, t, c]) => `<li class="${c}"><span aria-hidden="true">${e}</span><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin:6px 0 0">Things that came together in your notes, not causes.</p>`
+      : `<p class="muted" style="margin:0">${ins.need ? `Patterns show up after about a week of noticing. ${plural(ins.need, 'more day')} with check-ins to go.` : 'No clear patterns yet. Keep noticing; they usually show up after a few weeks.'}</p>`}</section>`;
+    // The reflection is a fold; it opens by itself on Sundays.
+    h += fold('jrrefl', '✍️ Reflection', wk.helped || wk.tryNext ? 'written' : 'not written yet', `<div class="field"><label for="wk-helped">What helped this week?</label><textarea class="input" id="wk-helped" data-week="helped" placeholder="Even small things count">${esc(wk.helped || '')}</textarea></div>
+    <div class="field" style="margin-bottom:0"><label for="wk-try">What would you like to try next week?</label><textarea class="input" id="wk-try" data-week="tryNext" placeholder="One small, kind experiment">${esc(wk.tryNext || '')}</textarea></div>`, today().getDay() === 0);
   }
   return h;
 }

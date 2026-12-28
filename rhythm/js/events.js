@@ -19,7 +19,7 @@ document.addEventListener('click', e => {
     case 'woke-night': wokeInNight(); render(); break;
     case 'jr-scale': ui.jrScale = t.dataset.v; render(); break;
     case 'jr-step': jrStep(Number(t.dataset.d)); render(); break;
-    case 'jr-now': ui.jrAt = today(); render(); break;
+    case 'jr-now': ui.jrAt = today(); ui.jrPicked = true; render(); break;
     case 'jr-subj': ui.jrSubj = t.dataset.v || null; render(); window.scrollTo(0, 0); break;
     case 'set-tab': ui.setTab = t.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'day-prev': ui.date = addDays(ui.date, -1); render(); break;
@@ -384,7 +384,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 window.addEventListener('pageshow', e => { if (e.persisted) { if (booted) { if (!sheet) reloadState(); else reloadDue = true; } readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
-document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) ui.fold[f.dataset.fold] = f.open; if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) { ui.fold[f.dataset.fold] = f.open; if (f.open && /^jr(web|spiral)$/.test(f.dataset.fold)) render(); } if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food', 'plan'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.
@@ -400,6 +400,7 @@ const bootDone = bootStore().then(o => {
   if (new URLSearchParams(location.search).get('pause')) { history.replaceState(null, '', location.pathname); openPause(); }
   else if (new URLSearchParams(location.search).get('sos')) { history.replaceState(null, '', location.pathname); openPause(); sheet.p.way = waysByFit()[0]; sheet.p.hungry = 'no'; sheet.step = 'surf'; startTimer(); }
   fxBoot();
+  try { if (sbRestoreMine()) render(); } catch (e) { console.error(e); }
   setTimeout(() => { if (sheet || ui.view !== 'day') return; if (morningDue()) openMorning(); else if (eveningDue()) openEvening(); }, 900);
 });
 // The daily automatic copy, once your days and Craft are loaded, so projects and photos are included.

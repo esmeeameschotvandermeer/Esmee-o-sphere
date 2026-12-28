@@ -123,6 +123,37 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P.close(); const P2 = await ctx.newPage(); P2.on('pageerror', e => errs.push(e.message)); await P2.goto(B); await P2.waitForFunction(() => typeof booted !== 'undefined' && booted, null, { timeout: 60000 }); await P2.waitForTimeout(600);
   const after = await P2.evaluate(() => ({ msg: loadIssue.msg, days: Object.keys(state.days).length, din: JSON.stringify(sb().plan.dinner), lunch: JSON.stringify(sb().plan.lunch), mine: !!sbOf('dinner', keyOf(addDays(today(), 1))), custom: !!(sb().custom.dinner || {})['my-tp1'], spare: Object.keys(localStorage).some(x => /unreadable/.test(x)) }));
   check('after a refresh there is no "could not be read" message', !after.msg && !after.spare);
+  // Version 100 could drop dinners planned with your own meals, and kept a full copy. They come back once.
+  await P2.evaluate(() => { const S = sb(), t2 = keyOf(addDays(today(), 2)), t3 = keyOf(addDays(today(), 3));
+    const copy = JSON.parse(localStorage.getItem(STORE)); copy.sb = JSON.parse(JSON.stringify(S)); copy.sb.plan.dinner[t2] = 'my-tp1'; copy.sb.plan.dinner[t3] = 'my-tp1'; copy.sb.like['dinner:my-tp1'] = 1;
+    localStorage.setItem(STORE + '.unreadable-2026-12-27T10:00:00.000Z', JSON.stringify(copy)); S.plan.dinner[t3] = 'korma'; save(); });
+  await P2.close(); const P3 = await ctx.newPage(); P3.on('pageerror', e => errs.push(e.message)); await P3.goto(B); await P3.waitForFunction(() => typeof booted !== 'undefined' && booted, null, { timeout: 60000 }); await P3.waitForTimeout(600);
+  const rs = await P3.evaluate(() => ({ t2: sb().plan.dinner[keyOf(addDays(today(), 2))], t3: sb().plan.dinner[keyOf(addDays(today(), 3))], like: sb().like['dinner:my-tp1'], toast: document.querySelector('#toast-root').textContent }));
+  check('dinners planned with your own meals come back from the copy, with a message', rs.t2 === 'my-tp1' && rs.like === 1 && /Put back 1 dinner/.test(rs.toast));
+  check('…without replacing a dinner you planned since', rs.t3 === 'korma');
+  await P3.evaluate(() => { delete sb().plan.dinner[keyOf(addDays(today(), 2))]; save(); });
+  await P3.reload(); await P3.waitForFunction(() => typeof booted !== 'undefined' && booted, null, { timeout: 60000 }); await P3.waitForTimeout(600);
+  check('…and only once', await P3.evaluate(() => !sb().plan.dinner[keyOf(addDays(today(), 2))]));
+  check('a 👍 on your own meal stays after opening again', await P3.evaluate(() => sb().like['dinner:my-tp1'] === 1));
+
+  // Journey: empty topics on one line, a week that has only just begun, clear food wording, the reflection folded.
+  await P3.evaluate(() => { const S = state.settings; S.introSeen = true; for (let i = 8; i <= 12; i++) { const d = dayOf(keyOf(addDays(today(), -i)), true); d.moves = [{ id: uid(), type: 'walk', label: 'Walk', mins: 30, at: '12:00' }]; d.sleep = { h: 7 }; }
+    ui.view = 'journey'; ui.jrScale = 'month'; ui.jrSubj = null; ui.jrPicked = false; ui.jrAt = today(); save(); render(); });
+  check('Journey: topics with nothing yet share one line', await P3.$('.jr-empty [data-act="jr-subj"][data-v="moments"]') !== null && await P3.$('.jr-subj[data-v="moments"]') === null);
+  check('…and tapping one still opens its page', await (async () => { await P3.click('.jr-empty [data-act="jr-subj"][data-v="moments"]'); return P3.evaluate(() => ui.jrSubj === 'moments'); })());
+  await P3.evaluate(() => { ui.jrSubj = null; ui.jrScale = 'week'; render(); });
+  const wk = await P3.evaluate(() => ({ auto: jrWeekAuto(), label: document.querySelector('.period-label strong').textContent, hint: !!document.querySelector('.jr-auto'), refl: !!document.querySelector('details[data-fold="jrrefl"]'), pats: document.querySelectorAll('.nx-pf').length }));
+  check('Week: a week that has only just begun opens on last week, and says so', wk.auto ? wk.label !== 'This week' && wk.hint : wk.label === 'This week' && !wk.hint);
+  check('Week: one patterns card and the reflection as a fold', wk.pats === 1 && wk.refl);
+  await P3.click('[data-act="jr-now"]').catch(() => {});
+  check('Back to now shows this week', await P3.evaluate(() => document.querySelector('.period-label strong').textContent === 'This week'));
+  check('Food says how many meals were logged, not a percentage', await P3.evaluate(() => /^(\d+ of \d+ meals logged|no meals logged)/.test(JR.food.sum(jrPeriod()))));
+  // Pom: level and glow on top, then the map, finds folded, no empty constellation.
+  await P3.evaluate(() => { ui.view = 'pom'; render(); });
+  const pom = await P3.evaluate(() => { const at = q => { const el = document.querySelector(q); return el ? [...document.querySelectorAll('#main *')].indexOf(el) : -1; };
+    return { how: at('.how-pom'), map: at('#pom-map'), finds: at('details[data-fold="pomfinds"]'), lvl: !!document.querySelector('#main .lvl'), level: /Level \d/.test(document.querySelector('.how-pom summary').textContent), sky: !!document.querySelector('.constel'), gifts: !!document.querySelector('.gift-shelf.slim') }; });
+  check('Pom: level and glow in one card at the top, then the map, then the finds', pom.how >= 0 && pom.how < pom.map && pom.map < pom.finds && pom.level && !pom.lvl);
+  check('Pom: no empty constellation, and gifts on one line while there are none', !pom.sky && (await P3.evaluate(() => (state.gifts || []).length)) === 0 ? pom.gifts : true);
   check('…and every day, dinner (also your own meal) and lunch is still there', after.days === before.days && after.din === before.din && after.lunch === before.lunch && after.mine && after.custom);
   check('no errors on the page', !errs.length); if (errs.length) console.log(errs);
   await br.close(); server.close();

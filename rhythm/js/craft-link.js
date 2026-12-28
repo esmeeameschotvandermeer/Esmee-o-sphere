@@ -477,10 +477,10 @@ function stickers() {
   const out = []; for (const [w, m] of Object.entries(byWeek)) for (const [id, n] of Object.entries(m)) if (CH[id] && n >= CH[id].target) out.push({ w, id });
   return out.sort((a, b) => b.w.localeCompare(a.w));
 }
-function gameNookHtml() {
+function gameNookHtml(noLevel) {
   const L = pomLevel(), st = stickers(), golden = Object.keys(state.days).filter(goldenDay).length;
   const pct = L.next ? Math.round((L.g - POM_LEVELS[L.i][0]) / (L.next[0] - POM_LEVELS[L.i][0]) * 100) : 100;
-  return `<div class="lvl"><b>Level ${L.i + 1} · ${esc(L.name)}</b><small>${L.next ? `${L.next[0] - L.g} glow to ${esc(L.next[1].toLowerCase())}` : 'Fully dressed for every adventure'} · ${plural(golden, 'golden thread')}</small><div class="pp-bar"><i style="width:${pct}%"></i></div></div>
+  return `${noLevel ? '' : `<div class="lvl"><b>Level ${L.i + 1} · ${esc(L.name)}</b><small>${L.next ? `${L.next[0] - L.g} glow to ${esc(L.next[1].toLowerCase())}` : 'Fully dressed for every adventure'} · ${plural(golden, 'golden thread')}</small><div class="pp-bar"><i style="width:${pct}%"></i></div></div>`}
     <h3 class="pom-h">🏅 Sticker book <small>${st.length}</small></h3>${st.length ? `<div class="stk">${st.slice(0, 40).map(x => `<div class="stk-i" title="${esc(CH[x.id].title)}"><span>${CH[x.id].ico}</span><small>${esc(dfmt(parseKey(x.w), { day: 'numeric', month: 'short' }))}</small></div>`).join('')}</div>` : '<p class="hint" style="margin:0">Reach a small step\'s weekly target and its sticker lands here.</p>'}`;
 }
 

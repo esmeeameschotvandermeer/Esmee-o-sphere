@@ -305,16 +305,35 @@ function sbClean(s) {
   for (const [k, v] of Object.entries(isObj(s.packed) ? s.packed : {})) if (kk(k) && v === true) o.packed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.thawed) ? s.thawed : {})) if (kk(k) && v === true) o.thawed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.wkStyle) ? s.wkStyle : {})) if (ok(k) && ['freeze', 'wed'].includes(v)) o.wkStyle[k] = v;
-  for (const [k, v] of Object.entries(isObj(s.like) ? s.like : {})) { const [a, b] = k.split(':'); if (sbBase(a, b) && (v === 1 || v === -1)) o.like[k] = v; }
-  for (const [k, v] of Object.entries(isObj(s.removed) ? s.removed : {})) { const [a, b] = k.split(':'); if (sbBase(a, b) && v === true) o.removed[k] = true; }
+  for (const [k, v] of Object.entries(isObj(s.like) ? s.like : {})) { const [a, b] = k.split(':'); if (SB_KINDS[a] && (mine(b) || sbBase(a, b)) && (v === 1 || v === -1)) o.like[k] = v; }
+  for (const [k, v] of Object.entries(isObj(s.removed) ? s.removed : {})) { const [a, b] = k.split(':'); if (SB_KINDS[a] && (mine(b) || sbBase(a, b)) && v === true) o.removed[k] = true; }
   if (s.tidy !== 1) for (const id of SB_LUNCH_COOKED) o.removed['lunch:' + id] = true;
   o.tidy = 1;
   // Dinner: 2 batches on a day (the second for the freezer), days eaten from the freezer, and what's in the freezer.
   for (const [k, v] of Object.entries(isObj(s.batch) ? s.batch : {})) if (ok(k) && v === 2) o.batch[k] = 2;
   for (const [k, v] of Object.entries(isObj(s.fromFrz) ? s.fromFrz : {})) if (ok(k) && v === true) o.fromFrz[k] = true;
-  for (const [id, n] of Object.entries(isObj(s.stock) ? s.stock : {})) { const c = clampInt(n, 0, 20); if (sbBase('dinner', id) && c) o.stock[id] = c; }
+  for (const [id, n] of Object.entries(isObj(s.stock) ? s.stock : {})) { const c = clampInt(n, 0, 20); if ((mine(id) || sbBase('dinner', id)) && c) o.stock[id] = c; }
   for (const [k, v] of Object.entries(isObj(s.eaten) ? s.eaten : {})) if (kk(k) && Array.isArray(v)) o.eaten[k] = v.filter(x => SLOT_IDS.includes(x)).slice(0, 3);
   return o;
+}
+// Once: version 100 could drop what you planned with your own meals when Rhythm started. It kept a full copy of
+// your data then ("rhythm.v1.unreadable-…"). Put back from it what is about your own meals and isn't set now.
+function sbRestoreMine() {
+  const MARK = STORE + '.restored-mine'; let keys = [];
+  try { if (localStorage.getItem(MARK)) return 0; keys = Object.keys(localStorage).filter(x => x.startsWith(STORE + '.unreadable-')).sort(); } catch (_) { return 0; }
+  if (!keys.length) return 0;
+  const S = sb(), my = v => typeof v === 'string' && /^my-/.test(v) && !!sbBase('dinner', v); let n = 0, any = false;
+  for (const key of keys) {
+    let o = null; try { o = JSON.parse(localStorage.getItem(key)); } catch (_) {} const c = o && isObj(o.sb) ? sbClean(o.sb) : null; if (!c) continue;
+    for (const [k, v] of Object.entries(c.plan.dinner)) if (my(v) && !S.plan.dinner[k] && !S.fromFrz[k]) { S.plan.dinner[k] = v; n++; if (c.batch[k]) S.batch[k] = c.batch[k]; }
+    for (const [v, ps] of Object.entries(c.custom.dinner)) if (my(v) && !S.custom.dinner[v]) { S.custom.dinner[v] = ps; any = true; }
+    for (const [k, v] of Object.entries(c.dayEdit)) if (my(v.id) && !S.dayEdit[k] && S.plan.dinner[k.split(':')[1]] === v.id) { S.dayEdit[k] = v; any = true; }
+    for (const f of ['like', 'removed']) for (const [k, v] of Object.entries(c[f])) if (my(k.split(':')[1]) && !(k in S[f])) { S[f][k] = v; any = true; }
+    for (const [id, x] of Object.entries(c.stock)) if (my(id) && !S.stock[id]) { S.stock[id] = x; any = true; }
+  }
+  if (n || any) { if (!save()) return 0; toast(n ? `🍽️ Put back ${plural(n, 'dinner')} you planned with your own meals` : '🍽️ Put back what you set for your own meals'); }
+  try { localStorage.setItem(MARK, '1'); } catch (_) {}
+  return n;
 }
 const SB_NEVER_START = ['popcorn', 'raisins', 'pomegranate', 'celery', 'persimmon'];
 const sb = () => { if (!state.sb) state.sb = sbClean({}); const S = state.sb; S.plan = S.plan || {}; S.custom = S.custom || {}; for (const k of SB_KIND_IDS) { S.plan[k] = S.plan[k] || {}; S.custom[k] = S.custom[k] || {}; } S.dayEdit = S.dayEdit || {};

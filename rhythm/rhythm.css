@@ -1656,3 +1656,20 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .sb-trow .sb-tt .sb-prow b { font-weight: 600; }
 .fx-list .fx-in-r { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
 .fx-in-r .fx-td-t { width: 100%; text-align: left; }
+/* Journey: topics with nothing yet on one line; the week that has only just begun */
+.jr-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; }
+.jr-empty small { color: var(--muted); font-size: 12.5px; margin-right: 2px; }
+.jr-empty .chip { padding: 4px 10px; font-size: 13px; }
+.jr-auto { margin: 2px 4px 6px; }
+
+/* Pom: header with its buttons on their own row, level and glow in one card, gifts on one line while empty */
+.pom-hd { min-width: 0; }
+.pom-hd .muted { display: block; }
+.pom-hd-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.how-pom summary { align-items: flex-start; }
+.how-pom summary > span:first-child { flex: 1; min-width: 0; }
+.how-pom summary .pp-bar { display: block; margin: 6px 0 4px; }
+.how-pom .hp-title { margin: 10px 0 4px; font-size: 15px; }
+.gift-shelf.slim .gs-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.gift-shelf.slim .gs-line small { color: var(--muted); font-size: 13px; }
+details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }

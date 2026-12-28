@@ -140,7 +140,7 @@ function yearBlocksCard(y, fixed) {
     const months = d3.range(12).map(m => { const w = Math.floor((kDiff(keyOf(jan1), keyOf(new Date(y, m, 1))) + off) / 7); return `<text x="${X0 + w * (cs + g)}" y="6.5" class="ch-lab ch-sm">${esc(dfmt(new Date(y, m, 1), { month: 'narrow' }))}</text>`; }).join('');
     const wd = ['M', '', 'W', '', 'F', '', 'S'].map((l, i) => l ? `<text x="0" y="${Y0 + i * (cs + g) + cs - .5}" class="ch-lab ch-sm">${l}</text>` : '').join('');
     const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
-    const lg = { move: [['#bfe6e3', 'a little'], [mcol(45), '45 min'], ['#11616b', '90 min or more']], sleep: [[mix('var(--calm)', 25), 'short night'], ['var(--calm)', '8 hours or more']], mood: QUADS.map(q => [q[2], q[1].toLowerCase()]),
+    const lg = { move: [['#bfe6e3', 'a little'], [mcol(45), '45 min'], ['#11616b', '90 min or more']], sleep: [[mix('var(--calm)', 25), 'short night'], ['var(--calm)', '8 hours or more']], mood: jrOneLegend ? [] : QUADS.map(q => [q[2], q[1].toLowerCase()]),
       meals: [[mix('var(--accent)', 40), 'some meals'], ['var(--accent)', 'all your meals']], craft: [['#b8466e', 'crafted (project colour)'], [mix('#b8466e', 20), 'rest day']], overall: [[mix('var(--accent)', 30), 'a few kind things'], ['var(--accent)', 'lots of kind things']] }[L];
     const best = perM.indexOf(Math.max(...perM)), bm = dfmt(new Date(y, best, 1), { month: 'long' });
     const topMood = Object.entries(moods).sort((a, b) => b[1] - a[1])[0];

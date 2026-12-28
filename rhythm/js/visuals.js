@@ -224,7 +224,7 @@ function drawWeb(P) {
 function spiralSection(y) {
   viz.spiral = { y };
   return `<section class="card"><h2>🌀 Seasons spiral <small>one turn per year</small></h2><div class="spiral" id="spiral"></div>
-    <div class="ylegend" style="margin-top:6px">${QUADS.map(q => `<span><i style="background:${q[2]}"></i>${q[1].toLowerCase()}</span>`).join('')}<span>bigger = more glow</span></div><p class="hint">Winter sits at the top, summer at the bottom. Tap a dot to open that day.</p></section>`;
+    <div class="ylegend" style="margin-top:6px">${(jrOneLegend ? [] : QUADS).map(q => `<span><i style="background:${q[2]}"></i>${q[1].toLowerCase()}</span>`).join('')}<span>bigger = more glow</span></div><p class="hint">Winter sits at the top, summer at the bottom. Tap a dot to open that day.</p></section>`;
 }
 function drawSpiral({ y }) {
   const el = document.getElementById('spiral'); if (!el) return;
