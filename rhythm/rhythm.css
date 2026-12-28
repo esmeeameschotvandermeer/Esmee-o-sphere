@@ -1440,3 +1440,7 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .sb-src { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .sb-del { margin-left: 4px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 8px; cursor: pointer; font-size: 14px; opacity: .6; }
 .sb-del:hover, .sb-del:focus-visible { opacity: 1; }
+/* Plan my week: filter chips in one row you can swipe */
+.sb-wfilter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 6px; }
+.sb-wfilter::-webkit-scrollbar { display: none; }
+.sb-wfilter .chip { flex: 0 0 auto; }
