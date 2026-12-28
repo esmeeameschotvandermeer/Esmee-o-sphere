@@ -401,21 +401,37 @@ function sbDinnerOpts(k) {
   if (fromF) return `<div class="sb-dopts"><button class="chip on" data-act="sb-frz" data-k="${k}" aria-pressed="true">🧊 From the freezer</button><small class="muted">Out of the freezer the evening before; no cooking, no shopping.</small></div>`;
   return `<div class="sb-dopts" role="group" aria-label="Batches">${b.frz ? `<button class="chip ${two ? '' : 'on'}" data-act="sb-batch" data-k="${k}" data-v="1" aria-pressed="${!two}">🍲 1 batch (4)</button><button class="chip ${two ? 'on' : ''}" data-act="sb-batch" data-k="${k}" data-v="2" aria-pressed="${two}">🍲🍲 2 batches (4 + 4 for the freezer)</button>` : '<small class="muted">Cooked fresh for 4 (doesn\'t freeze well).</small>'}${free > 0 ? `<button class="chip" data-act="sb-frz" data-k="${k}" aria-pressed="false">🧊 Take it from the freezer (${free})</button>` : ''}</div>`;
 }
+// The chosen day under the week: one row per meal kind; tap a row for its contents and buttons.
+function sbDayMeals(k) {
+  const tk = keyOf(today()), S = sb(); ui.sbDayOpen = ui.sbDayOpen || {};
+  const tot = SB_KIND_IDS.reduce((a, kd) => { const b = sbOf(kd, k); return a + (b ? b.kcal : 0); }, 0);
+  return `<div class="sb-dl"><h3>${esc(sbCap(dfmt(parseKey(k), { weekday: 'long', day: 'numeric', month: 'short' })))}${k === tk ? ' · today' : ''}${tot ? ` <small>≈ ${tot} kcal</small>` : ''}</h3>
+    <ul class="sb-dlist">${SB_KIND_IDS.map(kd => { const K = SB_KINDS[kd], b = sbOf(kd, k), ate = sbEaten(kd, k), open = !!ui.sbDayOpen[kd + ':' + k];
+      if (!b) return `<li class="sb-dle"><button class="sb-dlr" data-act="sb-cell" data-kind="${kd}" data-v="${k}"><span class="sb-re">${K.ico}</span><span class="sb-rt"><b class="muted">＋ Pick ${esc(K.what === 'snack box' ? 'a snack box' : K.what === 'dinner' ? 'a dinner' : 'a ' + K.what)}</b></span></button></li>`;
+      const h = sbHowMade(kd, k), note = ate ? '✓ eaten' : kd === 'dinner' ? (S.fromFrz[k] ? '🧊 from the freezer' : h && h.at ? `cook at ${h.at}${S.batch[k] === 2 && b.frz ? ' · ×2' : ''}` : '') : '';
+      return `<li class="${ate ? 'done' : ''} ${open ? 'open' : ''}"><button class="sb-dlr" data-act="sb-dl-open" data-kind="${kd}" data-v="${k}" aria-expanded="${open}"><span class="sb-re">${b.e}</span><span class="sb-rt"><b>${esc(b.n)}</b><small>${K.ico} ${esc(K.l)} · ≈ ${b.kcal} kcal${note ? ' · ' + note : ''}${b.edited ? ' · ✏️' : ''}</small></span><span class="sb-chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>
+        ${open ? `<div class="sb-dlx">${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}${kd === 'dinner' && !ate && k >= tk ? sbDinnerOpts(k) : ''}
+          <div class="btn-row">${ate ? `<span class="sb-ok">✓ Eaten</span><button class="btn sm soft" data-act="sb-uneat" data-kind="${kd}" data-k="${k}">Undo</button>` : `${k <= tk ? `<button class="btn primary sm" data-act="sb-eat" data-kind="${kd}" data-k="${k}">✓ Eaten</button>` : ''}<button class="btn sm" data-act="sb-edit" data-kind="${kd}" data-v="${b.id}" data-k="${k}">✏️ Change</button><button class="btn sm soft" data-act="sb-cell" data-kind="${kd}" data-v="${k}">⇄ Another one</button><button class="btn sm soft" data-act="sb-clear" data-kind="${kd}" data-k="${k}">Remove</button>`}</div></div>` : ''}</li>`; }).join('')}</ul></div>`;
+}
 function foodPrepTab() {
   const tk = keyOf(today()), days = sbWeekDays(), keys = days.map(keyOf), S = sb();
   const kind = SB_KINDS[ui.sbKind] ? ui.sbKind : (ui.sbKind = 'breakfast'), K = SB_KINDS[kind], P = S.plan[kind];
   if (!ui.sbFor || !keys.includes(ui.sbFor)) ui.sbFor = keys.includes(tk) ? tk : keys[0];
   const wkLabel = `${dfmt(days[0], { day: 'numeric', month: 'short' })} – ${dfmt(days[6], { day: 'numeric', month: 'short' })}`, until = sbUntilSat(ui.sbFor);
-  let h = keys.includes(tk) ? sbTodayCard(tk) : '';
-  // The kind switch and the week
-  h += `<div class="sb-kinds" role="tablist">${SB_KIND_IDS.map(id => `<button role="tab" class="chip ${id === kind ? 'on' : ''}" aria-selected="${id === kind}" data-act="sb-kind" data-v="${id}">${SB_KINDS[id].ico} ${SB_KINDS[id].l}</button>`).join('')}</div>`;
-  h += `<section class="card"><h2>📅 ${esc(K.l)} this week <small>${esc(wkLabel)}</small></h2>
-    <div class="periodbar sb-wkbar"><button class="navbtn" data-act="sb-wk" data-v="-1" aria-label="Previous week">‹</button><div class="period-label"><small>Tap a day, then pick below</small></div><button class="navbtn" data-act="sb-wk" data-v="1" aria-label="Next week">›</button></div>
-    <div class="sb-week">${days.map((dt, i) => { const k = keys[i], b = sbItem(kind, P[k]), ate = sbEaten(kind, k);
-      return `<button class="sb-day ${k === ui.sbFor ? 'on' : ''} ${k < tk ? 'past' : ''} ${k === tk ? 'today' : ''} ${ate ? 'ate' : ''}" data-act="sb-for" data-v="${k}" aria-pressed="${k === ui.sbFor}"><small>${esc(dfmt(dt, { weekday: 'short' }))}</small><span>${b ? b.e : '＋'}</span>${ate ? '<i>✓</i>' : ''}</button>`; }).join('')}</div>
-    <p class="sb-for">${(() => { const b = sbItem(kind, P[ui.sbFor]); return `<b>${esc(sbCap(sbDayName(ui.sbFor)))}:</b> ${b ? `${b.e} ${esc(b.n)} <button class="btn sm soft" data-act="sb-clear">Remove</button>` : '<span class="muted">nothing yet</span>'}`; })()}</p>
-    ${kind === 'dinner' ? sbDinnerOpts(ui.sbFor) : ''}
-    <div class="btn-row"><button class="btn sm primary" data-act="sb-week-open" data-v="${keyOf(days[0])}">🗓️ Plan this week step by step</button><button class="btn sm" data-act="sb-random">🎲 Fill the empty days for me</button>${keys.some(k => P[k]) ? '<button class="btn sm soft" data-act="sb-clear-wk">Clear the week</button>' : ''}</div></section>`;
+  // The whole week at the top: a column per day, a row per meal kind. Tap a day for its list, tap a cell to pick for it.
+  const dayKcal = k => SB_KIND_IDS.reduce((a, kd) => { const b = sbOf(kd, k); return a + (b ? b.kcal : 0); }, 0);
+  let h = `<section class="card sb-grid"><div class="sb-gh"><button class="navbtn" data-act="sb-wk" data-v="-1" aria-label="Previous week">‹</button><h2>📅 Your week <small>${esc(wkLabel)}</small></h2><button class="navbtn" data-act="sb-wk" data-v="1" aria-label="Next week">›</button></div>
+    <div class="sb-gt" role="grid" aria-label="Your meals this week">
+      <span></span>${days.map((dt, i) => { const k = keys[i]; return `<button class="sb-gd ${k === ui.sbFor ? 'on' : ''} ${k === tk ? 'today' : ''} ${k < tk ? 'past' : ''}" data-act="sb-for" data-v="${k}" aria-pressed="${k === ui.sbFor}"><small>${esc(dfmt(dt, { weekday: 'short' }))}</small><b>${dt.getDate()}</b></button>`; }).join('')}
+      ${SB_KIND_IDS.map(kd => `<button class="sb-gk ${kd === kind ? 'on' : ''}" data-act="sb-kind" data-v="${kd}" aria-label="${esc(SB_KINDS[kd].l)}">${SB_KINDS[kd].ico}</button>${keys.map(k => { const b = sbOf(kd, k), ate = sbEaten(kd, k);
+        return `<button class="sb-gc ${k === ui.sbFor ? 'col' : ''} ${k === ui.sbFor && kd === kind ? 'on' : ''} ${k < tk ? 'past' : ''} ${ate ? 'ate' : ''} ${b ? '' : 'empty'}" data-act="sb-cell" data-kind="${kd}" data-v="${k}" aria-label="${esc(SB_KINDS[kd].l)}, ${esc(sbDayName(k))}: ${b ? esc(b.n) : 'nothing yet'}">${b ? b.e : '＋'}${ate ? '<i>✓</i>' : ''}${kd === 'dinner' && b && sb().fromFrz[k] ? '<i class="frz">🧊</i>' : ''}</button>`; }).join('')}`).join('')}
+      <span class="sb-gkc">kcal</span>${keys.map(k => { const n = dayKcal(k); return `<span class="sb-gkc ${k === ui.sbFor ? 'col' : ''}">${n || ''}</span>`; }).join('')}
+    </div>
+    ${sbDayMeals(ui.sbFor)}
+    <div class="btn-row"><button class="btn sm primary" data-act="sb-week-open" data-v="${keyOf(days[0])}">🗓️ Plan this week step by step</button></div></section>`;
+  h += `<div class="sb-kinds" role="tablist" id="sb-pick">${SB_KIND_IDS.map(id => `<button role="tab" class="chip ${id === kind ? 'on' : ''}" aria-selected="${id === kind}" data-act="sb-kind" data-v="${id}">${SB_KINDS[id].ico} ${SB_KINDS[id].l}</button>`).join('')}</div>`;
+  h += `<p class="sb-for sb-forpick">${(() => { const b = sbItem(kind, P[ui.sbFor]); return `Picking ${esc(K.what)} for <b>${esc(sbDayName(ui.sbFor))}</b>: ${b ? `${b.e} ${esc(b.n)}` : '<span class="muted">nothing yet</span>'}`; })()}</p>
+    <div class="btn-row sb-kbtns"><button class="btn sm" data-act="sb-random">🎲 Fill empty days: ${esc(K.l.toLowerCase())}</button>${keys.some(k => P[k]) ? `<button class="btn sm soft" data-act="sb-clear-wk">Clear ${esc(K.l.toLowerCase())} this week</button>` : ''}</div>`;
   // Prep list and shopping for all three kinds
   const planned = keys.filter(k => SB_KIND_IDS.some(kd => S.plan[kd][k]));
   if (planned.length) {
@@ -482,10 +498,12 @@ document.addEventListener('click', e => {
     case 'sb-uneat': sbUneat(t.dataset.kind, t.dataset.k); toast('Undone'); break;
     case 'sb-kind': ui.sbKind = v; render(); break;
     case 'sb-wk': ui.sbWeek = addDays(ui.sbWeek || sbSunday(today()), 7 * Number(v)); ui.sbFor = null; render(); break;
-    case 'sb-for': ui.sbFor = v; render(); { const l = $('.sb-list'); if (l && l.scrollIntoView) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'sb-for': ui.sbFor = v; render(); break;
+    case 'sb-cell': ui.sbFor = v; ui.sbKind = t.dataset.kind; render(); { const l = $('#sb-pick'); if (l && l.scrollIntoView) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); } break;
+    case 'sb-dl-open': { ui.sbDayOpen = ui.sbDayOpen || {}; const key = t.dataset.kind + ':' + v; if (ui.sbDayOpen[key]) delete ui.sbDayOpen[key]; else ui.sbDayOpen[key] = true; render(); break; }
     case 'sb-pick': sbPick(kind, P[ui.sbFor] === v ? null : v, [ui.sbFor]); break;
     case 'sb-pick-wk': sbPick(kind, v, sbUntilSat(ui.sbFor)); break;
-    case 'sb-clear': sbPick(kind, null, [ui.sbFor]); break;
+    case 'sb-clear': sbPick(t.dataset.kind || kind, null, [t.dataset.k || ui.sbFor]); break;
     case 'sb-clear-wk': sbPick(kind, null, keys.filter(k => P[k])); break;
     case 'sb-random': {
       // Fill the open days (from today on) with options not used yet this week; for snacks, keep-a-week boxes first.
@@ -710,6 +728,16 @@ function sbScale(t, f) {
   if (!/^\d+(?:[.,]\d+)?\s?(?:g|ml)\b/.test(t)) o = o.replace(/^(\d+)(?=\s)/, n => { hit = true; return sbNum(Number(n) * f); });
   return hit ? o : `${sbNum(f)}× ${t}`;
 }
+// Grams: "20 g light cream cheese" has 20 g up front (a loose amount you can type); "2 slices bread (70 g)" is counted in pieces.
+const sbLeadG = t => { const m = /^(\d+(?:[.,]\d+)?)\s?(g|ml)\b/.exec(t || ''); return m ? [parseFloat(m[1].replace(',', '.')), m[2]] : null; };
+const sbAnyG = t => { const m = /(\d+(?:[.,]\d+)?)\s?(g|ml)\b/.exec(t || ''); return m ? [parseFloat(m[1].replace(',', '.')), m[2]] : null; };
+// An exchange keeps the weight of what it replaces: 20 g cream cheese ⇄ cottage cheese gives 20 g cottage cheese.
+function sbMatch(old, x) {
+  const og = old && sbAnyG(old.t), xg = sbLeadG(x.t);
+  if (!og || !xg || !xg[0] || og[0] === xg[0]) return x;
+  const f = og[0] / xg[0];
+  return { ...x, t: sbScale(x.t, f), kcal: Math.round(x.kcal * f), t0: x.t, k0: x.kcal, f };
+}
 function sbRange(kind, total) { const K = SB_KINDS[kind]; return total < K.lo ? ['light', K.lo - total] : total > K.hi ? ['heavy', total - K.hi] : ['ok', 0]; }
 const sbOk = (kind, n) => { const [s] = sbRange(kind, n); return s === 'ok' ? '✓' : '⚠️'; };
 function sbEditSheet() {
@@ -720,14 +748,15 @@ function sbEditSheet() {
     const i = S.pick.i, old = i != null ? S.parts[i] : null, after = x => total - (old ? old.kcal : 0) + x;
     h += `<p class="sb-ed-q">${old ? `Exchange <b>${esc(old.t)}</b> (${old.kcal} kcal) for:` : 'Add:'}</p>
       <div class="sb-filter">${Object.entries(SB_ROLE).map(([g, [e, l]]) => `<button class="chip ${g === S.g ? 'on' : ''}" data-act="sb-ed-g" data-v="${g}">${e} ${esc(l.split(':')[0])}</button>`).join('')}</div>
-      <ul class="sb-ed-lib">${SB_LIB.map((x, n) => [x, n]).filter(([x]) => x.g === S.g && !sbBlockedText(x.t)).map(([x, n]) => { const a = after(x.kcal);
+      ${old && sbAnyG(old.t) ? `<p class="muted sb-note">Loose products come in the same amount, ${sbAnyG(old.t).join(' ')}. You can change the grams afterwards.</p>` : ''}
+      <ul class="sb-ed-lib">${SB_LIB.map((x0, n) => [sbMatch(old, { t: x0.t, kcal: x0.kcal }), n, x0]).filter(([, , x0]) => x0.g === S.g && !sbBlockedText(x0.t)).map(([x, n]) => { const a = after(x.kcal);
         return `<li><button data-act="sb-ed-use" data-v="${n}"><span>${esc(x.t)}</span><small>${x.kcal} kcal · ${old ? (x.kcal >= old.kcal ? '+' : '−') + Math.abs(x.kcal - old.kcal) : '+' + x.kcal}</small><b>→ ${a} ${sbOk(kind, a)}</b></button></li>`; }).join('')}</ul>
       <p class="sb-ed-q">Or something of your own:</p>
       <div class="inline sb-ed-own"><input class="input" id="sb-own-t" maxlength="60" placeholder="What, e.g. 1 slice ontbijtkoek"><input class="input" id="sb-own-k" type="number" inputmode="numeric" min="0" max="2000" placeholder="kcal"><button class="btn" data-act="sb-ed-own">Use</button></div>
       <div class="btn-row"><button class="btn sm soft" data-act="sb-ed-back">‹ Back</button></div>`;
   } else {
-    h += `<ul class="sb-ed-parts">${S.parts.map((x, i) => `<li><span title="${esc(SB_ROLE[x.role][1])}">${SB_ROLE[x.role][0]}</span><b>${esc(x.t)}</b><small>${x.kcal}</small>
-      <span class="sb-ed-amt"><button class="sb-ed-b" data-act="sb-ed-amt" data-i="${i}" data-v="-1" aria-label="Less ${esc(x.t)}">½</button><button class="sb-ed-b" data-act="sb-ed-amt" data-i="${i}" data-v="1" aria-label="More ${esc(x.t)}">＋½</button></span><button class="sb-ed-b" data-act="sb-ed-swap" data-i="${i}" aria-label="Exchange ${esc(x.t)}">⇄</button><button class="sb-ed-b" data-act="sb-ed-del" data-i="${i}" aria-label="Remove ${esc(x.t)}">−</button></li>`).join('')}</ul>
+    h += `<ul class="sb-ed-parts">${S.parts.map((x, i) => `<li><span title="${esc(SB_ROLE[x.role][1])}">${SB_ROLE[x.role][0]}</span><b>${esc(x.t)}</b><small>${x.kcal} kcal</small>
+      <span class="sb-ed-ctl">${sbLeadG(x.t) ? `<label class="sb-ed-gr"><input type="number" inputmode="numeric" min="1" max="2000" step="5" value="${Math.round(sbLeadG(x.t)[0])}" data-ed-g="${i}" aria-label="How many ${sbLeadG(x.t)[1]} of ${esc(x.t.replace(/^\S+\s?(g|ml)\s/, ''))}"><span>${sbLeadG(x.t)[1]}</span></label>` : `<span class="sb-ed-amt"><button class="sb-ed-b" data-act="sb-ed-amt" data-i="${i}" data-v="-1" aria-label="Less ${esc(x.t)}">−½</button><button class="sb-ed-b" data-act="sb-ed-amt" data-i="${i}" data-v="1" aria-label="More ${esc(x.t)}">＋½</button></span>`}<button class="sb-ed-b" data-act="sb-ed-swap" data-i="${i}" aria-label="Exchange ${esc(x.t)}">⇄</button><button class="sb-ed-b" data-act="sb-ed-del" data-i="${i}" aria-label="Remove ${esc(x.t)}">−</button></span></li>`).join('')}</ul>
       <div class="btn-row"><button class="btn sm" data-act="sb-ed-add">＋ Add something</button>${dirty ? '<button class="btn sm soft" data-act="sb-ed-undo">Undo my changes</button>' : ''}</div>`;
     // Help to get back in range: top-ups when it's too light, lighter exchanges when it's too heavy.
     if (st === 'light') { const top = SB_LIB.map((x, n) => [x, n]).filter(([x]) => (kind === 'snack' ? 'pf' : 'pft').includes(x.g) && x.kcal >= by && x.kcal <= by + 70).sort((a, b) => a[0].kcal - b[0].kcal).slice(0, 4);
@@ -771,9 +800,9 @@ document.addEventListener('click', e => {
       x.f = f; x.t = sbScale(x.t0, f); x.kcal = Math.round(x.k0 * f); break; }
     case 'sb-ed-g': S.g = v; break;
     case 'sb-ed-back': S.pick = null; break;
-    case 'sb-ed-use': { const x = lib(v); if (!x) break; if (S.pick && S.pick.i != null) S.parts[S.pick.i] = x; else S.parts.push(x); S.pick = null; break; }
+    case 'sb-ed-use': { const x = lib(v); if (!x) break; if (S.pick && S.pick.i != null) S.parts[S.pick.i] = sbMatch(S.parts[S.pick.i], x); else S.parts.push(x); S.pick = null; break; }
     case 'sb-ed-use-add': { const x = lib(v); if (x) S.parts.push(x); break; }
-    case 'sb-ed-use-swap': { const x = lib(v); if (x) S.parts[i] = x; break; }
+    case 'sb-ed-use-swap': { const x = lib(v); if (x) S.parts[i] = sbMatch(S.parts[i], x); break; }
     case 'sb-ed-own': { const tt = str(($('#sb-own-t') || {}).value, 60), k = clampInt(($('#sb-own-k') || {}).value, 0, 2000);
       if (!tt || k == null) { toast('Fill in what it is and how many kcal.'); return; }
       const x = { role: S.g, t: tt, kcal: k, buy: [tt], r: null }; if (S.pick && S.pick.i != null) S.parts[S.pick.i] = x; else S.parts.push(x); S.pick = null; break; }
@@ -785,6 +814,16 @@ document.addEventListener('click', e => {
     default: return;
   }
   renderSheet();
+});
+
+// Typing grams: the kcal follow (from the amount the item started with).
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-ed-g]'); if (!el || !sheet || sheet.kind !== 'sb-edit') return;
+  const x = sheet.parts[Number(el.dataset.edG)]; if (!x) return;
+  if (x.t0 == null) { x.t0 = x.t; x.k0 = x.kcal; x.f = 1; }
+  const g0 = sbLeadG(x.t0), n = Math.max(1, Math.min(2000, Math.round(Number(el.value) || 0)));
+  if (!g0 || !n) return;
+  x.f = n / g0[0]; x.t = x.f === 1 ? x.t0 : sbScale(x.t0, x.f).replace(/^\d+/, String(n)); x.kcal = Math.round(x.k0 * x.f); renderSheet();
 });
 
 /* ---------- Plan my week: breakfasts, lunches and snack boxes in one go ---------- */

@@ -232,7 +232,7 @@ function fxNextUp() {
   const still = q && n && n.ref === q.ref;
   const heads = soon ? `<small class="fx-nu-h">⏳ ${esc(fmtGap(toMin(soon.at) - now))} until ${esc(soon.ico)} ${esc(fxText(soon.t))}</small>` : '';
   if (!q) return `<section class="card fx-nu empty"><span class="fx-nu-i">🌿</span><div class="fx-nu-t"><small>Next up</small><b>Nothing waiting right now</b>${heads}</div><button class="btn sm" data-act="nav" data-view="plan">📋 Plan</button></section>`;
-  return `<section class="card fx-nu ${still ? 'still' : ''}"><span class="fx-nu-i">${esc(q.ico)}</span><div class="fx-nu-t"><small>${still ? 'Still waiting for you' : 'Next up'}</small><b>${esc(q.t)}</b>${heads}</div>
+  return `<section class="card fx-nu ${still ? 'still' : ''}"><span class="fx-nu-i">${esc(q.ico)}</span><div class="fx-nu-t"><small>${still ? '⏳ Still waiting' : 'Next up'}</small><b>${esc(q.t)}</b>${heads}</div>
     <button class="btn primary sm" data-act="fx-one" aria-label="Do it: ${esc(q.t)}">▶ Do it</button><button class="btn sm" data-act="fx-nu-start" aria-label="Start 5 minutes on ${esc(q.t)}">⏱️ 5 min</button></section>`;
 }
 // Folded sections, closed at first; Rhythm remembers how you left them (see the toggle listener below).
@@ -242,8 +242,12 @@ function fxFocusFold() {
   return fold('fxfocus', '🧭 Focus', esc(st), fxNowCard() + fxMustCard(), false);
 }
 function fxLookFold() {
-  const body = fxLookCards(); if (!body) return '';
-  const st = [/fx-week-c/.test(body) ? '🗓️ your week is ready' : '', /fx-memo/.test(body) ? '💡 what helped before' : '', /fx-help/.test(body) ? '🌟 what helped today?' : '', /fx-try/.test(body) ? '🎯 this week\'s try' : ''].filter(Boolean).join(' · ');
+  // Letters from Pom live here too, with everything else that looks back.
+  const wk = typeof letterWeek === 'function' ? letterWeek() : null, mlk = typeof letterMonth === 'function' ? letterMonth() : null;
+  const pn = pomOn() ? esc(pomName()) : '', lr = (act, k, ico, t, sub) => `<button class="fx-letter" data-act="${act}" data-k="${k}"><span>${ico}</span><span><b>${t}</b><small>${sub}</small></span><span class="dsf-a">›</span></button>`;
+  const newL = [wk && state.letterSeen !== wk ? lr('letter', wk, '✉️', pn ? `A letter from ${pn}` : 'Your week', 'three things noticed about your week') : '', mlk && state.monthLetterSeen !== mlk ? lr('mletter', mlk, '📜', pn ? `A month letter from ${pn}` : 'Your month in a letter', `a look back at ${esc(dfmt(parseKey(mlk + '-01'), { month: 'long' }))}`) : ''].filter(Boolean);
+  const body = newL.join('') + fxLookCards(); if (!body) return '';
+  const st = [newL.length ? `✉️ ${newL.length} new` : '', /fx-week-c/.test(body) ? '🗓️ your week is ready' : '', /fx-memo/.test(body) ? '💡 what helped before' : '', /fx-help/.test(body) ? '🌟 what helped today?' : '', /fx-try/.test(body) ? '🎯 this week\'s try' : ''].filter(Boolean).join(' · ');
   return fold('fxlook', '🌟 Look back', st, body, false);
 }
 function fxNowCard() {

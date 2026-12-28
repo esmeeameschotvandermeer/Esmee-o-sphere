@@ -11,9 +11,9 @@ const spoonRow = n => '🥄'.repeat(n);
 function spoonCard(k) {
   if (k !== keyOf(today())) return '';
   const s = spoonsOf(k), pick = sel => `<div class="spoons" role="group" aria-label="Spoons today">${[1, 2, 3, 4, 5].map(n => `<button class="spoon ${sel === n ? 'on' : ''}" data-act="nx-spoon" data-v="${n}" aria-pressed="${sel === n}" aria-label="${n} ${n === 1 ? 'spoon' : 'spoons'}: ${SPOON_WORDS[n]}"><span>${spoonRow(n)}</span><small>${n}</small></button>`).join('')}</div>`;
-  if (!s || ui.spoonEdit) return `<section class="card nx-spoon-card"><b>🥄 How many spoons do you have today?</b><small class="muted">Your energy for the day, from 1 to 5. Today adjusts to it.</small>${pick(s)}</section>`;
+  if (!s || ui.spoonEdit) return `<section class="card nx-spoon-card slim" title="Your energy for the day, from 1 to 5. Today adjusts to it."><b>🥄 Spoons today?</b>${pick(s)}</section>`;
   if (s <= 2) return `<section class="card nx-spoon-card low"><div class="row"><div><b>${spoonRow(s)} A low-spoon day</b><small>Today only asks for meals, water and rest. Everything else can wait. ${pomOn() ? `${esc(pomName())} thinks that's plenty.` : 'That\'s plenty.'}</small></div><button class="btn sm soft" data-act="nx-spoon-edit">Change</button></div></section>`;
-  return `<button class="nx-spoon-chip" data-act="nx-spoon-edit" aria-label="Change today's spoons">${spoonRow(s)} <span>${SPOON_WORDS[s]} today</span></button>`;
+  return ''; // shown as 🥄 n next to the date, in Pom's scene
 }
 
 /* ================= Pattern finder: plain sentences ================= */

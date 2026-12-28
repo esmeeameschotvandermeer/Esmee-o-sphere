@@ -1,0 +1,99 @@
+// Rhythm: Today made calmer, and Meal prep's week grid and amounts.
+// Sleep in one place, Today so far as tiles, spoons as a badge, a slim tip, letters in Look back,
+// "still waiting", the trio, hard day and Move; exchanges that keep the weight, typing grams, the week grid and day list.
+// Run from the repository root: node tests/rhythm-today.js [screenshot folder]   (needs Playwright with Chromium)
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..'), SHOTS = process.argv[2], TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split(/[?#]/)[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
+let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l); if (!c) fail++; };
+const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(SHOTS, n), fullPage: true }); };
+(async () => {
+  await new Promise(r => server.listen(0, r)); const B = `http://localhost:${server.address().port}/rhythm/rhythm.html`;
+  const br = await chromium.launch(), ctx = await br.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: true });
+  // A fixed morning, so the sleep question and "I'm awake" show.
+  await ctx.addInitScript(() => { const T = new Date(); T.setHours(8, 15, 0, 0); const off = T.getTime() - Date.now(), D = Date;
+    window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
+    navigator.vibrate = () => true; });
+  const errs = [];
+  const P = await ctx.newPage(); P.on('pageerror', e => errs.push(e.message));
+  await P.goto(B); await P.waitForFunction(() => typeof booted !== 'undefined' && booted); await P.waitForTimeout(900);
+  await P.evaluate(() => { state.settings.introSeen = true; state.settings.windDown.wake = '07:00'; RX.news = RX_VER; rxSave(); save(); while (sheet) closeSheet(); ui.view = 'day'; render(); window.scrollTo(0, 0); });
+
+  // T1. Sleep in one place
+  const sl = await P.evaluate(() => ({ scene: !!document.querySelector('.sc-bubble [data-act="gp-open"]'), awakeScene: !!document.querySelector('.sc-bubble [data-act="awake-now"]'),
+    rows: [...document.querySelectorAll('.dsf .dsf-r')].filter(r => /Sleep/.test(r.textContent)).length, awakeRow: !!document.querySelector('.dsf [data-act="awake-now"]') }));
+  check('the morning sleep question has "I\'m awake" next to "Log sleep"', sl.scene && sl.awakeScene);
+  check('Today so far has one sleep row, without a second "I\'m awake"', sl.rows === 1 && !sl.awakeRow);
+  check('the morning routine skips "Last night" once sleep is logged', await P.evaluate(() => { const d = dayOf(keyOf(today()), true); d.sleep = { bed: '23:00', wake: '07:00', h: 8 }; save(); openMorning(); const st = sheet && sheet.steps; closeSheet(); delete d.sleep; save(); render(); return Array.isArray(st) ? !st.includes('body') : true; }));
+
+  // T2. Tiles
+  const tl = await P.evaluate(() => ({ n: document.querySelectorAll('.dsf-tiles .dsf-r').length, names: [...document.querySelectorAll('.dsf-tiles .dsf-r b')].map(b => b.textContent) }));
+  check('Today so far shows Food, Feelings, Move and Moments as tiles', tl.n >= 4 && ['Food', 'Feelings', 'Move', 'Moments'].every(n => tl.names.includes(n)));
+  check('…two per row', await P.evaluate(() => { const r = [...document.querySelectorAll('.dsf-tiles .dsf-r')].map(x => x.getBoundingClientRect()); return Math.abs(r[0].top - r[1].top) < 2 && r[1].left > r[0].right; }));
+  const hToday = await P.evaluate(() => document.body.scrollHeight);
+  check('Today is shorter than before (was about 2,230 px)', hToday < 1900);
+
+  // T3. Spoons
+  check('before you answer, spoons are one slim row', await P.evaluate(() => { const c = document.querySelector('.nx-spoon-card'); return !!c && c.classList.contains('slim') && c.offsetHeight < 80; }));
+  await P.click('[data-act="nx-spoon"][data-v="4"]'); await P.waitForTimeout(200);
+  check('after you answer, a small 🥄 4 sits next to the date', await P.evaluate(() => !document.querySelector('.nx-spoon-card') && /🥄 4/.test((document.querySelector('.sc-top .sc-spoon') || {}).textContent || '')));
+  await P.click('.sc-spoon'); await P.waitForTimeout(150);
+  check('…and tapping it lets you change it', await P.$('.nx-spoon-card') !== null);
+  await P.click('[data-act="nx-spoon"][data-v="4"]'); await P.waitForTimeout(150);
+
+  // T4. A slimmer tip
+  await P.evaluate(() => { RX.used = {}; RX.no = {}; RX.tipDay = null; rxSave(); render(); });
+  check('the "Try something new" tip is slim', await P.evaluate(() => { const c = document.querySelector('.rx-tip'); return !!c && c.offsetHeight < 150; }));
+
+  // T5. Letters in Look back
+  const lt = await P.evaluate(() => { const wk = typeof letterWeek === 'function' ? letterWeek() : null; if (!wk) return null; state.letterSeen = null; save(); render();
+    return { inDay: !!document.querySelector('.dsf [data-act="letter"]'), inLook: !!document.querySelector('[data-fold="fxlook"] [data-act="letter"]'), status: (document.querySelector('[data-fold="fxlook"] summary') || {}).textContent || '' }; });
+  if (lt) { check('the letter from Pom is in 🌟 Look back, not in Today so far', !lt.inDay && lt.inLook); check('…and Look back says "✉️ 1 new"', /✉️ 1 new/.test(lt.status)); }
+  else check('no letter this week (nothing to move)', true);
+
+  // T6–T8
+  check('"Still waiting" has a short label', await P.evaluate(() => { const s = document.querySelector('.fx-nu.still small'); return !s || /^⏳ Still waiting$/.test(s.textContent.trim()); }));
+  check('today\'s trio cards are solid, not dashed', await P.evaluate(() => { const t = document.querySelector('.trio-i:not(.on)'); return !t || getComputedStyle(t).borderTopStyle === 'solid'; }));
+  check('"Hard day?" is a soft button', await P.evaluate(() => { const h = document.querySelector('.dsf-hard'); return !!h && getComputedStyle(h).backgroundColor !== 'rgba(0, 0, 0, 0)'; }));
+  await shot(P, 'today.png');
+  // T9
+  await P.evaluate(() => { ui.view = 'move'; render(); });
+  check('Move\'s "Bingo and weight" has an arrow that shows it opens', await P.evaluate(() => { const s = document.querySelector('.mv-more > summary'); return !!s && getComputedStyle(s, '::after').content.includes('▸'); }));
+
+  // Meal prep: exchanges keep the weight, and grams can be typed
+  await P.evaluate(() => { ui.view = 'day'; render(); sbEditOpen('breakfast', 'frittata', keyOf(today())); });
+  const ci = await P.evaluate(() => sheet.parts.findIndex(x => /^20 g light cream cheese/.test(x.t)));
+  await P.click(`[data-act="sb-ed-swap"][data-i="${ci}"]`); await P.waitForTimeout(100);
+  check('exchanging 20 g cream cheese offers 20 g cottage cheese', await P.evaluate(() => [...document.querySelectorAll('.sb-ed-lib li span')].some(x => x.textContent === '20 g cottage cheese')));
+  const cc = await P.evaluate(() => SB_LIB.findIndex(x => x.t === '100 g cottage cheese'));
+  await P.click(`[data-act="sb-ed-use"][data-v="${cc}"]`); await P.waitForTimeout(100);
+  check('…and uses it with its own kcal (19 for 20 g)', await P.evaluate(i => sheet.parts[i].t === '20 g cottage cheese' && sheet.parts[i].kcal === 19, ci));
+  check('pieces keep the −½ / ＋½ steps, loose amounts get a grams field', await P.evaluate(i => !!document.querySelector(`[data-ed-g="${i}"]`) && document.querySelectorAll('[data-act="sb-ed-amt"]').length >= 2, ci));
+  await P.fill(`[data-ed-g="${ci}"]`, '50'); await P.dispatchEvent(`[data-ed-g="${ci}"]`, 'change'); await P.waitForTimeout(100);
+  check('typing 50 g gives 50 g cottage cheese at 48 kcal', await P.evaluate(i => sheet.parts[i].t === '50 g cottage cheese' && sheet.parts[i].kcal === 48, ci));
+  check('the total follows', await P.evaluate(() => /\b(\d+) kcal/.test(document.querySelector('.sb-ed-total b').textContent) && Number(document.querySelector('.sb-ed-total b').textContent.match(/\d+/)[0]) === sbSum(sheet.parts)));
+  await P.click('[data-act="sb-ed-save"][data-v="day"]'); await P.waitForTimeout(150);
+  check('saved for today: the plan shows 50 g cottage cheese', await P.evaluate(() => sbOf('breakfast', keyOf(today())).parts.some(x => x.t === '50 g cottage cheese')));
+
+  // Meal prep: the week grid and the day list
+  await P.evaluate(() => { const S = sb(), w = sbWeekDays().map(keyOf); S.plan.lunch[w[2]] = 'bento'; S.plan.dinner[w[2]] = 'bolognese'; S.plan.snack[w[3]] = 'banana-pudding'; save();
+    ui.view = 'food'; ui.fdTab = 'prep'; ui.sbFor = keyOf(today()); ui.sbDayOpen = {}; render(); window.scrollTo(0, 0); });
+  const g = await P.evaluate(() => ({ heads: document.querySelectorAll('.sb-gd').length, cells: document.querySelectorAll('.sb-gc').length, rows: document.querySelectorAll('.sb-gk').length,
+    top: document.querySelector('#main > *:not(.fd-tabs):not(nav)') && document.querySelector('.sb-grid') && document.querySelector('.sb-grid').getBoundingClientRect().top < 260, oldToday: !!document.querySelector('.fd-prep .sb-today, #main .sb-today') }));
+  check('Meal prep opens with the week: 7 days × 4 meal kinds', g.heads === 7 && g.cells === 28 && g.rows === 4 && g.top);
+  check('…without the big "today\'s prepped food" card', !g.oldToday);
+  check('each day shows its kcal', await P.evaluate(() => { const k = keyOf(today()), i = sbWeekDays().map(keyOf).indexOf(k); return Number(document.querySelectorAll('.sb-gkc')[i + 1].textContent) === SB_KIND_IDS.reduce((a, kd) => a + ((sbOf(kd, k) || {}).kcal || 0), 0); }));
+  const w2 = await P.evaluate(() => sbWeekDays().map(keyOf)[2]);
+  await P.click(`.sb-gd[data-v="${w2}"]`); await P.waitForTimeout(150);
+  check('tapping a day shows its meals underneath', await P.evaluate(() => { const t = document.querySelector('.sb-dl').textContent; return /Lunch bento box/.test(t) && /Bolognese/.test(t) && document.querySelectorAll('.sb-dlist li').length === 4; }));
+  await P.click(`.sb-dlist [data-act="sb-dl-open"][data-kind="dinner"]`); await P.waitForTimeout(150);
+  check('a meal row opens with its contents and buttons', await P.evaluate(() => { const o = document.querySelector('.sb-dlist li.open'); return !!o && !!o.querySelector('.sb-parts') && !!o.querySelector('[data-act="sb-edit"]') && !!o.querySelector('.sb-dopts'); }));
+  await P.click(`.sb-gc[data-kind="snack"][data-v="${w2}"]`); await P.waitForTimeout(300);
+  check('tapping a cell gets the options ready for that day and meal kind', await P.evaluate(d => ui.sbFor === d && ui.sbKind === 'snack' && /snack box for/.test(document.querySelector('.sb-forpick').textContent), w2));
+  await shot(P, 'prep-grid.png');
+
+  check('no errors on the page', !errs.length); if (errs.length) console.log(errs);
+  await br.close(); server.close();
+  console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);
+})();

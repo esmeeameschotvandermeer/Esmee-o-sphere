@@ -1487,3 +1487,99 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .linkish { background: none; border: 0; padding: 0; color: var(--accent, #8a3ffc); text-decoration: underline; font: inherit; cursor: pointer; }
 .rx-flash { animation: rx-flash 0.8s ease-in-out 3; border-radius: 12px; }
 @keyframes rx-flash { 50% { box-shadow: 0 0 0 4px var(--accent); } }
+/* ✏️ Change: type the grams */
+.sb-ed-gr { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border); border-radius: 10px; padding: 2px 6px; background: var(--surface); }
+.sb-ed-gr input { width: 52px; border: 0; background: transparent; font: inherit; text-align: right; color: inherit; padding: 4px 0; }
+.sb-ed-gr span { color: var(--muted); font-size: 13px; }
+/* ✏️ Change: item on the first line, its controls (amount, exchange, remove) on the second */
+.sb-ed-parts li { grid-template-columns: 1.6em 1fr auto; row-gap: 4px; padding: 6px 0 8px; border-bottom: 1px dashed var(--border); }
+.sb-ed-parts li:last-child { border-bottom: 0; }
+.sb-ed-ctl { grid-column: 2 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.sb-ed-amt .sb-ed-b { width: 46px; }
+.sb-ed-amt .sb-ed-b { width: auto; min-width: 46px; padding: 0 10px; white-space: nowrap; font-size: .95rem; }
+/* Meal prep: the week as a grid, and the chosen day underneath */
+.sb-grid { padding: 12px 10px; }
+.sb-gh { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.sb-gh h2 { margin: 0; font-size: 1.05rem; text-align: center; display: flex; flex-direction: column; }
+.sb-gh h2 small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.sb-gt { display: grid; grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; align-items: center; }
+.sb-gd, .sb-gk, .sb-gc { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.sb-gd { display: flex; flex-direction: column; align-items: center; padding: 4px 0; border-radius: 10px; }
+.sb-gd small { font-size: 11px; color: var(--muted); }
+.sb-gd b { font-size: 14px; }
+.sb-gd.today b { color: var(--accent-strong, var(--accent)); text-decoration: underline; text-underline-offset: 3px; }
+.sb-gd.on { background: var(--accent-soft); }
+.sb-gk { font-size: 17px; height: 40px; border-radius: 10px; }
+.sb-gk.on { background: var(--surface-2); }
+.sb-gc { position: relative; height: 40px; border-radius: 10px; background: var(--surface-2); font-size: 20px; display: flex; align-items: center; justify-content: center; }
+.sb-gc.empty { background: transparent; border: 1px dashed var(--border); color: var(--muted); font-size: 14px; }
+.sb-gc.col { box-shadow: inset 0 0 0 1px var(--accent-soft); background-color: var(--accent-soft); }
+.sb-gc.empty.col { background: var(--accent-soft); }
+.sb-gc.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.sb-gc.past { opacity: .55; }
+.sb-gc i { position: absolute; right: 2px; bottom: 0; font-style: normal; font-size: 10px; font-weight: 700; color: var(--accent-strong, var(--accent)); }
+.sb-gc i.frz { left: 2px; right: auto; top: 0; bottom: auto; }
+.sb-gkc { font-size: 10.5px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.sb-gkc.col { color: inherit; font-weight: 600; }
+.sb-dl { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.sb-dl h3 { margin: 0 0 6px; font-size: 15px; }
+.sb-dl h3 small { color: var(--muted); font-weight: 400; }
+.sb-dlist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.sb-dlist li { border-radius: 12px; background: var(--surface-2); }
+.sb-dlist li.dle, .sb-dlist .sb-dle { background: transparent; border: 1px dashed var(--border); }
+.sb-dlist li.done .sb-rt b { text-decoration: line-through; text-decoration-color: var(--muted); }
+.sb-dlr { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 8px 10px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.sb-dlx { padding: 0 10px 10px; }
+.sb-forpick { margin: 4px 2px 6px; }
+.sb-kbtns { margin-bottom: 10px; }
+/* ---------- Today, round 2 ---------- */
+/* T2: Today so far as tiles, two per row */
+.dsf-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.dsf-tiles .dsf-r { flex-direction: column; align-items: flex-start; gap: 4px; border: 1px solid var(--border) !important; border-radius: 14px; padding: 10px 12px; background: var(--surface); min-height: 86px; text-align: left; }
+.dsf-tiles .dsf-r .dsf-i { width: auto; text-align: left; font-size: 1.35rem; }
+.dsf-tiles .dsf-r .dsf-a { display: none; }
+.dsf-tiles .dsf-r .dsf-t small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; }
+.dsf-tiles .dsf-r.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)) !important; background: var(--accent-soft); }
+.dsf-tiles .dsf-r:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
+/* T1: one sleep row with I'm awake in it */
+.dsf-sleep .dsf-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sc-btns { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+/* T3: spoons */
+.sc-spoon { margin-left: 8px; border: 0; border-radius: 99px; padding: 2px 8px; background: rgba(255,255,255,.75); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.night .sc-spoon, .dusk .sc-spoon { background: rgba(36,28,72,.7); }
+.nx-spoon-card.slim { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.nx-spoon-card.slim > b { flex: none; font-size: 14px; }
+.nx-spoon-card.slim .spoons { flex: 1; gap: 4px; }
+.nx-spoon-card.slim .spoon { padding: 4px 2px; border-width: 1.5px; }
+.nx-spoon-card.slim .spoon span { display: none; }
+.nx-spoon-card.slim .spoon small { font-size: 15px; }
+/* T4: a slimmer tip */
+.rx-tip { padding: 10px 12px; align-items: center; }
+.rx-tip .rx-e { font-size: 22px; }
+.rx-tip b { margin: 0 0 6px; font-size: 14px; line-height: 1.35; }
+.rx-tip b small { display: inline; font-weight: 700; color: var(--muted); font-size: 12px; }
+.rx-tb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rx-tb .linkish { font-size: 13px; margin-left: 4px; }
+/* T5: letters in Look back */
+.fx-letter { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--rasp-soft, var(--accent-soft)); border: 0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; color: inherit; font: inherit; cursor: pointer; }
+.fx-letter > span:first-child { font-size: 22px; }
+.fx-letter > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.fx-letter small { color: var(--muted); font-size: 12.5px; }
+/* T6: still waiting — the task gets the full width, the buttons go below */
+.fx-nu.still { flex-wrap: wrap; }
+.fx-nu.still .fx-nu-t { flex: 1 1 calc(100% - 50px); }
+.fx-nu.still .fx-nu-t b { -webkit-line-clamp: 3; }
+.fx-nu.still > .btn:first-of-type { margin-left: 42px; }
+/* T7: today's trio as solid cards that fill in when done */
+.trio-i:not(.on) { border: 1.5px solid var(--border) !important; background: var(--surface) !important; }
+/* T8: hard day as a soft button */
+.dsf-hard { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); text-align: center; opacity: 1; font-size: 14px; }
+.dsf-hard.on { background: #fff1c9; color: #5a4300; }
+/* T9: Move's "Bingo and weight" clearly opens */
+.mv-more > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.mv-more > summary::-webkit-details-marker { display: none; }
+.mv-more > summary::after { content: '▸'; color: var(--muted); transition: transform .2s; }
+.mv-more[open] > summary::after { transform: rotate(90deg); }
+.dsf-tiles .dsf-r .dsf-t { width: 100%; }
+.dsf-tiles .dsf-r .dsf-t small { white-space: normal; }
+.set-more.mv-more > summary { flex-direction: row; text-align: left; padding: 2px 0; }
