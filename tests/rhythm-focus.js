@@ -74,8 +74,8 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('must holds at most three: the fourth goes to could', await P.evaluate(() => fxTodos('today').filter(x => x.b === 'must').length === 3 && fxTodos('today').filter(x => x.b === 'could').length === 1));
   await P.click(`[data-act="fx-sort"][data-id="${ids[4]}"][data-v="tomorrow"]`);
   check('tomorrow moves it to coming up', await P.evaluate(() => fxTodos('later').length === 1));
-  await P.fill('[data-fx-add="bonus"]', 'Bake cookies'); await P.press('[data-fx-add="bonus"]', 'Enter');
-  check('things can be added straight to a bucket', await P.evaluate(() => fxTodos('today').some(x => x.b === 'bonus' && x.t === 'Bake cookies')));
+  await P.fill('#fx-dump', 'Bake cookies'); await P.click('.fx-dump-to [data-act="fx-dump-add"][data-v="bonus"]');
+  check('the one brain dump line can put things straight into a bucket for today', await P.evaluate(() => fxTodos('today').some(x => x.b === 'bonus' && x.t === 'Bake cookies')));
   await shot(P, 'plan.png');
   await P.click(`.fx-today [data-act="fx-td-tick"][data-id="${ids[0]}"]`);
   check('ticking a to-do marks it done today', await P.evaluate(id => fxTd(id).done === keyOf(today()), ids[0]));
@@ -83,6 +83,9 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   // 5. Item sheet: reminder time, then the reminder rings
   await P.click(`.fx-today [data-act="fx-td-open"][data-id="${ids[1]}"]`);
   check('a to-do opens with where and when', await P.$('#fx-it-t') !== null && await P.$('#fx-it-at') !== null);
+  { const thu = await P.evaluate(() => keyOf(addDays(today(), 3))); await P.click(`[data-act="fx-it-day"][data-v="${thu}"]`);
+    check('…and can be planned for any of the next days', await P.evaluate(([id, d]) => fxTd(id).day === d, [ids[1], thu]));
+    await P.click(`[data-act="fx-it-day"][data-v="${await P.evaluate(() => keyOf(today()))}"]`); }
   await P.evaluate(() => { const i = document.getElementById('fx-it-at'); i.value = nowHM(); i.dispatchEvent(new Event('change', { bubbles: true })); });
   check('a reminder time is saved', await P.evaluate(id => fxTd(id).at === nowHM(), ids[1]));
   await P.click('[data-act="close"]');
@@ -92,10 +95,13 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   // 6. Move it, don't fail it: yesterday's plan
   await P.evaluate(() => { const y = keyOf(addDays(today(), -1)); fx().todos.push({ id: 'old1', t: 'Sort the post', b: 'must', day: y, mv: 2 }); save(); render(); });
   check('things from before ask where they go now, without blame', await P.$('.fx-old') !== null && !/you failed|missed|overdue/i.test(await P.textContent('.fx-old')));
+  check('from before: one tap for Today, the rest behind ⋯', await P.$('.fx-old [data-act="fx-mv"][data-id="old1"][data-v="today"]') !== null && await P.$('.fx-old [data-act="fx-mv"][data-id="old1"][data-v="tomorrow"]') === null);
+  await P.click('[data-act="fx-old-more"][data-id="old1"]');
   await P.click('[data-act="fx-mv"][data-id="old1"][data-v="tomorrow"]');
   check('moving it counts as moved, not failed', await P.evaluate(() => fxTd('old1').day === keyOf(addDays(today(), 1)) && fxTd('old1').mv === 3));
   await P.evaluate(() => { fxTd('old1').day = keyOf(addDays(today(), -1)); save(); render(); });
   check('after moving three times, it offers to make it smaller or let it go', /keeps moving/.test(await P.textContent('.fx-old')));
+  await P.evaluate(() => { ui.fxOldOpen = { old1: true }; render(); });
   await P.click('[data-act="fx-mv"][data-id="old1"][data-v="go"]');
   check('let it go removes it, with undo', await P.evaluate(() => !fxTd('old1')) && /Undo/.test(await P.textContent('#toast-root')));
 

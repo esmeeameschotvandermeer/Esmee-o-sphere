@@ -130,7 +130,8 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('the Plan tab has a 🍳 Food group in Today', await P.$('.fx-bucket.food') !== null);
   check('it lists making the chili with a time', /19:00/.test(await P.textContent('.fx-bucket.food')) && /Make chili con carne/.test(await P.textContent('.fx-bucket.food')));
   check('food doesn\'t count toward the musts', await P.evaluate(() => fxTodos('today').every(x => !/chili/i.test(x.t))));
-  check('the day schedule mixes anchors and food', await P.$('.sb-daycard') !== null && /Make chili/.test(await P.textContent('.sb-daycard')));
+  check('the day schedule mixes anchors and food, folded', await P.$('[data-fold="fxday"]') !== null && /Make chili/.test(await P.textContent('[data-fold="fxday"]')));
+  check('the Food group on Plan shows only what to make or cook, not the eating', await P.evaluate(() => { const r = [...document.querySelectorAll('.fx-bucket.food .sb-trow')].map(x => x.textContent); return r.length > 0 && r.every(t => !/^\S*\s*(Breakfast|Lunch|Snack box|Dinner):/.test(t.replace(/^\d\d:\d\d|^now/, '').trim())); }));
   await shot(P, 'plan-food.png');
   await P.click(`.fx-bucket.food [data-act="sb-task"][data-v="mk:lunch:${await P.evaluate(() => keyOf(addDays(today(), 1)))}"]`);
   check('ticking it marks it made', await P.evaluate(() => sb().packed['lunch:' + keyOf(addDays(today(), 1))] === true));

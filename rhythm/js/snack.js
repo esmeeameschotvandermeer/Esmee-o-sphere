@@ -266,7 +266,7 @@ const SB_DIN_CATS = SB_KINDS.dinner.cats0;
 const SB_KIND_IDS = Object.keys(SB_KINDS);
 // Your own meals from ingredients are dinner options too (per serving; the shopping is the whole recipe).
 function sbMine() {
-  if (typeof state === 'undefined' || !state.dishes) return [];
+  if (typeof state === 'undefined' || !state || !Array.isArray(state.dishes)) return [];
   return memo('sb-mine', () => state.dishes.filter(d => d.rec && (d.rec.ing || []).length).map(d => { const sv = Math.max(1, d.rec.serv || 1);
     const parts = d.rec.ing.map(i => ({ role: null, t: itemLabel(i) + (sv > 1 ? ` (${sv === 2 ? 'half' : '1/' + sv})` : ''), kcal: Math.round(itemKcal(i) / sv), buy: [], r: null }));
     return { id: 'my-' + d.id, e: '🍳', n: d.name, cat: 'mine', nc: false, keeps: '2 days', how: '', parts, kcal: parts.reduce((a, x) => a + x.kcal, 0), wp: false, home: true, frz: false, min: 30, shop: d.rec.ing.map(itemLabel), src: null, serves: sv, mine: true }; }));
@@ -296,11 +296,12 @@ function sbClean(s) {
   if (Array.isArray(s.never)) o.never = s.never.map(w => str(w, 30).toLowerCase()).filter(Boolean).slice(0, 60);
   const old = keyOf(addDays(today(), -120)), ok = k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k >= old, kk = x => { const [a, b] = String(x).split(':'); return SB_KINDS[a] && ok(b || ''); };
   const plan = isObj(s.plan) ? s.plan : {};
-  const id = (kind, v) => sbBase(kind, v) ? v : sbBase(kind, SB_RENAMED[v]) ? SB_RENAMED[v] : null;
+  const mine = v => typeof v === 'string' && /^my-[\w-]{1,40}$/.test(v); // your own meals: known only once your foods are loaded
+  const id = (kind, v) => mine(v) ? v : sbBase(kind, v) ? v : sbBase(kind, SB_RENAMED[v]) ? SB_RENAMED[v] : null;
   for (const kind of SB_KIND_IDS) for (const [k, v] of Object.entries(isObj(plan[kind]) ? plan[kind] : {})) if (ok(k) && id(kind, v)) o.plan[kind][k] = id(kind, v);
   const cu = isObj(s.custom) ? s.custom : {};
-  for (const kind of SB_KIND_IDS) for (const [v, p] of Object.entries(isObj(cu[kind]) ? cu[kind] : {})) { const ps = sbCleanParts(p); if (sbBase(kind, v) && ps.length) o.custom[kind][v] = ps; }
-  for (const [k, v] of Object.entries(isObj(s.dayEdit) ? s.dayEdit : {})) { const ps = isObj(v) ? sbCleanParts(v.parts) : []; if (kk(k) && ps.length && sbBase(k.split(':')[0], v.id)) o.dayEdit[k] = { id: v.id, parts: ps }; }
+  for (const kind of SB_KIND_IDS) for (const [v, p] of Object.entries(isObj(cu[kind]) ? cu[kind] : {})) { const ps = sbCleanParts(p); if ((mine(v) || sbBase(kind, v)) && ps.length) o.custom[kind][v] = ps; }
+  for (const [k, v] of Object.entries(isObj(s.dayEdit) ? s.dayEdit : {})) { const ps = isObj(v) ? sbCleanParts(v.parts) : []; if (kk(k) && ps.length && (mine(v.id) || sbBase(k.split(':')[0], v.id))) o.dayEdit[k] = { id: v.id, parts: ps }; }
   for (const [k, v] of Object.entries(isObj(s.packed) ? s.packed : {})) if (kk(k) && v === true) o.packed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.thawed) ? s.thawed : {})) if (kk(k) && v === true) o.thawed[k] = true;
   for (const [k, v] of Object.entries(isObj(s.wkStyle) ? s.wkStyle : {})) if (ok(k) && ['freeze', 'wed'].includes(v)) o.wkStyle[k] = v;
@@ -566,6 +567,7 @@ document.addEventListener('click', e => {
     case 'sb-view': if (sheet) closeSheet(); openSheet({ kind: 'sb-view', mk: t.dataset.kind, id: v }); break;
     case 'sb-plan-it': sbPlanIt(t.dataset.kind, v); break;
     case 'sb-mine-plan': sbPlanIt('dinner', v); break;
+    case 'sb-trow-open': { ui.sbTaskOpen = ui.sbTaskOpen || {}; if (ui.sbTaskOpen[v]) delete ui.sbTaskOpen[v]; else ui.sbTaskOpen[v] = true; render(); break; }
     case 'sb-prep-open': { ui.sbPrepOpen = ui.sbPrepOpen || {}; if (ui.sbPrepOpen[v]) delete ui.sbPrepOpen[v]; else ui.sbPrepOpen[v] = true; render(); break; }
     case 'sb-dl-open': { ui.sbDayOpen = ui.sbDayOpen || {}; const key = t.dataset.kind + ':' + v; if (ui.sbDayOpen[key]) delete ui.sbDayOpen[key]; else ui.sbDayOpen[key] = true; render(); break; }
     case 'sb-pick': {
@@ -722,6 +724,8 @@ function sbTick(k, slot) { const p = sbPlannedFor(k, slot); if (!p) return false
 
 /* ---------- Food in your day ---------- */
 const sbRow = x => `<li class="fx-td sb-trow ${x.done ? 'done' : ''}"><span class="sb-at">${x.at || 'now'}</span><button class="nx-tick" data-act="sb-task" data-v="${esc(x.ref)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Done'}: ${esc(x.t)}">${x.done ? '✓' : ''}</button><span class="sb-tt"><b>${esc(x.ico)} ${esc(x.t)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></li>`;
+// A food to-do as a short row: the instructions open on a tap.
+const sbRowShort = x => { const o = !!(ui.sbTaskOpen || {})[x.ref]; return `<li class="fx-td sb-trow ${x.done ? 'done' : ''}"><span class="sb-at">${x.at || 'now'}</span><button class="nx-tick" data-act="sb-task" data-v="${esc(x.ref)}" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Done'}: ${esc(x.t)}">${x.done ? '✓' : ''}</button><span class="sb-tt"><button class="sb-prow" data-act="sb-trow-open" data-v="${esc(x.ref)}" aria-expanded="${o}"><b>${esc(x.ico)} ${esc(x.t)}</b>${x.sub ? `<i aria-hidden="true">${o ? '▴' : '▾'}</i>` : ''}</button>${o && x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></li>`; };
 const sbAnyPlan = () => SB_KIND_IDS.some(kind => Object.keys(sb().plan[kind]).length);
 // Is the coming working week still empty? Then suggest planning it (from Friday on, and on Sunday for this week).
 function sbPlanNudge() {
@@ -739,8 +743,9 @@ function sbTodayLine() {
 }
 // Plan tab: food as its own group inside Today.
 function sbPlanBucket() {
-  const L = sbDayTasks(), tom = sbDayTasks(keyOf(addDays(today(), 1))).filter(x => x.type !== 'eat'), nudge = sbPlanNudge();
-  const body = L.length ? `<ul class="fx-list">${L.map(sbRow).join('')}</ul>` : `<p class="fx-empty">${sbAnyPlan() ? 'Nothing to eat or make from your meal prep today.' : 'Plan breakfasts, lunches and snack boxes, and the making and eating show up here.'}</p>`;
+  // Only the work: make, cook, take out of the freezer, pack. Eating is in the meal timeline under Food on Today.
+  const L = sbDayTasks().filter(x => x.type !== 'eat'), tom = sbDayTasks(keyOf(addDays(today(), 1))).filter(x => x.type !== 'eat'), nudge = sbPlanNudge();
+  const body = L.length ? `<ul class="fx-list">${L.map(sbRowShort).join('')}</ul>` : `<p class="fx-empty">${sbAnyPlan() ? 'Nothing to make or cook today.' : 'Plan your meals, and what to make or cook shows up here.'}</p>`;
   return `<div class="fx-bucket food"><h3>🍳 Food <small>${L.length ? `${L.filter(x => x.done).length}/${L.length} · its own group` : 'its own group'}</small></h3>${body}
     ${tom.length ? `<p class="muted sb-note">Tomorrow: ${tom.map(x => `${x.at ? x.at + ' ' : ''}${esc(x.t)}`).join(' · ')}</p>` : ''}
     <div class="btn-row">${nudge ? `<button class="btn sm primary" data-act="sb-week-open" data-v="${nudge}">🗓️ Plan next week</button>` : '<button class="btn sm" data-act="sb-week-open">🗓️ Plan my week</button>'}<button class="btn sm soft" data-act="sb-go">Meal prep</button></div></div>`;
@@ -748,16 +753,17 @@ function sbPlanBucket() {
 // Plan tab: the whole day at a glance, anchors, to-dos with a time, meals and prep moments together.
 function sbDayCard() {
   const now = nowMin(), rows = [
-    ...fxToday().map(a => ({ at: a.at, ico: a.ico, t: fxText(a.t), cls: 'anchor' })),
+    // An anchor like "Dinner" at the same time as the planned dinner shows once, as the dinner.
+    ...fxToday().filter(a => !sbDayTasks().some(x => x.at === a.at && x.t.toLowerCase().startsWith(fxText(a.t).toLowerCase()))).map(a => ({ at: a.at, ico: a.ico, t: fxText(a.t), cls: 'anchor' })),
     ...fxTodos('today').filter(x => x.at && !x.done).map(x => ({ at: x.at, ico: '📌', t: x.t, cls: 'todo' })),
     ...sbDayTasks().filter(x => x.at).map(x => ({ at: x.at, ico: x.ico, t: x.t, cls: 'food' + (x.done ? ' done' : '') })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   if (!rows.length) return '';
-  let h = '', nowDone = false;
+  let h = '', nowDone = false; const nx = rows.find(r => toMin(r.at) >= now);
   for (const r of rows) { if (!nowDone && toMin(r.at) > now) { h += `<li class="sb-now"><span>${nowHM()}</span><b>now</b></li>`; nowDone = true; }
     h += `<li class="${r.cls} ${toMin(r.at) < now ? 'past' : ''}"><span>${r.at}</span><b>${esc(r.ico)} ${esc(r.t)}</b></li>`; }
   if (!nowDone) h += `<li class="sb-now"><span>${nowHM()}</span><b>now</b></li>`;
-  return `<section class="card sb-daycard"><h2>🕒 Your day <small>anchors, plans and food</small></h2><ul class="sb-sched">${h}</ul></section>`;
+  return fold('fxday', '🕒 Your day', nx ? `next: ${nx.at} ${esc(nx.t.length > 28 ? nx.t.slice(0, 27) + '…' : nx.t)}` : 'anchors, plans and food', `<ul class="sb-sched">${h}</ul>`, false);
 }
 document.addEventListener('click', e => { const t = e.target.closest('[data-act="sb-task"]'); if (!t) return;
   const ref = t.dataset.v, done = t.getAttribute('aria-pressed') === 'true';

@@ -1637,3 +1637,22 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .dsf-tiles .dsf-food { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px 10px; background: var(--surface); }
 .dsf-food .dsf-food-go { display: block; margin: 8px 0 0 auto; font-size: 13px; }
 .dsf-tiles .dsf-r[data-act="dsf-food"][aria-expanded="true"] { border-color: var(--accent) !important; }
+/* Plan: slim brain dump, compact "From before", word chips, Your day folded */
+.fx-dump.slim { padding: 10px 12px; }
+.fx-dump.slim .btn { white-space: nowrap; }
+.fx-dump-to { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.fx-dump-to small { color: var(--muted); font-size: 12.5px; }
+.fx-dump-to .chip { padding: 4px 10px; font-size: 13px; }
+.fx-old h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fx-old h2 .btn { margin-left: auto; }
+.fx-old-m { display: flex; align-items: center; gap: 6px; }
+.fx-old-m > div { flex: 1; min-width: 0; }
+.fx-old-m small { display: block; color: var(--muted); font-size: 12.5px; }
+.fx-old-r .btn-row { margin-top: 6px; }
+.fx-old .fx-more { min-width: 36px; }
+.fx-in-r .fx-sort { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.fx-in-r .fx-sort .chip { padding: 3px 9px; font-size: 12.5px; }
+.fx-days { margin-bottom: 4px; }
+.sb-trow .sb-tt .sb-prow b { font-weight: 600; }
+.fx-list .fx-in-r { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.fx-in-r .fx-td-t { width: 100%; text-align: left; }
