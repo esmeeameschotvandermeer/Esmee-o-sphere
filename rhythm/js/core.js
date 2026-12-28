@@ -320,11 +320,12 @@ function pomStorySheet() {
     <p class="pom-tale">${esc(text)}</p>${it ? `<p class="pom-got">New for the nook: <b>${esc(it[2])}</b>${it[3] === 'seed' ? ' · a flower for your nook' : ''}</p>` : ''}</div>`,
     `<button class="btn primary block" data-act="pom-seen" data-k="${s.k}">${left ? `Next story (${left} more)` : 'Lovely'}</button>`];
 }
-function pomNookSheet() {
+// tab: on the Pom tab the map and the level have their own place higher up.
+function pomNookSheet(tab) {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
   const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds and flowers'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
-  const body = `<div class="pom-map" id="pom-map"></div>${gameNookHtml()}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
+  const body = `${tab ? '' : '<div class="pom-map" id="pom-map"></div>'}${gameNookHtml(tab)}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
     ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0])), left = its.length - got.length;
       // Only the finds get a tile; what is still out there is one small line, so the page stays short.
       return `<h3 class="pom-h">${l} <small>${got.length}/${its.length}</small></h3>${got.length ? `<div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''}${left ? `<p class="pom-left"><span aria-hidden="true">${'?'.repeat(Math.min(left, 12)).split('').map(() => '<i></i>').join('')}</span>${left === its.length ? `all ${left} still out there` : `${left} more still out there`}</p>` : ''}`; }).join('')}

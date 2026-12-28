@@ -622,6 +622,7 @@ function giftPasteSheet() {
 // The Gifts & notes shelf on the Pom tab.
 function giftShelfCard() {
   const G = (state.gifts || []).slice().reverse();
+  if (!G.length) return `<section class="card gift-shelf slim"><div class="gs-line"><b>💞 Gifts &amp; notes</b><small>from your partner</small></div><div class="gift-acts"><button class="btn primary sm" data-act="gift-new">💞 Send love or a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div></section>`;
   return `<section class="card gift-shelf"><h2>💞 Gifts &amp; notes</h2><p class="muted">Love, gifts and visits from your partner. They live here, apart from ${esc(pomName())}'s own finds.</p>
     ${G.length ? `<div class="gift-row">${G.map(g => { const bg = giftBg(g); return `<button class="gs-it ${g.seen ? '' : 'new'}" data-act="gift-open" data-id="${esc(g.id)}" title="${esc(giftTitle(g))} from ${esc(giftWho(g))}"${bg ? ` style="background:${bg}"` : ''}><span>${esc(giftThumb(g))}</span></button>`; }).join('')}</div>` : '<p class="hint">Nothing yet. When something arrives in your chat, tap Paste a gift.</p>'}
     <div class="gift-acts"><button class="btn primary sm" data-act="gift-new">💞 Send love or a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div></section>`;

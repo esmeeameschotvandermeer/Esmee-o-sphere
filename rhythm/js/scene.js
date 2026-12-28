@@ -176,7 +176,9 @@ function howPomCard() {
   const k = keyOf(today()), { g } = dayGlow(k), L = pomLevel(), gold = goldenDay(k), n = pomName();
   const tonight = g < GLOW_ADV ? `${GLOW_ADV - g} more glow and ${esc(n)} goes on an adventure tonight.` : gold ? 'Golden thread done: a rare find is guaranteed tonight.' : g >= GLOW_FULL ? 'Fully glowing: tonight there is a chance of a rare find.' : `${esc(n)} goes on an adventure tonight. ${GLOW_FULL - g} more glow for a chance at a rare find.`;
   const row = (e, t, d) => `<li><span class="hp-e">${e}</span><span><b>${t}</b><small>${d}</small></span></li>`;
-  return `<details class="card how-pom" ${ui.howOpen ? 'open' : ''}><summary><span class="hp-q">❓</span><span><b>How ${esc(n)} grows</b><small>Today: ✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow · ${tonight}</small></span></summary>
+  const pct = L.next ? Math.round((L.g - POM_LEVELS[L.i][0]) / (L.next[0] - POM_LEVELS[L.i][0]) * 100) : 100, golden = Object.keys(state.days).filter(goldenDay).length;
+  return `<details class="card how-pom" ${ui.howOpen ? 'open' : ''}><summary><span><b>Level ${L.i + 1} · ${esc(L.name)}</b><small>Today: ✨ ${Math.min(g, GLOW_FULL)}/${GLOW_FULL} glow · ${tonight}</small><span class="pp-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>${L.next ? `${L.next[0] - L.g} glow to the ${esc(L.next[1].toLowerCase())}` : 'Fully dressed for every adventure'}${golden ? ` · ${plural(golden, 'golden thread')}` : ''}</small></span><span class="hp-q" aria-label="How ${esc(n)} grows">❓</span></summary>
+    <h3 class="hp-title">How ${esc(n)} grows</h3>
     <ol class="hp-steps">
       ${row('✨', '1. Everything you log gives glow', 'A meal, check-in, sleep or movement gives +1. A craving pause, a kind reset or crafting gives +2. Finishing a project gives +3. You can never lose glow.')}
       ${row('🌙', `2. Glow sends ${esc(n)} on night adventures`, `With ${GLOW_ADV} glow or more, ${esc(n)} goes out at night and brings back a find for the nook. You hear the story the next morning.`)}
@@ -189,8 +191,12 @@ function howPomCard() {
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
-  const body = memoryCard('pom') + visitorCard() + giftShelfCard() + howPomCard() + pomNookSheet()[1];
-  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div><h2>${esc(pomName())}'s world</h2>${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div>${body}${constellationCard()}`;
+  // Level and glow, the map, what Pom remembers, your partner, then the finds; the sky once you finished a project.
+  const have = new Set(C.found.map(f => f.id)), st = stickers(), doneP = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done');
+  const finds = fold('pomfinds', '🏅 Stickers & finds', `${have.size} of ${POM_ITEMS.length} found${st.length ? ` · ${plural(st.length, 'sticker')}` : ''}`,
+    pomNookSheet(true)[1] + (doneP ? '' : '<p class="hint">✨ When you finish a craft project, it becomes the first star of a yarn constellation here.</p>'), false);
+  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + finds + (doneP ? constellationCard() : '');
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div class="pom-hd"><h2>${esc(pomName())}'s world</h2>${unseen ? '' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<div class="pom-hd-acts">${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : ''}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div></div>${body}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
