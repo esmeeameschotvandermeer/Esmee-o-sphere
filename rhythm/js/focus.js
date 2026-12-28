@@ -322,7 +322,7 @@ function fxBodySheet() {
   }
   const tasks = fxTodos('today').filter(x => !x.done).slice(0, 6), pick = sheet.pick || '', mins = sheet.mins || 25;
   return ['🧶 Work along', `<p class="lead">Some things are easier when someone is doing their own thing next to you. ${n} keeps you company, checks in every 10 minutes and the phone vibrates at the end.</p>
-    <p class="fx-lab">What are you doing?</p><div class="chips">${tasks.map(x => `<button class="chip ${sheet.ref === 'td:' + x.id ? 'on' : ''}" data-act="fx-body-pick" data-v="${esc(x.t)}" data-ref="td:${x.id}">📌 ${esc(x.t)}</button>`).join('')}${FX_BODY_TASKS.map(t => `<button class="chip ${pick === t && !sheet.ref ? 'on' : ''}" data-act="fx-body-pick" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <p class="fx-lab">What are you doing?</p><div class="chips">${tasks.map(x => `<button class="chip ${sheet.ref === 'td:' + x.id ? 'on' : ''}" data-act="fx-body-pick" data-v="${esc(x.t)}" data-ref="td:${x.id}">📌 ${esc(x.t)}</button>`).join('')}${FX_BODY_TASKS.filter(t => !tasks.some(x => x.t.trim().toLowerCase() === t.toLowerCase())).map(t => `<button class="chip ${pick === t && !sheet.ref ? 'on' : ''}" data-act="fx-body-pick" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <input class="input" id="fx-body-in" maxlength="80" placeholder="Or type it" value="${esc(sheet.ref ? '' : pick && !FX_BODY_TASKS.includes(pick) ? pick : '')}" style="margin-top:8px">
     <p class="fx-lab">How long?</p><div class="chips">${[10, 15, 25, 45, 60].map(m => `<button class="chip ${mins === m ? 'on' : ''}" data-act="fx-body-mins" data-v="${m}">${m} min</button>`).join('')}</div>`,
     '<span class="spacer"></span><button class="btn primary" data-act="fx-body-start">Start together</button>'];
@@ -362,22 +362,24 @@ function fxRow(x) {
 }
 function renderPlan() {
   const k = keyOf(today()), today_ = fxTodos('today'), inbox = fxTodos('inbox'), old = fxTodos('old'), later = fxTodos('later'), done = fxTodos('done').filter(x => !today_.includes(x));
-  let h = `<section class="card fx-dump"><h2>🧠 Brain dump</h2><p class="hint" style="margin:0 0 8px">Get it out of your head. Everything lands in the inbox; sort it later, or never. Tap the 🎤 on your keyboard to talk instead of type.</p>
-    <div class="inline"><input class="input" id="fx-dump" maxlength="140" placeholder="Call the dentist, buy a birthday card…" enterkeyhint="send" autocomplete="off"><button class="btn primary" data-act="fx-dump-add">Add</button></div></section>`;
-  if (old.length) h += `<section class="card fx-old"><h2>🌀 From before <small>no problem, just choose</small></h2><p class="hint" style="margin:0 0 6px">Plans move. That's not failing: pick where each one goes now.</p>
-    <ul class="fx-list">${old.map(x => `<li class="fx-old-r"><div><b>${esc(x.t)}</b><small>${esc(FX_BL[x.b])} · ${esc(dfmt(parseKey(x.day), { weekday: 'long' }))}${(x.mv || 0) >= 3 ? ' · keeps moving: make it smaller, ask for help, or let it go' : ''}</small></div>
-      <div class="btn-row"><button class="btn sm primary" data-act="fx-mv" data-id="${x.id}" data-v="today">Today</button><button class="btn sm" data-act="fx-mv" data-id="${x.id}" data-v="tomorrow">Tomorrow</button><button class="btn sm" data-act="fx-mv" data-id="${x.id}" data-v="inbox">Inbox</button><button class="btn sm soft" data-act="fx-mv" data-id="${x.id}" data-v="go">Let it go</button></div></li>`).join('')}</ul></section>`;
+  // One slim line to get things out of your head: the inbox by default, or straight into today.
+  let h = `<section class="card fx-dump slim"><div class="inline"><input class="input" id="fx-dump" maxlength="140" placeholder="🧠 Brain dump: call the dentist…" enterkeyhint="send" autocomplete="off" aria-label="Brain dump"><button class="btn primary" data-act="fx-dump-add">📥 Inbox</button></div>
+    <div class="fx-dump-to"><small>or today:</small>${FX_B.map(b => `<button class="chip" data-act="fx-dump-add" data-v="${b}">${FX_BL[b]}</button>`).join('')}</div></section>`;
+  // Plans from before: one row each, Today with one tap, the rest behind ⋯.
+  if (old.length) { ui.fxOldOpen = ui.fxOldOpen || {};
+    h += `<section class="card fx-old"><h2>🌀 From before <small>moving is fine</small>${old.length > 1 ? '<button class="btn sm" data-act="fx-mv-all">All to today</button>' : ''}</h2>
+    <ul class="fx-list">${old.map(x => { const o = !!ui.fxOldOpen[x.id]; return `<li class="fx-old-r ${o ? 'open' : ''}"><div class="fx-old-m"><div><b>${esc(x.t)}</b><small>${esc(FX_BL[x.b])} · ${esc(dfmt(parseKey(x.day), { weekday: 'long' }))}${(x.mv || 0) >= 3 ? ' · keeps moving: make it smaller, ask for help, or let it go' : ''}</small></div><button class="btn sm primary" data-act="fx-mv" data-id="${x.id}" data-v="today">Today</button><button class="btn sm soft fx-more" data-act="fx-old-more" data-id="${x.id}" aria-expanded="${o}" aria-label="More choices">⋯</button></div>
+      ${o ? `<div class="btn-row"><button class="btn sm" data-act="fx-mv" data-id="${x.id}" data-v="tomorrow">🌅 Tomorrow</button><button class="btn sm" data-act="fx-mv" data-id="${x.id}" data-v="inbox">📥 Inbox</button><button class="btn sm soft" data-act="fx-mv" data-id="${x.id}" data-v="go">Let it go</button></div>` : ''}</li>`; }).join('')}</ul></section>`; }
   const must = today_.filter(x => x.b === 'must'), mleft = must.filter(x => !x.done).length;
   h += `<section class="card fx-today"><h2>📋 Today <small>${today_.length ? `${today_.filter(x => x.done).length} of ${today_.length} done` : 'nothing planned, and that is fine'}</small></h2>
     ${FX_B.map(b => { const L = today_.filter(x => x.b === b); return `<div class="fx-bucket ${b}"><h3>${FX_BL[b]} ${b === 'must' ? `<small>${mleft}/${FX_MUST_MAX} · at most 3</small>` : b === 'could' ? '<small>if there is time</small>' : '<small>a treat if it happens</small>'}</h3>
       ${L.length ? `<ul class="fx-list">${L.map(fxRow).join('')}</ul>` : `<p class="fx-empty">${b === 'must' ? 'Pick at most three things that really matter today.' : 'Nothing here.'}</p>`}
-      <div class="inline fx-add"><input class="input" data-fx-add="${b}" maxlength="140" placeholder="＋ Add to ${b}" enterkeyhint="done"></div></div>`; }).join('')}
+</div>`; }).join('')}
     ${sbPlanBucket()}
     ${today_.some(x => !x.done) ? '<div class="btn-row" style="margin-top:10px"><button class="btn primary" data-act="fx-one">▶️ Just one thing</button><button class="btn" data-act="fx-body">🧶 Work along</button></div>' : ''}</section>`;
   h += sbDayCard();
   h += `<section class="card fx-inbox"><h2>📥 Inbox <small>${inbox.length ? plural(inbox.length, 'thing') : 'empty'}</small></h2>${inbox.length ? `<ul class="fx-list">${inbox.map(x => `<li class="fx-in-r"><button class="fx-td-t" data-act="fx-td-open" data-id="${x.id}">${esc(x.t)}</button>
-      <div class="fx-sort">${FX_B.map(b => `<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="${b}" title="${FX_BL[b]} today">${FX_BL[b].split(' ')[0]}</button>`).join('')}<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="tomorrow" title="Tomorrow">🌅</button></div></li>`).join('')}</ul>
-      <p class="hint">🎯 must · 👍 could · ✨ bonus today · 🌅 tomorrow. Things can stay in the inbox as long as they like.</p>` : '<p class="fx-empty">All sorted. Anything new goes in the brain dump above.</p>'}</section>`;
+      <div class="fx-sort">${FX_B.map(b => `<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="${b}" aria-label="${FX_BL[b]} today">${FX_BL[b]}</button>`).join('')}<button class="chip" data-act="fx-sort" data-id="${x.id}" data-v="tomorrow">🌅 Tomorrow</button></div></li>`).join('')}</ul>` : '<p class="fx-empty">All sorted. Anything new goes in the brain dump line at the top.</p>'}</section>`;
   if (later.length) h += `<section class="card"><h2>🗓️ Coming up</h2><ul class="fx-list">${later.map(x => `<li class="fx-td"><span class="fx-day">${esc(dfmt(parseKey(x.day), { weekday: 'short' }))}</span><button class="fx-td-t" data-act="fx-td-open" data-id="${x.id}">${esc(x.t)}<small>${esc(FX_BL[x.b])}</small></button></li>`).join('')}</ul></section>`;
   if (done.length) h += `<section class="card"><h2>✓ Also done today</h2><ul class="fx-list">${done.map(fxRow).join('')}</ul></section>`;
   h += fxSettingsCard();
@@ -388,7 +390,7 @@ function fxItemSheet() {
   const k = keyOf(today()), where = !x.b ? 'inbox' : x.b;
   return ['📌 To-do', `<div class="field"><label for="fx-it-t">What</label><input class="input" id="fx-it-t" data-fx-it="t" maxlength="140" value="${esc(x.t)}"></div>
     <p class="fx-lab">Where</p><div class="chips">${FX_B.map(b => `<button class="chip ${where === b ? 'on' : ''}" data-act="fx-it-b" data-v="${b}">${FX_BL[b]}</button>`).join('')}<button class="chip ${where === 'inbox' ? 'on' : ''}" data-act="fx-it-b" data-v="inbox">📥 Inbox</button></div>
-    ${x.b ? `<p class="hint">${x.day === k ? 'Planned for today' : x.day ? `Planned for ${esc(dfmt(parseKey(x.day), { weekday: 'long', day: 'numeric', month: 'short' }))}` : ''}</p>` : ''}
+    <p class="fx-lab">When</p><div class="chips fx-days">${Array.from({ length: 9 }, (_, i) => { const dt = addDays(today(), i), dk = keyOf(dt); return `<button class="chip ${x.b && x.day === dk ? 'on' : ''}" data-act="fx-it-day" data-v="${dk}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : esc(dfmt(dt, { weekday: 'short', day: 'numeric' }))}</button>`; }).join('')}</div>
     <div class="field" style="margin-top:12px"><label for="fx-it-at">Remind me at <small class="muted">(optional, with a heads-up before)</small></label><div class="inline"><input class="input" type="time" id="fx-it-at" data-fx-it="at" value="${x.at || ''}">${x.at ? '<button class="btn sm soft" data-act="fx-it-noat">No reminder</button>' : ''}</div></div>`,
     `${x.b && !x.done ? '<button class="btn" data-act="fx-it-mv" data-v="tomorrow">🌅 Tomorrow</button>' : ''}<button class="btn soft" data-act="fx-it-mv" data-v="go">Let it go</button><span class="spacer"></span><button class="btn primary" data-act="close">Done</button>`];
 }
@@ -582,11 +584,14 @@ document.addEventListener('click', e => {
     case 'fx-body-again': { const o = T || {}; const label = o.kind === 'break' ? (FXL.lastBody || 'My task') : o.label, ref = o.kind === 'break' ? FXL.lastBodyRef : o.ref, mins = o.kind === 'break' ? (FXL.lastBodyMins || 25) : o.mins; fxTimerStart(mins, label, { kind: 'body', ref, ico: '🧶' }); if (sheet) closeSheet(); openSheet({ kind: 'fx-body' }); break; }
     case 'fx-break': { if (T) { FXL.lastBody = T.label; FXL.lastBodyRef = T.ref; FXL.lastBodyMins = T.mins; } fxTimerStart(5, 'Break', { kind: 'break', ico: '☕' }); if (sheet) closeSheet(); openSheet({ kind: 'fx-body' }); break; }
     // plan
-    case 'fx-dump-add': { const i = $('#fx-dump'), x = i && fxAddTodo(i.value); if (x) { i.value = ''; render(); toast('📥 In the inbox'); setTimeout(() => { const j = $('#fx-dump'); if (j) j.focus(); }, 0); } break; }
+    case 'fx-dump-add': { const i = $('#fx-dump'), x = i && fxAddTodo(i.value, v || undefined); if (x) { i.value = ''; render(); toast(x.b ? `${FX_BL[x.b]} today` : '📥 In the inbox'); setTimeout(() => { const j = $('#fx-dump'); if (j) j.focus(); }, 0); } break; }
     case 'fx-td-tick': { const x = fxTd(id); if (!x) break; if (x.done) { delete x.done; save(); } else { x.done = k; save(); fxVib(30); fxCheer(x); } if (T && T.ref === 'td:' + id) fxTimerStop(); render(); break; }
     case 'fx-td-start': { const x = fxTd(id); if (x) { fxTimerStart(5, x.t, { kind: 'start', ref: 'td:' + x.id, ico: fxIco(x.t, '📌') }); openSheet({ kind: 'fx-timer' }); } break; }
     case 'fx-td-open': openSheet({ kind: 'fx-item', id }); break;
     case 'fx-sort': { const x = fxTd(id); if (!x) break; if (v === 'tomorrow') fxPlace(x, 'could', keyOf(addDays(today(), 1))); else fxPlace(x, v, k); save(); render(); break; }
+    case 'fx-old-more': { ui.fxOldOpen = ui.fxOldOpen || {}; ui.fxOldOpen[id] = !ui.fxOldOpen[id]; render(); break; }
+    case 'fx-mv-all': { fxTodos('old').forEach(x => fxMove(x, 'today')); render(); break; }
+    case 'fx-it-day': { const x = fxTd(sheet.id); if (!x) break; fxPlace(x, x.b || 'could', v); save(); fxRedraw(); break; }
     case 'fx-mv': { const x = fxTd(id); if (x) { fxMove(x, v); render(); } break; }
     case 'fx-it-b': { const x = fxTd(sheet.id); if (!x) break; if (v === 'inbox') { delete x.b; delete x.day; } else fxPlace(x, v, x.day && x.day >= k ? x.day : k); save(); fxRedraw(); break; }
     case 'fx-it-mv': { const x = fxTd(sheet.id); if (!x) break; fxMove(x, v); closeSheet(); render(); break; }
