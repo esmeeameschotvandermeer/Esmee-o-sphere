@@ -13,6 +13,7 @@ function render() {
   watchScene();
   if (ui.view === 'pom') drawPomMap();
   if (ui.view === 'settings') settingsTabs();
+  rxAfterRender();
   if (viz.mood) drawMoodMap(viz.mood);
   if (viz.garden) drawGarden(viz.garden);
   if (window.d3) { if (viz.yarn) drawYarn(viz.yarn); if (viz.web) drawWeb(viz.web); if (viz.spiral) drawSpiral(viz.spiral); if (viz.waves) drawWaves(viz.waves); }
@@ -55,7 +56,7 @@ function renderDay() {
   if (!S.introSeen) h += introCard();
   else if (S.importOffer !== 'dismissed' && !state.imported && readCalorieLocal()) h += importOfferCard();
   if (isToday && installEvt) h += `<section class="card"><div class="row"><div><b>📲 Put Rhythm on your home screen</b><small class="muted" style="display:block">Opens as its own app, works offline.</small></div><button class="btn primary sm" data-act="install">Install</button></div></section>`;
-  if (isToday) h += fxFocusFold();
+  if (isToday) h += rxNewsCard() + rxTipCard() + fxFocusFold();
   return todayBody(k, d, h, isToday ? fxLookFold() : '');
 }
 function introCard() {
@@ -325,15 +326,32 @@ function insights(endKey) {
 }
 
 /* ---------- Rendering: Settings ---------- */
-const SET_TABS = [['me', '🙂 Me'], ['remind', '⏰ Reminders'], ['look', '🎨 Look']];
-const SET_GROUP = t => /routine|Sharing|Couple|home screen|Weather|Backup|Wind/i.test(t) ? 'remind' : /Companion|Appearance/i.test(t) ? 'look' : 'me';
+// Settings: a page of tiles, each opening one group. The group of a card follows from its title.
+const SET_TABS = [
+  ['day', '🗓️', 'My day', 'How much you want, meal times, routines, movement'],
+  ['food', '🍽️', 'Food & logging', 'What to log per meal, calories'],
+  ['remind', '⏰', 'Reminders & shortcuts', 'Sharing reminder, pause on your home screen'],
+  ['pom', '🧶', 'Pom & look', 'Companion, colours, dark mode, parts of Rhythm'],
+  ['body', '🩺', 'Body & weather', 'Body notes, weather link'],
+  ['connect', '💞', 'Partner & imports', 'Couple mode, How We Feel, Calorie tracker'],
+  ['data', '💾', 'Backup & data', 'Backup, automatic copies, delete'],
+  ['help', '🆘', 'Help & sources', 'Getting support, sources, all my apps'],
+];
+const SET_GROUP = t => /How much|routine|Your rhythm|Movement|alternatives/i.test(t) ? 'day' : /What to log|Calories/i.test(t) ? 'food' : /Sharing your day|home screen/i.test(t) ? 'remind'
+  : /Companion|Appearance|Parts of Rhythm/i.test(t) ? 'pom' : /Body notes|Weather/i.test(t) ? 'body' : /Couple|Import/i.test(t) ? 'connect' : /Backup|Delete/i.test(t) ? 'data' : 'help';
 function settingsTabs() {
   const main = $('#main'); if (!main || ui.view !== 'settings') return;
-  const cur = ui.setTab || 'me';
-  main.insertAdjacentHTML('afterbegin', `<div class="jr-head"><h2 class="jr-t">Settings</h2><div class="chips set-tabs">${SET_TABS.map(([id, l]) => `<button class="chip ${cur === id ? 'on' : ''}" data-act="set-tab" data-v="${id}">${l}</button>`).join('')}</div></div>`);
-  for (const sec of main.querySelectorAll('section.card')) { const h = sec.querySelector('h2'); sec.hidden = (sec.classList.contains('preset-card') ? 'me' : SET_GROUP(h ? h.textContent : '')) !== cur; }
+  const cur = SET_TABS.some(x => x[0] === ui.setTab) ? ui.setTab : 'home', T = SET_TABS.find(x => x[0] === cur);
+  const head = cur === 'home'
+    ? `<div class="jr-head set-home"><h2 class="jr-t">Settings</h2><div class="set-tiles">${SET_TABS.map(([id, e, l, d]) => `<button class="set-tile" data-act="set-tab" data-v="${id}"><span class="set-te">${e}</span><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+      <button class="card set-map" data-act="rx-map"><span>🗺️</span><span><b>Everything in Rhythm</b><small>Every feature in one list, with a filter</small></span><span>›</span></button>
+      <p class="hint set-tipline">✨ Tips on Today: <button class="linkish" data-act="rx-tips">${RX.tipsOff ? 'off, turn on' : 'on, turn off'}</button></p></div>`
+    : `<div class="jr-head set-head"><button class="btn sm soft" data-act="set-tab" data-v="home">‹ All settings</button><h2 class="jr-t">${T[1]} ${T[2]}</h2></div>`;
+  main.insertAdjacentHTML('afterbegin', head);
+  const grp = sec => sec.classList.contains('preset-card') ? 'day' : SET_GROUP((sec.querySelector('h2') || {}).textContent || '');
+  for (const sec of main.querySelectorAll('section.card')) sec.hidden = grp(sec) !== cur;
   for (const el of main.children) { if (el.classList.contains('jr-head') || el.matches('section.card')) continue; const secs = el.querySelectorAll('section.card');
-    if (secs.length) { const any = [...secs].some(x => !x.hidden); el.hidden = !any; if (any && el.tagName === 'DETAILS') { el.open = true; el.classList.add('flat'); } } else el.hidden = cur !== 'me'; }
+    if (secs.length) { const any = [...secs].some(x => !x.hidden); el.hidden = !any; if (any && el.tagName === 'DETAILS') { el.open = true; el.classList.add('flat'); } } else el.hidden = cur !== 'help'; }
 }
 function renderSettings() {
   const S = state.settings, cal = readCalorieLocal();

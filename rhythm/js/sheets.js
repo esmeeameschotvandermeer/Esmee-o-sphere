@@ -16,6 +16,7 @@ function renderSheet() {
   let title = '', body = '', foot = '';
   if (sheet.kind === 'meal') [title, body, foot] = sheet.rec ? recipeSheet() : mealSheet();
   else if (sheet.kind === 'recipe') [title, body, foot] = recipeSheet();
+  else if (sheet.kind === 'rx-map') [title, body, foot] = rxMapSheet();
   else if (sheet.kind === 'pause') [title, body, foot] = pauseSheet();
   else if (sheet.kind === 'gift-send') [title, body, foot] = giftSendSheet();
   else if (sheet.kind === 'gift') [title, body, foot] = giftSheet();

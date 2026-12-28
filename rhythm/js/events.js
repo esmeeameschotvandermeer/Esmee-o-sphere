@@ -12,7 +12,7 @@ document.addEventListener('click', e => {
   const undoSnap = act in UNDO && UNDO[act] ? JSON.stringify(state.days) : null;
   if (undoSnap) setTimeout(() => { if (JSON.stringify(state.days) === undoSnap) return; toast(`✓ ${UNDO[act]}`, { label: 'Undo', fn: () => { state.days = JSON.parse(undoSnap); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } } }); }, 30);
   switch (act) {
-    case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; if (v === 'food') ui.date = today(); ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
+    case 'nav': { const v = t.dataset.group === 'journey' || ['week', 'month', 'year'].includes(t.dataset.view) ? 'journey' : t.dataset.view; ui.view = v; if (v === 'food') ui.date = today(); if (v === 'settings') ui.setTab = 'home'; ui.delArmed = false; render(); window.scrollTo(0, 0); if (v === 'journey' && ['month', 'year'].includes(t.dataset.view) && !t.dataset.group) jrScroll(t.dataset.view); break; }
     case 'jr-tab': case 'jr-jump': jrScroll(t.dataset.to); break;
     case 'sleep-now': sleepNow(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'awake-now': awakeNow(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;

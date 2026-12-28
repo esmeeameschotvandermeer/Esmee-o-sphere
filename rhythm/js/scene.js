@@ -58,7 +58,7 @@ function plusScores() {
 }
 function plusRing() {
   const cur = cb ? currentProject() : null;
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['gf-go', '🌱', 'Good thing'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ...(sleepingNow() || awakeDue() ? [['awake-now', '🌅', 'I\'m awake']] : bedDue() ? [['sleep-now', '🌙', 'Going to sleep']] : []), ['gp-open', '😴', 'Sleep & body'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
+  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['gf-go', '🌱', 'Good thing'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ...(sleepingNow() || awakeDue() ? [['awake-now', '🌅', 'I\'m awake']] : bedDue() ? [['sleep-now', '🌙', 'Going to sleep']] : []), ['gp-open', '😴', 'Sleep & body'], ['rx-map', '🗺️', 'Everything'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
   // Spread the buttons over an arc around Breathe & calm: a half circle for a few, a wider arc when there are many, so they never overlap.
   const n = items.length, size = n > 7 ? 64 : 70, R = Math.max(120, Math.min(150, Math.round((window.innerWidth || 400) / 2 - size / 2 - 6))), span = Math.min(1.32 * Math.PI, Math.max(Math.PI, (size + 8) * (n - 1) / R)), a0 = 1.5 * Math.PI - span / 2;
