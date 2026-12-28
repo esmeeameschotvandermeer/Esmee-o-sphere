@@ -296,18 +296,20 @@ function foodSearch(q, limit) {
 }
 
 // ---- Food module: tabs for the day (a timeline), your own foods, and finding foods ----
-const FD_TABS = [['day', '🍽️ Day'], ['prep', '🗓️ Meal prep'], ['book', '📖 Cookbook'], ['mine', '⭐ My foods'], ['find', '🔍 Find']];
+const FD_TABS = [['day', '🍽️ Day'], ['prep', '🗓️ Meal prep'], ['mine', '⭐ Mine'], ['find', '🔍 Find']];
 function renderFood() {
+  if (ui.fdTab === 'book') ui.fdTab = 'mine'; // Cookbook and My foods are one tab now
   if (!FD_TABS.some(x => x[0] === ui.fdTab)) ui.fdTab = 'day';
   const tabs = `<div class="jr-tabs fd-tabs" role="tablist">${FD_TABS.map(([id, l]) => `<button role="tab" class="jr-tab ${id === ui.fdTab ? 'on' : ''}" aria-selected="${id === ui.fdTab}" data-act="fd-tab" data-to="${id}">${l}</button>`).join('')}</div>`;
-  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : ui.fdTab === 'book' ? foodBookTab() : ui.fdTab === 'prep' ? foodPrepTab() : plannedToday(keyOf(ui.date)) + sbTodayCard() + fxHungerCard() + foodGoodTop() + foodDayTab() + foodGoodBottom());
+  return tabs + (ui.fdTab === 'mine' ? foodMineTab() : ui.fdTab === 'find' ? foodFindTab() : ui.fdTab === 'prep' ? foodPrepTab() : plannedToday(keyOf(ui.date)) + foodDayTab() + (keyOf(ui.date) === keyOf(today()) && feelPending() ? feelCard() : '') + fxHungerCard() + (keyOf(ui.date) === keyOf(today()) ? goodCard(true) : '') + foodDayMore());
 }
 // Good things and the after-eating check: only on today. While the 15 minutes run, the question comes first.
 function foodGoodTop() { if (keyOf(ui.date) !== keyOf(today())) return ''; return (feelPending() ? feelCard() : '') + goodCard(); }
 function foodGoodBottom() { return keyOf(ui.date) !== keyOf(today()) || feelPending() ? '' : feelCard(); }
 // The day as a line from morning to night: what you ate, what's still to come, and a "now" marker.
-function foodDayTab() {
-  const k = keyOf(ui.date), d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today()), now = nowMin();
+// The day as a line: eaten and open meals in time order, with what you prepped for them.
+function foodTl(k, opt = {}) {
+  const d = state.days[k] || {}, S = state.settings, isT = k === keyOf(today()), now = nowMin();
   const meals = activeMeals(d).filter(m => m.on), all = eatsOf(d), kc = kcalOf(d), nItems = all.reduce((a, e) => a + e.items.reduce((x, i) => x + (i.n || 1), 0), 0);
   const itemsLine = e => e.items.length ? e.items.map(i => `${esc(itemLabel(i))}${S.showCalories && i.kcal ? ` <small class="muted">${fmt(itemKcal(i))}</small>` : ''}`).join(', ') : '<span class="muted">ticked off, no foods added</span>';
   // Build the line: eaten meals and in-between moments at the time they happened, open meals at their usual time.
@@ -323,7 +325,6 @@ function foodDayTab() {
   let gap = 0; for (let i = 1; i < times.length; i++) gap = Math.max(gap, times[i] - times[i - 1]);
   const gapTxt = gap >= 60 ? `longest gap ${Math.floor(gap / 60)}h${gap % 60 ? ` ${gap % 60}m` : ''}` : '';
   const sub = [isT ? '' : esc(dfmt(ui.date, { day: 'numeric', month: 'long' })), gapTxt, plural(nItems, 'food'), S.showCalories && kc ? `≈ ${fmt(kc)} kcal` : ''].filter(Boolean).join(' · ');
-  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button><div class="period-label"><strong>${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${sub}</small></div><button class="navbtn" data-act="day-next" aria-label="Next day" ${isT ? 'disabled' : ''}>›</button></div>`;
   let nowDone = !isT, tl = '';
   const nowLine = () => `<div class="fd-now" aria-hidden="true">now ${nowHM()}</div>`;
   for (const n of nodes) {
@@ -332,16 +333,44 @@ function foodDayTab() {
     const name = n.extra ? '🍪 In between' : `${n.m.ico} ${esc(n.m.name)}`;
     const when = n.e ? (n.t ? ` · ${n.t}` : '') : '';
     let small;
+    // Prepped for this meal? Then it shows right here, with ✓ Eaten, and opens on a tap.
+    const pk = !n.extra && typeof sbPrepFor === 'function' ? sbPrepFor(k, n.m.id, d) : null;
+    const ak = n.e && !n.extra && typeof sbAteFrom === 'function' ? sbAteFrom(k, n.m.id) : null;
+    if (ak) { const po = !!(ui.fdPrepOpen || {})['ate:' + n.m.id];
+      tl += `<div class="fd-n ${cls} fd-prep ${po ? 'open' : ''}"><div class="fd-nt"><b>${name}${when}</b><button class="fd-pb" data-act="fd-prep-open" data-v="ate:${n.m.id}" aria-expanded="${po}">${ak.cover ? `<small>covered by the snack box</small>` : `✓ ${ak.b.e} ${esc(ak.b.n)} <small>${ak.b.edited ? '· ✏️ ' : ''}${S.showCalories ? `· ≈ ${ak.b.kcal} kcal ` : ''}${po ? '▴' : '▾'}</small>`}</button></div><button class="btn sm" data-act="log" data-slot="${n.m.id}">Edit</button>
+        ${po && !ak.cover ? `<div class="fd-px">${itemsLine(n.e)}<div class="btn-row"><button class="btn sm soft" data-act="sb-uneat" data-kind="${ak.kind}" data-k="${k}">Undo ✓ Eaten</button></div></div>` : ''}</div>`;
+      continue; }
     if (n.e) small = itemsLine(n.e);
+    else if (pk) { const po = !!(ui.fdPrepOpen || {})[pk.kind];
+      tl += `<div class="fd-n ${cls} fd-prep ${po ? 'open' : ''}"><div class="fd-nt"><b>${name}</b><button class="fd-pb" data-act="fd-prep-open" data-v="${pk.kind}" aria-expanded="${po}">${pk.b.e} ${esc(pk.b.n)} <small>· prepped${pk.b.edited ? ' · ✏️' : ''}${pk.kind === 'dinner' && sbHowMade('dinner', k) && sbHowMade('dinner', k).at ? ` · cook at ${sbHowMade('dinner', k).at}` : ''}${S.showCalories ? ` · ≈ ${pk.b.kcal} kcal` : ''} ${po ? '▴' : '▾'}</small></button><small>around ${n.t}</small></div><button class="btn sm ${n === next ? 'primary' : ''}" data-act="sb-eat" data-kind="${pk.kind}" data-k="${k}">✓ Eaten</button>
+        ${po ? `<div class="fd-px">${sbParts(pk.b)}${pk.kind === 'dinner' && k >= keyOf(today()) ? sbDinnerOpts(k) : ''}${pk.kind === 'snack' ? '<p class="muted sb-note">One box covers all the snack moments of the day.</p>' : ''}<div class="btn-row"><button class="btn sm" data-act="sb-edit" data-kind="${pk.kind}" data-v="${pk.b.id}" data-k="${k}">✏️ Change</button><button class="btn sm soft" data-act="sb-cell" data-kind="${pk.kind}" data-v="${k}">⇄ Swap</button><button class="btn sm soft" data-act="log" data-slot="${n.m.id}">Something else</button></div></div>` : ''}</div>`;
+      continue; }
     else { const due = n.min - now; small = `around ${n.t}${n === next && due > 0 && due < 180 ? ` · in ${due >= 60 ? `${Math.floor(due / 60)}h ` : ''}${due % 60 ? `${due % 60} min` : ''}` : ''}${!isT || (isT && due < -120) ? ' · not logged' : ''}`; }
     const btn = n.e ? (n.extra ? `<button class="btn sm" data-act="extra-edit" data-id="${esc(n.e.id)}">Edit</button>` : `<button class="btn sm" data-act="log" data-slot="${n.m.id}">Edit</button>`)
       : `<button class="btn sm ${n === next ? 'primary' : ''}" data-act="log" data-slot="${n.m.id}" aria-label="Add ${esc(n.m.name)}">＋${n === next ? ' Add' : ''}</button>`;
     tl += `<div class="fd-n ${cls}"><div class="fd-nt"><b>${name}${when}</b><small>${small}</small></div>${btn}</div>`;
   }
   if (!nowDone) tl += nowLine();
+  return { tl, sub };
+}
+function foodDayTab() {
+  const k = keyOf(ui.date), isT = k === keyOf(today()), S = state.settings, { tl, sub } = foodTl(k);
+  let h = `<div class="periodbar"><button class="navbtn" data-act="day-prev" aria-label="Previous day">‹</button><div class="period-label"><strong>${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>${sub}</small></div><button class="navbtn" data-act="day-next" aria-label="Next day" ${isT ? 'disabled' : ''}>›</button></div>`;
   h += `<section class="card"><div class="fd-tl">${tl || '<p class="muted">No meals in your rhythm. Turn some on in Settings.</p>'}</div>
     <div class="act-row" style="margin-top:10px"><button class="btn" data-act="extra">＋ In between</button><button class="btn" data-act="reset">I ate more than I wanted</button></div>
     <button class="linkbtn fd-kc" data-act="fd-kcal-toggle">${S.showCalories ? 'Hide calories' : 'Show calories'}</button></section>`;
+  return h;
+}
+// On Today: the same timeline as Food › Day, with your planned (and ✏️ changed) Meal prep meals in it.
+function foodTodayCard() {
+  const k = keyOf(today()), { tl, sub } = foodTl(k), nudge = typeof sbPlanNudge === 'function' ? sbPlanNudge() : '';
+  if (!tl) return '';
+  return `<section class="card fd-todaycard"><h2>🍽️ Food today <small>${sub}</small></h2>
+    <div class="fd-tl">${tl}</div>${nudge ? `<button class="btn sm sb-nudge" data-act="sb-week-open" data-v="${nudge}">🗓️ Plan next week's food</button>` : ''}</section>`;
+}
+// Below the timeline: the week, your usual and "How did I feel after?", folded together.
+function foodDayMore() {
+  const k = keyOf(ui.date), isT = k === keyOf(today()); let h = '';
   // This week: meals eaten per day, tap a day to open it.
   const mon = mondayOf(ui.date), tk = keyOf(today());
   const wk = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), kk = keyOf(dt), dd = state.days[kk] || {}, ms = activeMeals(dd).filter(m => m.on); return { dt, kk, n: eatsOf(dd).length, m: ms.filter(m => dd.meals && dd.meals[m.id]).length, of: Math.max(ms.length, 1) }; });
@@ -352,10 +381,11 @@ function foodDayTab() {
   const cnt = {}; const t0 = today(); for (let i = 0; i < 30; i++) for (const e of eatsOf(state.days[keyOf(addDays(t0, -i))] || {})) for (const it of e.items) cnt[it.name] = (cnt[it.name] || 0) + (it.n || 1);
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (top.length) h += `<section class="card"><h2>Your usual <small>last 30 days</small></h2><div class="fd-top">${top.map(([n, c]) => `<span><b>${esc(n)}</b><small>${c}×</small></span>`).join('')}</div></section>`;
-  return h;
+  if (isT && !feelPending()) h += feelCard();
+  return fold('fdmore', '📊 More about your eating', 'this week, your usual, how you felt after', h.replace(/<section class="card( [^"]*)?">/g, '<section class="fd-mc$1">'), false);
 }
 function foodMineTab() {
-  return `<section class="card"><h2>⭐ My foods & meals <small>${state.dishes.length}</small></h2><p class="hint" style="margin:0 0 6px">Foods you log are kept here. Starred ones come first when you add a meal. Meals you build from ingredients show up here and in meal search.</p><div class="act-row" style="margin:0 0 8px"><button class="btn sm" data-act="rec-new">🍳 Create a meal from ingredients</button></div><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
+  return cookbookCard() + sbRecipeFinder() + `<section class="card"><h2>⭐ My foods <small>${state.dishes.length}</small></h2><p class="hint" style="margin:0 0 6px">Foods you log are kept here. Starred ones come first when you add a meal.</p><input class="input" id="fd-q" placeholder="Filter your foods" value="${esc(ui.fdQ || '')}" autocomplete="off"><div id="fd-list">${myFoodsList()}</div></section>`;
 }
 function foodFindTab() {
   const S = state.settings;

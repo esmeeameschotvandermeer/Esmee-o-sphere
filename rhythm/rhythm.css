@@ -1583,3 +1583,57 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .dsf-tiles .dsf-r .dsf-t { width: 100%; }
 .dsf-tiles .dsf-r .dsf-t small { white-space: normal; }
 .set-more.mv-more > summary { flex-direction: row; text-align: left; padding: 2px 0; }
+/* Meal prep: swap sheet, short prep rows, More */
+.sb-swcur { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); }
+.sb-swcur small { color: var(--muted); }
+.sb-oh { font-size: 1rem; margin: 4px 0 4px; }
+.sb-opts .sb-list { margin-top: 8px; }
+.sb-prow { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sb-prow i { font-style: normal; color: var(--muted); font-size: 12px; }
+.sb-prep li.open small { margin-top: 4px; }
+.sb-note-d summary { cursor: pointer; font-size: 13px; margin: 2px 0 6px; }
+.sb-mh { font-size: 15px; margin: 14px 0 6px; }
+.sb-kbtns { flex-wrap: wrap; }
+/* Food › Day: prepped meals in the timeline, compact cards, one More fold */
+.fd-prep .fd-nt { min-width: 0; }
+.fd-pb { display: block; background: none; border: 0; padding: 2px 0; margin: 1px 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.fd-pb small { display: inline; font-weight: 400; color: var(--muted); }
+.fd-n.fd-prep { flex-wrap: wrap; }
+.fd-px { flex: 1 0 100%; padding: 6px 0 4px; }
+.fd-mc { padding: 4px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.fd-mc:last-child { border-bottom: 0; margin-bottom: 0; }
+.fd-mc h2 { font-size: 15px; }
+.fx-hc { padding: 10px 12px; }
+.fx-hc h2 { font-size: 15px; margin-bottom: 6px; }
+.fx-hc .fx-hc-b { padding: 4px 2px; }
+.fx-hc .fx-hc-b span { font-size: 20px; }
+.fx-hc .fx-hc-b small { font-size: 10.5px; }
+.gf-compact { padding: 10px 12px; }
+.gf-compact h2 { font-size: 15px; margin-bottom: 6px; }
+.gf-compact .gf-add { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.gf-compact .gf-add .chip { flex: none; }
+.gf-compact .gf-treat { margin-top: 8px; padding: 6px 10px; font-size: 13px; }
+.sb-hit { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; color: inherit; font: inherit; cursor: pointer; }
+.sb-hit .sb-chev { color: var(--muted); }
+.fd-tabs .jr-tab { white-space: nowrap; }
+/* Meal sheet: the prepped meal first, time as one small line, the rest under ＋ More */
+.m-prep { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 14px; background: var(--accent-soft); }
+.m-prep > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-prep small { color: var(--muted); font-size: 12.5px; }
+.m-time { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.m-time label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.m-time .input { width: auto; padding: 6px 10px; min-height: 0; }
+.m-hb { margin: 0 0 10px; }
+.m-more { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
+.m-more > summary { cursor: pointer; font-weight: 700; padding: 4px 0 8px; list-style: none; }
+.m-more > summary::-webkit-details-marker { display: none; }
+.m-more > summary small { font-weight: 400; color: var(--muted); }
+.sb-need { margin: 8px 0 4px; font-size: 14px; }
+.sb-ing { margin: 0 0 10px; padding-left: 20px; }
+.sb-ing li { margin: 2px 0; }
+.fd-todaycard h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fd-todaycard h2 small { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+/* Today so far: the Food tile opens today's meal timeline right below it */
+.dsf-tiles .dsf-food { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px 10px; background: var(--surface); }
+.dsf-food .dsf-food-go { display: block; margin: 8px 0 0 auto; font-size: 13px; }
+.dsf-tiles .dsf-r[data-act="dsf-food"][aria-expanded="true"] { border-color: var(--accent) !important; }

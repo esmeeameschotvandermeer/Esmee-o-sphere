@@ -184,6 +184,8 @@ document.addEventListener('click', e => {
     case 'fd-keep': { const f = FOOD_DB[Number(t.dataset.i)]; if (f && !state.dishes.some(x => x.name.toLowerCase() === f[0].toLowerCase())) { state.dishes.push({ id: uid(), name: f[0], kcal: f[4], slots: [], p: f[3], fav: true }); save(); toast(`⭐ ${f[0]} added to your foods`); } render(); break; }
     case 'fd-fav': { const x = state.dishes.find(y => y.id === t.dataset.id); if (x) { if (x.fav) delete x.fav; else x.fav = true; save(); render(); } break; }
     case 'fd-del': { const i = state.dishes.findIndex(y => y.id === t.dataset.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); render(); toast('Removed', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
+    case 'dsf-food': ui.dsfFood = !ui.dsfFood; render(); break;
+    case 'fd-prep-open': { ui.fdPrepOpen = ui.fdPrepOpen || {}; if (ui.fdPrepOpen[t.dataset.v]) delete ui.fdPrepOpen[t.dataset.v]; else ui.fdPrepOpen[t.dataset.v] = true; render(); break; }
     case 'fd-kcal-toggle': S.showCalories = !S.showCalories; save(); render(); break;
     case 'edit-toggle': ui.editOpen = !t.closest('details').open; break;
     case 'part': { const P = S.parts = S.parts || {}, p = t.dataset.p, on = P[p] === false; P[p] = on; if (p === 'challenges') { if (!on) { P.chSaved = S.challenges.slice(); S.challenges = []; } else if (!S.challenges.length && P.chSaved) S.challenges = P.chSaved.slice(); } save(); render(); break; }
@@ -247,6 +249,7 @@ document.addEventListener('click', e => {
       else { closeSheet(); render(); toast(`🍳 ${d.name} saved. Pick it when you log a meal.`); } break; }
     case 'rec-del': { const i = state.dishes.findIndex(d => d.id === sheet.rec.id); if (i >= 0) { const [g] = state.dishes.splice(i, 1); save(); closeSheet(); render(); toast('Meal deleted', { label: 'Undo', fn: () => { state.dishes.splice(i, 0, g); save(); render(); } }); } break; }
     case 'meal-save': saveMeal(); break;
+    case 'm-prep-eat': { const k = sheet.k; closeSheet(); sbEat(t.dataset.kind, k); break; }
     case 'meal-del': {
       const k = sheet.k, d = state.days[k], slot = sheet.slot, f = sheet.f;
       if (d) { if (slot === 'extra') d.extra = (d.extra || []).filter(x => x.id !== f.id); else if (d.meals) delete d.meals[slot]; cleanDay(k); }
@@ -409,3 +412,6 @@ window.addEventListener('appinstalled', () => { installEvt = null; if (!sheet) r
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 // A newer Rhythm was fetched in the background: offer it, without interrupting anything.
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'rhythm-update') toast('✨ A new version of Rhythm is ready', { label: 'Refresh', fn: () => location.reload() }); });
+
+// Keep the meal sheet's ＋ More open while you fill it in.
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('m-more')) ui.mMore = e.target.open; }, true);

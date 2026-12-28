@@ -42,6 +42,8 @@ function renderSheet() {
   else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
   else if (String(sheet.kind).startsWith('fx-')) [title, body, foot] = fxSheet();
   else if (sheet.kind === 'sb-rec') [title, body, foot] = sbSheet();
+  else if (sheet.kind === 'sb-swap') [title, body, foot] = sbSwapSheet();
+  else if (sheet.kind === 'sb-view') [title, body, foot] = sbViewSheet();
   else if (String(sheet.kind).startsWith('cm-')) [title, body, foot] = cmSheet();
   else if (sheet.kind === 'sb-edit') [title, body, foot] = sbEditSheet();
   else if (sheet.kind === 'sb-week') [title, body, foot] = sbWeekSheet();
@@ -173,7 +175,10 @@ function servPicker(x) {
 function mealSheet() {
   const S = state.settings, f = sheet.f, det = S.detail, m = sheet.slot === 'extra' ? null : mealDef(sheet.slot);
   const title = m ? `${m.ico} ${esc(m.name)}` : '🍪 Something in between';
-  let b = `${usualHtml()}<div class="field"><label for="m-at">Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>${mpBox()}`;
+  // Prepped for this meal? One tap logs it. Then what you ate, the photo, and the time as one small line.
+  const pk = !sheet.existing && m && typeof sbPrepFor === 'function' ? sbPrepFor(sheet.k, sheet.slot, state.days[sheet.k] || {}) : null;
+  let b = usualHtml() + (pk ? `<div class="m-prep"><span class="sb-re">${pk.b.e}</span><span><b>${esc(pk.b.n)}</b><small>prepped for ${sheet.k === keyOf(today()) ? 'today' : 'this day'} · ≈ ${pk.b.kcal} kcal</small></span><button class="btn primary sm" data-act="m-prep-eat" data-kind="${pk.kind}">✓ This one</button></div>` : '');
+  const timeRow = `<div class="m-time"><label for="m-at">🕐 Time</label><input class="input" type="time" id="m-at" value="${esc(f.at || '')}" data-bind="at"></div>`;
   {
     const sugg = state.dishes.filter(x => !sheet.slot || sheet.slot === 'extra' || !x.slots.length || x.slots.includes(sheet.slot))
       .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || a.name.localeCompare(b.name)).slice(0, 10);
@@ -185,13 +190,17 @@ function mealSheet() {
       ${sugg.length ? `<div class="chips" style="margin-top:4px">${sugg.map(x => { const on = f.items.find(i => i.name.toLowerCase() === x.name.toLowerCase()); return `<button type="button" class="chip ${on ? 'on' : ''}" data-act="dish-add" data-id="${esc(x.id)}">＋ ${esc(x.name)}${on ? ` (${on.n || 1})` : ''}</button>`; }).join('')}</div>` : ''}
     </div>`;
   }
+  b += mpBox() + timeRow;
+  // "Before you eat" answered in the last 90 minutes? Then that's the hunger before, and it isn't asked again.
+  if (det !== 'tick' && f.hb == null && !sheet.existing && sheet.k === keyOf(today())) { const L = (state.days[sheet.k] || {}).hc || [], h = L[L.length - 1];
+    if (h && h.at && nowMin() - toMin(h.at) <= 90 && nowMin() >= toMin(h.at)) { f.hb = [5, 4, 3, 2, 1][h.v - 1] || null; sheet.hbFrom = FX_HUNGER[h.v - 1][2]; } }
+  if (det !== 'tick') b += sheet.hbFrom && f.hb != null ? `<p class="hint m-hb">🤔 Hunger before: ${esc(sheet.hbFrom.toLowerCase())}, from <i>Before you eat</i>.</p>` : `<div class="field"><span class="lab">How hungry were you before?</span>${scale('hb', f.hb, HUNGER, ['starving', 'painfully full'])}</div>`;
   if (det !== 'tick') {
-    b += `<div class="field"><span class="lab">How hungry were you before?</span>${scale('hb', f.hb, HUNGER, ['starving', 'painfully full'])}</div>
-      <div class="field"><span class="lab">How full were you after?</span>${scale('fa', f.fa, HUNGER, ['starving', 'painfully full'])}<p class="hint" style="margin:0">You can fill this in later.</p></div>`;
-  }
-  if (det === 'full') {
-    b += `<div class="field"><span class="lab">How were you feeling?</span>${moodPicker(f.moods)}</div>
+    let more = `<div class="field"><span class="lab">How full were you after?</span>${scale('fa', f.fa, HUNGER, ['starving', 'painfully full'])}<p class="hint" style="margin:0">You can fill this in later.</p></div>`;
+    if (det === 'full') more += `<div class="field"><span class="lab">How were you feeling?</span>${moodPicker(f.moods)}</div>
       <div class="field"><label for="m-note">Note <span style="font-weight:400">(optional)</span></label><textarea class="input" id="m-note" maxlength="500" data-bind="note" placeholder="Where were you, who with, anything you noticed">${esc(f.note)}</textarea></div>`;
+    const any = f.fa != null || (f.moods || []).length || f.note;
+    b += `<details class="m-more" ${any || ui.mMore ? 'open' : ''}><summary>＋ More <small>${det === 'full' ? 'how full after, feelings, a note' : 'how full after'} · optional</small></summary>${more}</details>`;
   }
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];

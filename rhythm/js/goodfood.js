@@ -77,10 +77,10 @@ function gardenHtml() {
   return `<div class="gf-garden" aria-label="${plural(wk.length, 'good thing')} this week">${plants}${'<i></i>'.repeat(empty)}</div>
     <small class="muted">${wk.length ? `${plural(wk.length, 'good thing')} this week` : 'Your garden for this week. Every good thing you add plants something.'}${last ? ` · last week ${last}` : ''}${wk.length > 35 ? ` · ${wk.length - 35} more not shown` : ''}</small>`;
 }
-function goodCard() {
+function goodCard(compact) {
   const d = state.days[keyOf(today())] || {}, mine = d.adds || [];
-  return `<section class="card gf-card"><h2>🌱 Add one good thing <small>nothing else to log</small></h2>
-    <p class="hint" style="margin:0 0 8px">Just tap when you add something. What else you ate doesn't count, and never counts against you.</p>
+  return `<section class="card gf-card ${compact ? 'gf-compact' : ''}"><h2>🌱 Add one good thing <small>nothing else to log</small></h2>
+    ${compact ? '' : '<p class="hint" style="margin:0 0 8px">Just tap when you add something. What else you ate doesn\'t count, and never counts against you.</p>'}
     <div class="chips gf-add">${ADD_KEYS.map(k => `<button class="chip" data-act="gf-add" data-v="${k}">${ADDS[k][0]} ${esc(ADDS[k][1])}</button>`).join('')}</div>
     <button class="btn gf-treat" data-act="gf-pair">🍫 Having a treat? Give it a partner</button>
     ${gardenHtml()}

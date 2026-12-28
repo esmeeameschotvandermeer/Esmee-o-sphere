@@ -115,6 +115,7 @@ const RX_NEWS = [
   [97, ['🥪 Lunches without real cooking: sandwiches, wraps, lunch boxes and bakes', '🔎 Filters in Plan my week']],
   [98, ['🗺️ Everything in Rhythm: every feature in one list, under ＋ and in Settings', '✨ A small "Try something new" tip on Today, at most once a day', '📋 Meal prep options as short rows: tap one to see the details', '⚙️ Settings in groups', '↩️ The back gesture closes what you opened, and each tab remembers where you scrolled']],
   [99, ['📅 Meal prep opens with your whole week: every meal per day, with kcal, and the day\'s list underneath', '⇄ Exchanging an item keeps its amount (20 g stays 20 g), and you can type the grams', '😴 Sleep in one place, and Today so far as tiles', '🥄 Spoons as one slim row, then a small badge by the date', '✉️ Letters from Pom are in 🌟 Look back']],
+  [100, ['🍽️ Tap Food in "Today so far" for today\'s meals as a timeline, with what you planned', '⇄ Swap a planned meal for another in one tap, and the other days too if you like', '⭐ Cookbook and My foods are one tab, Mine, with every Meal prep recipe to search, and your own meals as dinners', '🥗 Logging a meal offers what you prepped first; the rest is under ＋ More', '🛒 One shopping list, in Meal prep']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {
