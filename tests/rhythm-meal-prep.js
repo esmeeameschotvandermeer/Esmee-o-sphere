@@ -40,33 +40,35 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('Food has a Meal prep tab', await P.$('[data-act="fd-tab"][data-to="prep"]') !== null);
   check('it switches between breakfast, lunch, snack box and dinner', (await P.$$('.sb-kinds [data-act="sb-kind"]')).length === 4 && (await P.$$('.sb-gk')).length === 4);
   check('the week grid runs Sunday to Saturday', await P.evaluate(() => { const d = [...document.querySelectorAll('.sb-gd small')].map(x => x.textContent); return d.length === 7 && /^Sun/.test(d[0]) && /^Sat/.test(d[6]); }));
+  // The options live in the pick/swap sheet (opened from a cell or ⇄ Swap).
+  await P.evaluate(() => sbSwapOpen('breakfast', ui.sbFor));
   check('43 breakfasts are listed', (await P.$$('.sb-list .sb-box')).length === 43);
   await P.click('[data-act="sb-filter"][data-v="bread"]');
   check('the 🍞 Bread category shows only bread breakfasts', await P.evaluate(() => [...document.querySelectorAll('.sb-box')].every(b => sbBase('breakfast', b.dataset.box).cat === 'bread')) && (await P.$$('.sb-box')).length === 14);
   await P.click('[data-act="sb-filter"][data-v="all"]'); await P.click('[data-act="sb-nc"]');
   check('🚫🍳 No cooking hides everything that needs cooking', await P.evaluate(() => [...document.querySelectorAll('.sb-box')].every(b => sbBase('breakfast', b.dataset.box).nc)) && (await P.$$('.sb-box')).length === 23);
   await P.click('[data-act="sb-nc"]');
-  await shot(P, 'prep-breakfast.png');
+  await shot(P, 'prep-breakfast.png'); await P.evaluate(() => closeSheet());
 
   // 3. "Every day until Saturday": picked on a Tuesday, fills Tuesday to Saturday
   const fill = await P.evaluate(() => { const tue = sbSunday(today()); const t = keyOf(addDays(tue, 2)); return sbUntilSat(t).map(k => parseKey(k).getDay()); });
   check('from Tuesday, the whole week runs to and including Saturday', JSON.stringify(fill) === '[2,3,4,5,6]');
   check('from Sunday it covers the full 7 days', await P.evaluate(() => sbUntilSat(keyOf(sbSunday(today()))).length === 7));
   const tues = await P.evaluate(() => keyOf(addDays(sbSunday(today()), 2)));
-  await P.click(`[data-act="sb-for"][data-v="${tues}"]`);
+  await P.click(`[data-act="sb-for"][data-v="${tues}"]`); await P.evaluate(t => sbSwapOpen('breakfast', t), tues);
   await P.click('[data-box="por-berry"] [data-act="sb-pick-wk"]');
   check('picking for the week fills Tuesday to Saturday, not Sunday or Monday', await P.evaluate(t => { const p = sb().plan.breakfast, s = sbSunday(today()); return [0, 1].every(i => !p[keyOf(addDays(s, i))]) && [2, 3, 4, 5, 6].every(i => p[keyOf(addDays(s, i))] === 'por-berry'); }, tues));
   check('the week grid shows it on those days', (await P.$$('.sb-gc[data-kind="breakfast"]')).length === 7 && await P.evaluate(() => [...document.querySelectorAll('.sb-gc[data-kind="breakfast"]')].filter(x => x.textContent.startsWith('🫐')).length === 5));
   // A single day
-  await P.evaluate(() => { ui.sbKind = 'lunch'; ui.sbFor = keyOf(today()); render(); });
+  await P.evaluate(() => sbSwapOpen('lunch', keyOf(today())));
   await P.click('[data-box="bento"] [data-act="sb-pick"]');
   check('picking one lunch for today only sets today', await P.evaluate(() => sb().plan.lunch[keyOf(today())] === 'bento' && Object.keys(sb().plan.lunch).length === 1));
-  await P.evaluate(() => { ui.sbKind = 'snack'; ui.sbFor = keyOf(today()); render(); });
+  await P.evaluate(() => sbSwapOpen('snack', keyOf(today())));
   await P.click('[data-box="pudding-apple"] [data-act="sb-pick"]');
   check('a snack box for today too', await P.evaluate(() => sb().plan.snack[keyOf(today())] === 'pudding-apple'));
-  await P.click('[data-act="sb-filter"][data-v="wp"]');
+  await P.evaluate(() => sbSwapOpen('snack', keyOf(today()))); await P.click('[data-act="sb-filter"][data-v="wp"]');
   check('the 📦 Keeps a week filter shows only boxes that keep a week', await P.evaluate(() => [...document.querySelectorAll('.sb-box')].every(b => sbBox(b.dataset.box).wp)));
-  await shot(P, 'prep-snack.png');
+  await shot(P, 'prep-snack.png'); await P.evaluate(() => { while (sheet) closeSheet(); ui.sbCat = {}; render(); });
   // Random fill
   await P.evaluate(() => { ui.sbKind = 'lunch'; render(); });
   await P.click('[data-act="sb-random"]');
@@ -119,7 +121,11 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
 
   // 6. Food in your day: Today's line, the Plan tab's Food group, the day schedule
   await P.evaluate(() => { ui.view = 'day'; ui.date = today(); render(); });
-  check('Today has a slim "Today\'s food" line', /Today's food/.test(await P.textContent('.sb-line')) && await P.$$eval('.sb-line .sb-chip', l => l.length) >= 3);
+  check('the "Today\'s food" card is gone from Today', await P.$('.sb-line') === null);
+  await P.click('[data-act="dsf-food"]');
+  check('the 🍽️ Food tile opens today\'s meals as a timeline, with what you planned', await P.$('.dsf-food .fd-tl') !== null && await P.evaluate(() => { const t = document.querySelector('.dsf-food').textContent; return SB_KIND_IDS.filter(kd => sbOf(kd, keyOf(today())) && !sbEaten(kd, keyOf(today()))).every(kd => t.includes(sbOf(kd, keyOf(today())).n)); }));
+  await P.click('[data-act="dsf-food"]');
+  check('…and closes again', await P.$('.dsf-food') === null);
   await P.evaluate(() => { ui.view = 'plan'; render(); });
   check('the Plan tab has a 🍳 Food group in Today', await P.$('.fx-bucket.food') !== null);
   check('it lists making the chili with a time', /19:00/.test(await P.textContent('.fx-bucket.food')) && /Make chili con carne/.test(await P.textContent('.fx-bucket.food')));
@@ -150,15 +156,17 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
 
   // 8. Eating: breakfast logs with its foods; the snack box covers all snack moments
   await P.evaluate(() => { const tk = keyOf(today()), d = state.days[tk]; if (d) delete d.meals; state.settings.meals.forEach(m => { if (['morning', 'afternoon', 'evening'].includes(m.id)) m.on = true; }); save(); ui.view = 'food'; ui.fdTab = 'day'; ui.date = today(); render(); });
-  check('the Food day shows today\'s prepped food', await P.$('.sb-today [data-act="sb-eat"][data-kind="breakfast"]') !== null);
-  await P.click('.sb-today [data-act="sb-eat"][data-kind="breakfast"]');
+  check('the Food day shows today\'s prepped food in the timeline', await P.$('.fd-tl .fd-prep [data-act="sb-eat"][data-kind="breakfast"]') !== null);
+  await P.click('.fd-tl [data-act="sb-eat"][data-kind="breakfast"]');
   check('✓ Eaten logs breakfast with its foods', await P.evaluate(() => { const e = state.days[keyOf(today())].meals.breakfast; return e && e.items.length === 5 && /Berry porridge/.test(e.note); }));
-  await P.click('.sb-today [data-act="sb-eat"][data-kind="snack"]');
+  await P.click('.fd-tl [data-act="sb-eat"][data-kind="snack"]');
   const sn = await P.evaluate(() => { const m = state.days[keyOf(today())].meals; return ['morning', 'afternoon', 'evening'].map(s => m[s] ? m[s].items.length : -1); });
   check('the snack box fills all three snack moments', sn.every(x => x >= 0));
   check('its foods are counted once, in the first snack moment', sn[0] === 3 && sn[1] === 0 && sn[2] === 0);
   await shot(P, 'food-today.png');
-  await P.click('.sb-today [data-act="sb-uneat"][data-kind="snack"]');
+  check('eaten from the plan, the timeline shows it by its name', await P.evaluate(() => /Berry porridge/.test(document.querySelector('.fd-tl').textContent)));
+  await P.click('[data-act="fd-prep-open"][data-v="ate:morning"]');
+  await P.click('.fd-tl [data-act="sb-uneat"][data-kind="snack"]');
   check('undo clears all three snack moments again', await P.evaluate(() => { const m = (state.days[keyOf(today())] || {}).meals || {}; return !m.morning && !m.afternoon && !m.evening && !!m.breakfast; }));
   // Ticking the lunch in "Your rhythm" uses the plan
   await P.evaluate(() => { sb().plan.lunch[keyOf(today())] = 'nicoise'; save(); ui.view = 'day'; render(); });
@@ -168,6 +176,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
 
   // 9. Change a box: exchange, see the new total first, then once or always
   await P.evaluate(() => { const tk = keyOf(today()), tm = keyOf(addDays(today(), 1)), yd = keyOf(addDays(today(), -1)); sb().plan.snack = { [yd]: 'pudding-apple', [tk]: 'pudding-apple', [tm]: 'pudding-apple' }; sb().custom.snack = {}; sb().dayEdit = {}; save(); ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'snack'; ui.sbCat = {}; ui.sbNc = false; ui.sbFor = tk; render(); });
+  await P.evaluate(() => sbSwapOpen('snack', keyOf(today())));
   await P.click('[data-box="pudding-apple"] [data-act="sb-edit"]');
   check('✏️ Change opens with the current total', /330 kcal/.test(await P.textContent('.sb-ed-total')));
   await P.click('[data-act="sb-ed-swap"][data-i="1"]');
@@ -194,7 +203,9 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('"Always" changes it for the coming days', await P.evaluate(() => sbOf('snack', keyOf(addDays(today(), 1))).parts.some(x => x.t === '1 Bounty mini') && sbItem('snack', 'pudding-apple').kcal === 325));
   check('…but days already past keep what they had', await P.evaluate(() => sbOf('snack', keyOf(addDays(today(), -1))).parts.some(x => /Tiny Tony/.test(x.t))));
   check('today keeps its own one-time change', await P.evaluate(() => sbOf('snack', keyOf(today())).parts[1].t === '1 pear'));
+  await P.evaluate(() => { while (sheet) closeSheet(); sbSwapOpen('snack', keyOf(today())); });
   check('the box says it is your version', /your version/.test(await P.textContent('[data-box="pudding-apple"]')));
+  await P.evaluate(() => { while (sheet) closeSheet(); });
   check('the shopping includes your own item', await P.evaluate(() => sbShopNeed([keyOf(addDays(today(), 1))]).list.some(t => /Bounty/.test(t))));
   await P.evaluate(() => sbEditOpen('snack', 'pudding-apple', null));
   await P.click('[data-act="sb-ed-reset"]');
@@ -223,7 +234,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('↻ Same as last week copies the week', same);
 
   // 9c. 👍 / 👎 and the never list
-  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'snack'; ui.sbCat = {}; ui.sbNc = false; render(); });
+  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'snack'; ui.sbCat = {}; ui.sbNc = false; render(); sbSwapOpen('snack', keyOf(today())); });
   await P.click('.sb-box[data-box="pudding-apple"] [data-act="sb-like"][data-n="1"]');
   check('👍 puts it at the top', await P.evaluate(() => sbLike('snack', 'pudding-apple') === 1 && document.querySelector('.sb-list .sb-box').dataset.box === 'pudding-apple'));
   const first = await P.evaluate(() => document.querySelectorAll('.sb-list .sb-box')[1].dataset.box);
@@ -232,10 +243,10 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('🎲 never suggests a 👎 option', await P.evaluate(id => Array.from({ length: 30 }, () => sbSuggest('snack', 3)).flat().every(x => x !== id), first));
   check('the never list starts with what you don\'t like', await P.evaluate(() => ['popcorn', 'raisins', 'pomegranate', 'celery', 'persimmon'].every(w => sb().never.includes(w))));
   check('"without raisins" is not blocked, "15 g raisins" is', await P.evaluate(() => !sbBlockedText('Muesli without raisins') && sbBlockedText('15 g raisins') === 'raisins'));
-  await P.evaluate(() => { ui.fold.sbnever = true; render(); }); await P.fill('#sb-never-t', 'Pretzels');
-  await P.click('[data-act="sb-never-add"]');
+  await P.evaluate(() => { closeSheet(); ui.fold.sbmore = true; render(); }); await P.fill('#sb-never-t', 'Pretzels');
+  await P.click('[data-act="sb-never-add"]'); await P.evaluate(() => sbSwapOpen('snack', keyOf(today())));
   check('adding "pretzels" to the never list hides boxes with pretzels', await P.evaluate(() => sb().never.includes('pretzels') && [...document.querySelector('.sb-list').querySelectorAll('.sb-box')].every(b => !/pretzel/i.test(b.textContent))));
-  await P.evaluate(() => { sb().never = sb().never.filter(w => w !== 'pretzels'); sb().like = {}; save(); render(); });
+  await P.evaluate(() => { while (sheet) closeSheet(); sb().never = sb().never.filter(w => w !== 'pretzels'); sb().like = {}; save(); render(); });
 
   // 9d. Grams, and changing an amount
   check('slices and Wasa show their grams', await P.evaluate(() => { const t = [...MP_BREAKFAST, ...MP_LUNCH, ...SB_BOXES].flatMap(b => b.parts).map(x => x.t); return t.filter(x => /^\d+ (slices? 30\+ cheese|Wasa|slices? (wholegrain|rye) bread|wholegrain wrap)/.test(x)).every(x => /\d+ g\b/.test(x)); }));
@@ -274,6 +285,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('taking it out of the freezer lowers the stock, undo puts it back', DN.stockAfterThaw === 0 && DN.stockUndo === 1);
   await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'dinner'; ui.sbCat = {}; ui.sbWeek = sbSunday(today()); ui.sbFor = keyOf(addDays(today(), 1)); ui.sbDayOpen = { ['dinner:' + ui.sbFor]: true }; render(); });
   check('the dinner tab shows the freezer', /In your freezer/.test(await P.textContent('.sb-freezer')) && /Bolognese/.test(await P.textContent('.sb-freezer')));
+  await P.evaluate(() => sbSwapOpen('dinner', ui.sbFor));
   check('41 dinners are listed, each with its book page', (await P.$$('.sb-list .sb-box')).length === 41 && (await P.$$('.sb-list .sb-src')).length === 41);
   check('1 or 2 batches can be chosen for a planned dinner', await P.$('.sb-dopts [data-act="sb-batch"][data-v="2"]') !== null);
   await shot(P, 'dinner.png');
@@ -285,7 +297,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('↩ brings it back', await P.evaluate(() => !sbRemoved('dinner', 'greek-lamb')) && (await P.$$('.sb-list .sb-box')).length === 41);
   check('the books\' recipes use Lidl/Jumbo products, not Australian brands', await P.evaluate(() => !/Woolworths|Coles|YoPro|Weet-?bix|Simson|Wicked Sister/i.test(JSON.stringify([MP_DINNER, MP_BREAKFAST, MP_LUNCH, SB_BOXES]))));
   check('the planner has a dinner step', await P.evaluate(() => SB_WSTEPS.includes('dinner')));
-  await P.evaluate(() => { const S = sb(); S.plan.dinner = {}; S.stock = {}; S.batch = {}; S.fromFrz = {}; save(); ui.sbKind = 'breakfast'; render(); });
+  await P.evaluate(() => { while (sheet) closeSheet(); const S = sb(); S.plan.dinner = {}; S.stock = {}; S.batch = {}; S.fromFrz = {}; save(); ui.sbKind = 'breakfast'; render(); });
 
   // 9f. Lunch without real cooking, and filters in Plan my week
   const LU = await P.evaluate(() => {
@@ -318,7 +330,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('unknown ids are dropped when loading', await P.evaluate(() => Object.keys(sbClean({ plan: { lunch: { '2099-01-01': 'nope', [keyOf(today())]: 'chili' } } }).plan.lunch).length === 1));
 
   // 11. Recipes
-  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'lunch'; render(); });
+  await P.evaluate(() => { ui.view = 'food'; ui.fdTab = 'prep'; ui.sbKind = 'lunch'; render(); sbSwapOpen('lunch', keyOf(today())); });
   await P.click('[data-box="chili"] [data-act="sb-rec"]');
   check('a recipe opens in a sheet', /Chili con carne/.test(await P.textContent('#sheet, .sheet').catch(() => '')));
   check('the shell caches snack.js', /rhythm-shell-v\d+/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')) && /snack\.js/.test(fs.readFileSync(path.join(ROOT, 'rhythm/sw.js'), 'utf8')));

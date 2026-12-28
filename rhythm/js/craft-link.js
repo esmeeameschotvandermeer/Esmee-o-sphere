@@ -384,7 +384,7 @@ function dayEditBody(k, d) {
 function partOn(p) { const P = state.settings.parts || {}; if (p === 'craft') return P.craft !== false && !!cb; return P[p] !== false; }
 function daySoFar(k, d) {
   const S = state.settings, isT = k === keyOf(today()), meals = activeMeals(d).filter(m => m.on), eaten = meals.filter(m => d.meals && d.meals[m.id]).length;
-  const items = eatsOf(d).flatMap(e => e.items || []).slice(0, 3).map(itemLabel).join(', ');
+  const items = eatsOf(d).map(e => { const sl = Object.keys(d.meals || {}).find(s => d.meals[s] === e), ak = sl && typeof sbAteFrom === 'function' ? sbAteFrom(k, sl) : null; return ak ? (ak.cover ? [] : [ak.b.n]) : (e.items || []).map(itemLabel); }).flat().slice(0, 3).join(', ');
   const cis = d.checkins || [], mv = d.moves || [], g = d.gp || {};
   const body = [gpDizzy(g) != null ? GP_DIZZY[gpDizzy(g)].toLowerCase() : '', g.fogAM || g.fogPM ? `fog ${Math.max(g.fogAM || 0, g.fogPM || 0)}` : '', gpHead(g) ? `${GP_HEAD[gpHead(g)].toLowerCase()} headache` : ''].filter(Boolean).join(', ');
   const row = (ico, l, st, attrs, on) => `<button class="dsf-r ${on ? 'on' : ''}" ${attrs}><span class="dsf-i">${ico}</span><span class="dsf-t"><b>${l}</b><small>${st}</small></span><span class="dsf-a">›</span></button>`;
@@ -402,8 +402,10 @@ function daySoFar(k, d) {
       : row('😴', sl, st, isT ? 'data-act="gp-open"' : 'data-act="fold-open" data-fold="sleep"', !!d.sleep); }
   // T2: the rest as tiles, two per row
   const tiles0 = h.length;
-  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, isT ? 'data-act="nav" data-view="food"' : 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
+  h += row('🍽️', 'Food', `${eaten} of ${meals.length}${(d.extra || []).length ? ` + ${(d.extra || []).length} in between` : ''}${items ? ' · ' + esc(items) : ''}`, isT ? `data-act="dsf-food" aria-expanded="${!!ui.dsfFood}"` : 'data-act="fold-open" data-fold="meals"', meals.length && eaten >= meals.length);
   h += row('💭', 'Feelings', cis.length ? esc([...new Set(cis.flatMap(c => c.emotions))].slice(0, 3).map(emoLabel).join(', ')) : 'no check-in yet', 'data-act="fold-open" data-fold="feel"', cis.length);
+  // Tap the Food tile: today's meals as a timeline, with your planned and ✏️ changed Meal prep meals, right below it.
+  if (isT && ui.dsfFood && typeof foodTl === 'function') h += `<div class="dsf-food"><div class="fd-tl">${foodTl(k).tl}</div><button class="linkish dsf-food-go" data-act="nav" data-view="food">Open Food ›</button></div>`;
   h += row('🏃', 'Move', mv.length ? esc(mv.map(m => m.label + (m.mins ? ` ${m.mins}m` : '')).join(', ')) : 'nothing yet · challenges, bingo, weight', isT ? 'data-act="nav" data-view="move"' : 'data-act="fold-open" data-fold="move"', mv.length);
   if ((S.parts || {}).craft !== false) { const ce = cb && cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0, cur = cb ? currentProject() : null; h += row('🎨', 'Craft', n ? 'crafted today ✓' : cur ? esc(cur.p.title || 'your project') + ' · projects, patterns, photos' : 'projects, patterns, photos', isT ? 'data-act="go-craft"' : 'data-act="fold-open" data-fold="craft"', n); }
   { const ps = (d.pauses || []).length + (d.resets || []).length; h += row('✨', 'Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : ''].filter(Boolean).join(' · ') || 'pauses, sharing, winding down', 'data-act="fold-open" data-fold="more"', ps || d.shared); }

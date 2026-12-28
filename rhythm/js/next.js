@@ -87,24 +87,24 @@ function shopAuto() {
       for (const i of ing) { const nk = i.name.toLowerCase(), o = need.get(nk) || { name: i.name, n: 0, for: new Set() }; o.n += i.n || 1; o.for.add(p.t); need.set(nk, o); } } }
   return [...need.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
-function foodBookTab() {
-  const tk = keyOf(today()), wk = planWeek(), book = cookbook(), S = state.shop || { manual: [], done: [] };
-  const thisWeek = keyOf(wk[0]) === keyOf(mondayOf(today()));
-  let h = `<section class="card"><h2>🗓️ Week plan <small>${thisWeek ? 'this week' : esc(dfmt(wk[0], { day: 'numeric', month: 'short' }) + ' to ' + dfmt(wk[6], { day: 'numeric', month: 'short' }))}</small></h2>
-    <div class="btn-row" style="margin:-4px 0 8px"><button class="btn sm" data-act="nx-wk" data-d="-7" ${thisWeek ? 'disabled' : ''}>‹ This week</button><button class="btn sm" data-act="nx-wk" data-d="7" ${thisWeek ? '' : 'disabled'}>Next week ›</button></div>
-    <div class="nx-plan">${wk.map(dt => { const k = keyOf(dt), ps = planOf(k), past = k < tk;
-      return `<div class="nx-pd ${k === tk ? 'today' : ''} ${past ? 'past' : ''}"><b>${esc(dfmt(dt, { weekday: 'short' }))}<small>${dt.getDate()}</small></b><div class="nx-pi">${ps.map((p, i) => `<span class="chip on">${esc(p.t)}${past ? '' : `<button class="nx-x" data-act="nx-unplan" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(p.t)}">×</button>`}</span>`).join('')}${past ? (ps.length ? '' : '<small class="muted">–</small>') : `<button class="chip" data-act="nx-plan-day" data-k="${k}" aria-label="Plan a meal for ${esc(dfmt(dt, { weekday: 'long' }))}">＋</button>`}</div></div>`; }).join('')}</div></section>`;
+// The one shopping list: what you add yourself, Meal prep's week and older planned meals.
+function shopCard(extra = '') {
+  const S = state.shop || { manual: [], done: [] };
   const auto = shopAuto(), done = new Set(S.done || []);
   const items = [...auto.map(a => ({ id: 'a:' + a.name.toLowerCase(), t: a.name, sub: [...a.for].filter(f => f.toLowerCase() !== a.name.toLowerCase()).join(', '), n: a.n })), ...(S.manual || []).map(m => ({ id: 'm:' + m.id, t: m.t, manual: m.id }))];
   const left = items.filter(i => !done.has(i.id)).length;
-  h += `<section class="card"><h2>🛒 Shopping list <small>${items.length ? `${left} of ${items.length} to get` : 'empty'}</small></h2>
-    ${items.length ? `<ul class="nx-shop">${items.map(i => `<li class="${done.has(i.id) ? 'done' : ''}"><button class="nx-tick" data-act="nx-shop-tick" data-v="${esc(i.id)}" aria-pressed="${done.has(i.id)}">${done.has(i.id) ? '✓' : ''}</button><span>${i.n > 1 ? `${i.n}× ` : ''}${esc(i.t)}${i.sub ? `<small>for ${esc(i.sub)}</small>` : ''}</span>${i.manual ? `<button class="nx-x" data-act="nx-shop-del" data-v="${esc(i.manual)}" aria-label="Remove ${esc(i.t)}">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0 0 8px">Plan a meal from your cookbook and its ingredients land here.</p>'}
+  return `<section class="card nx-shopcard" id="shop"><h2>🛒 Shopping list <small>${items.length ? `${left} of ${items.length} to get` : 'empty'}</small></h2>
+    ${items.length ? `<ul class="nx-shop">${items.map(i => `<li class="${done.has(i.id) ? 'done' : ''}"><button class="nx-tick" data-act="nx-shop-tick" data-v="${esc(i.id)}" aria-pressed="${done.has(i.id)}">${done.has(i.id) ? '✓' : ''}</button><span>${i.n > 1 ? `${i.n}× ` : ''}${esc(i.t)}${i.sub ? `<small>for ${esc(i.sub)}</small>` : ''}</span>${i.manual ? `<button class="nx-x" data-act="nx-shop-del" data-v="${esc(i.manual)}" aria-label="Remove ${esc(i.t)}">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0 0 8px">Add what you need yourself, or add your planned meal prep with one tap.</p>'}
     <div class="inline"><input class="input" id="nx-shop-in" placeholder="Add something: milk, tea…" maxlength="60" enterkeyhint="done"><button class="btn" data-act="nx-shop-add">Add</button></div>
-    ${items.length ? `<div class="btn-row" style="margin-top:8px"><button class="btn sm" data-act="nx-shop-share">📤 Send the list</button>${(S.manual || []).some(m => done.has('m:' + m.id)) ? '<button class="btn sm soft" data-act="nx-shop-clear">Remove ticked extras</button>' : ''}</div>` : ''}</section>`;
-  h += `<section class="card"><h2>📖 My cookbook <small>${plural(book.length, 'meal')}</small></h2>
-    ${book.length ? `<div class="nx-book">${book.map(b => `<div class="nx-bk"><span class="e">${b.rec ? '🍳' : '⭐'}</span><span class="t"><b>${esc(b.name)}</b><small>${b.rec ? `${plural(b.ing.length, 'ingredient')} · ${plural(b.serv, 'serving')}` : `you had this ${b.n} times`}</small></span>${b.rec ? `<button class="btn sm soft" data-act="nx-rec-open" data-v="${esc(b.id)}">Open</button>` : ''}<button class="btn sm" data-act="nx-plan-meal" data-v="${esc(b.key)}">＋ Plan</button></div>`).join('')}</div>` : '<p class="muted" style="margin:0 0 8px">Meals you make from ingredients, and meals you have often, collect here.</p>'}
-    <button class="btn" data-act="rec-new" style="margin-top:8px">🍳 New meal from ingredients</button></section>`;
-  return h;
+    ${items.length ? `<div class="btn-row" style="margin-top:8px"><button class="btn sm" data-act="nx-shop-share">📤 Send the list</button>${(S.manual || []).some(m => done.has('m:' + m.id)) ? '<button class="btn sm soft" data-act="nx-shop-clear">Remove ticked extras</button>' : ''}</div>` : ''}${extra}</section>`;
+}
+// Your own meals: made from ingredients (they're dinner options in Meal prep too) and meals you often have.
+function cookbookCard() {
+  const book = cookbook(), recs = book.filter(b => b.rec), often = book.filter(b => !b.rec);
+  return `<section class="card"><h2>🍳 Meals you make <small>${plural(recs.length, 'meal')}</small></h2>
+    ${recs.length ? `<div class="nx-book">${recs.map(b => `<div class="nx-bk"><span class="e">🍳</span><span class="t"><b>${esc(b.name)}</b><small>${plural(b.ing.length, 'ingredient')} · ${plural(b.serv, 'serving')}</small></span><button class="btn sm soft" data-act="nx-rec-open" data-v="${esc(b.id)}">Open</button><button class="btn sm" data-act="sb-mine-plan" data-v="my-${esc(b.id)}">🍽️ Plan</button></div>`).join('')}</div>` : '<p class="muted" style="margin:0 0 8px">Meals you make from ingredients collect here, and you can plan them as a dinner in Meal prep.</p>'}
+    <button class="btn" data-act="rec-new" style="margin-top:8px">🍳 New meal from ingredients</button>
+    ${often.length ? `<h3 class="sb-mh">⭐ Meals you often have</h3><div class="fd-top">${often.map(b => `<span><b>${esc(b.name)}</b><small>${b.n}×</small></span>`).join('')}</div>` : ''}</section>`;
 }
 // The picker: a day's meal from the cookbook (or typed), or a day for a cookbook meal.
 function nxSheet() {

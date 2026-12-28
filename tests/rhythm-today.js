@@ -90,8 +90,30 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P.click(`.sb-dlist [data-act="sb-dl-open"][data-kind="dinner"]`); await P.waitForTimeout(150);
   check('a meal row opens with its contents and buttons', await P.evaluate(() => { const o = document.querySelector('.sb-dlist li.open'); return !!o && !!o.querySelector('.sb-parts') && !!o.querySelector('[data-act="sb-edit"]') && !!o.querySelector('.sb-dopts'); }));
   await P.click(`.sb-gc[data-kind="snack"][data-v="${w2}"]`); await P.waitForTimeout(300);
-  check('tapping a cell gets the options ready for that day and meal kind', await P.evaluate(d => ui.sbFor === d && ui.sbKind === 'snack' && /snack box for/.test(document.querySelector('.sb-forpick').textContent), w2));
+  check('tapping a cell opens the options for that day and meal kind', await P.evaluate(d => sheet && sheet.kind === 'sb-swap' && sheet.k === d && sheet.mk === 'snack' && document.querySelectorAll('.sheet .sb-row').length > 10, w2));
   await shot(P, 'prep-grid.png');
+  // ⇄ Swap: another lunch for that day, and the offer to swap the other days that had the old one
+  await P.evaluate(() => { while (sheet) closeSheet(); const w = sbWeekDays().map(keyOf), tk = keyOf(today()); w.filter(k => k >= tk).forEach(k => { sb().plan.lunch[k] = 'bento'; }); save(); ui.sbFor = w.filter(k => k >= tk)[0]; ui.sbDayOpen = { ['lunch:' + ui.sbFor]: true }; render(); });
+  await P.click('.sb-dlist li.open [data-act="sb-cell"]'); await P.waitForTimeout(200);
+  check('⇄ Swap opens the lunches, with the current one shown', await P.evaluate(() => sheet && sheet.kind === 'sb-swap' && /Lunch bento box/.test(document.querySelector('.sb-swcur').textContent)));
+  await P.click('.sheet .sb-box[data-box="tosti"] [data-act="sb-pick"]'); await P.waitForTimeout(200);
+  const sw = await P.evaluate(() => ({ closed: !sheet, day: sb().plan.lunch[ui.sbFor], others: sbWeekDays().map(keyOf).filter(k => k > ui.sbFor && sb().plan.lunch[k]).map(k => sb().plan.lunch[k]) }));
+  check('picking one swaps it for that day only and closes the sheet', sw.closed && sw.day === 'tosti' && sw.others.every(x => x === 'bento'));
+  if (sw.others.length) { await P.click('.toast button'); check('"Swap those too" swaps the other days', await P.evaluate(() => sbWeekDays().map(keyOf).filter(k => k >= ui.sbFor).every(k => sb().plan.lunch[k] === 'tosti'))); }
+
+  // Food: Cookbook and My foods are one tab, your meals are dinner options, and the meal sheet offers what you prepped
+  await P.evaluate(() => { state.dishes.push({ id: 'tp1', name: 'Test pasta', kcal: 500, slots: [], rec: { serv: 4, ing: [{ name: 'Pasta 300 g', kcal: 1050, n: 1 }, { name: 'Pesto 90 g', kcal: 400, n: 1 }] } }); save(); ui.fdTab = 'book'; render(); });
+  check('Food has 4 tabs: Day, Meal prep, Mine, Find', await P.evaluate(() => ui.fdTab === 'mine' && [...document.querySelectorAll('.fd-tabs .jr-tab')].map(t => t.textContent.trim()).join('|') === '🍽️ Day|🗓️ Meal prep|⭐ Mine|🔍 Find'));
+  check('your own meal is a dinner option', await P.evaluate(() => !!sbItem('dinner', 'my-tp1') && sbItem('dinner', 'my-tp1').kcal === 363));
+  await P.fill('#sb-rq', 'cottage'); await P.waitForTimeout(100);
+  check('⭐ Mine searches all Meal prep recipes', (await P.$$('#sb-rq-list .sb-hit')).length >= 5);
+  await P.click('[data-act="sb-mine-plan"][data-v="my-tp1"]'); await P.waitForTimeout(200);
+  check('🍽️ Plan puts your meal on the first free dinner', await P.evaluate(() => ui.fdTab === 'prep' && Object.values(sb().plan.dinner).includes('my-tp1')));
+  await P.evaluate(() => { const k = keyOf(today()); sb().plan.lunch[k] = 'tosti'; delete sb().eaten['lunch:' + k]; const d = dayOf(k, true); d.meals = {}; save(); ui.date = today(); openMeal('lunch'); });
+  check('the meal sheet offers the prepped lunch first', await P.evaluate(() => /Ham & cheese tosti/.test(document.querySelector('.m-prep').textContent)));
+  await P.click('[data-act="m-prep-eat"]'); await P.waitForTimeout(150);
+  check('…one tap logs it', await P.evaluate(() => !sheet && sbEaten('lunch', keyOf(today()))));
+  check('recipes list what you need one per line', await P.evaluate(() => { openSheet({ kind: 'sb-rec', r: 'vegmuf' }); const n = document.querySelectorAll('.sheet .sb-ing li').length; closeSheet(); return n >= 6; }));
 
   check('no errors on the page', !errs.length); if (errs.length) console.log(errs);
   await br.close(); server.close();

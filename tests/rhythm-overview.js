@@ -84,17 +84,19 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P.evaluate(() => { for (const k in RX_SCROLL) delete RX_SCROLL[k]; });
   await P.click('.tab[data-view="food"]'); await P.waitForTimeout(150);
   await P.evaluate(() => { ui.fdTab = 'prep'; ui.sbKind = 'breakfast'; render(); }); await P.waitForTimeout(150);
-  await P.evaluate(() => window.scrollTo(0, 900)); await P.waitForTimeout(200);
+  const y0 = await P.evaluate(() => { window.scrollTo(0, 600); return window.scrollY; }); await P.waitForTimeout(200);
   await P.click('.tab[data-view="plan"]'); await P.waitForTimeout(250);
   const yPlan = await P.evaluate(() => window.scrollY);
   await P.click('.tab[data-view="food"]'); await P.waitForTimeout(300);
   const yBack = await P.evaluate(() => window.scrollY);
-  check('a tab remembers where you scrolled', yPlan < 50 && Math.abs(yBack - 900) < 30);
+  check('a tab remembers where you scrolled', y0 > 200 && yPlan < 50 && Math.abs(yBack - y0) < 30);
 
   // 6. Meal prep as short rows
   await P.evaluate(() => { window.scrollTo(0, 0); ui.sbOpen = {}; render(); });
-  const rows = await P.evaluate(() => [document.querySelectorAll('.sb-list .sb-row').length, document.querySelectorAll('.sb-list .sb-parts').length, document.body.scrollHeight]);
-  check('options are short rows (no ingredients until you open one)', rows[0] >= 30 && rows[1] === 0 && rows[2] < 6000);
+  check('the Meal prep page itself is short: the options are in the pick sheet', await P.evaluate(() => !document.querySelector('#main .sb-list') && document.body.scrollHeight < 3500));
+  await P.evaluate(() => sbSwapOpen(ui.sbKind || 'breakfast', ui.sbFor || keyOf(today())));
+  const rows = await P.evaluate(() => [document.querySelectorAll('.sb-list .sb-row').length, document.querySelectorAll('.sb-list .sb-parts').length]);
+  check('options are short rows (no ingredients until you open one)', rows[0] >= 30 && rows[1] === 0);
   await P.click('.sb-list .sb-box[data-box="frittata"] [data-act="sb-open"]'); await P.waitForTimeout(150);
   check('a tap opens the details: ingredients, how, change, 👍 and 🗑️', await P.evaluate(() => { const b = document.querySelector('.sb-box[data-box="frittata"]'); return b.classList.contains('sb-open') && !!b.querySelector('.sb-parts') && !!b.querySelector('[data-act="sb-edit"]') && !!b.querySelector('[data-act="sb-remove"]'); }));
   await P.click('.sb-list .sb-box[data-box="frittata"] [data-act="sb-open"]'); await P.waitForTimeout(150);
