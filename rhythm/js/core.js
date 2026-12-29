@@ -172,7 +172,7 @@ function normCheckin(c) {
 }
 function normMove(m) {
   if (!m || typeof m !== 'object') return null;
-  const type = ['sport', 'walk', 'other'].includes(m.type) ? m.type : 'other';
+  const type = ['sport', 'walk', 'other', 'bike', 'home'].includes(m.type) ? m.type : 'other';
   const o = { id: str(m.id, 60) || uid(), type, label: str(m.label, 40) || (type === 'walk' ? 'Walk' : 'Exercise'), mins: clampInt(m.mins, 0, 1000) || 0, at: isHM(m.at) ? m.at : null, feel: clampInt(m.feel, 1, 3) };
   if (m.src === 'hwf') o.src = 'hwf';
   return o;
@@ -355,7 +355,9 @@ function normalize(raw) {
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
   { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
   S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', amOn: !(s.share && s.share.amOn === false), amTime: s.share && isHM(s.share.amTime) ? s.share.amTime : '07:00', food: !!(s.share && s.share.food === true), photo: !!(s.share && s.share.photo === true) };
-  S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
+  S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30,
+    gymDays: s.move && Array.isArray(s.move.gymDays) ? [...new Set(s.move.gymDays.map(x => clampInt(x, 0, 6)).filter(x => x != null))].sort() : [4], plan: !(s.move && s.move.plan === false),
+    routes: (s.move && Array.isArray(s.move.routes) ? s.move.routes : []).filter(isObj).slice(0, 30).map(r => ({ id: str(r.id, 60) || uid(), n: str(r.n, 40) || 'Route', mins: clampInt(r.mins, 5, 300) || 20, tag: str(r.tag, 20) })) };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
   if (Array.isArray(s.alts)) S.alts = s.alts.map(a => str(a, 80)).filter(Boolean).slice(0, 20);

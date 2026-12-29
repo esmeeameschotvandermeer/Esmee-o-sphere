@@ -403,6 +403,8 @@ function renderSettings() {
   <section class="card"><h2>Movement</h2>
     <div class="field"><label for="sp-min">Sport sessions a week: your minimum</label><select class="input" id="sp-min" data-setting="move.sportMin">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${S.move.sportMin === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="field"><label for="sp-goal">Your usual week</label><select class="input" id="sp-goal" data-setting="move.sportGoal">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${S.move.sportGoal === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><span class="lab">🏋️ Fixed gym days <span style="font-weight:400">(other visits whenever it fits)</span></span><div class="chips">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, i) => `<button class="chip ${S.move.gymDays.includes(i) ? 'on' : ''}" data-act="mp-gym-day" data-v="${i}" aria-pressed="${S.move.gymDays.includes(i)}">${l}</button>`).join('')}</div></div>
+    <label class="toggle"><input type="checkbox" data-setting="move.plan" ${S.move.plan ? 'checked' : ''}><span>Move plan on Today<small>Today's move from your week plan shows up in Next up.</small></span></label>
     <div class="field" style="margin-bottom:0"><label for="walk-m">A good weekend walk is at least</label><select class="input" id="walk-m" data-setting="move.walkMins">${[20, 30, 45, 60, 90].map(n => `<option value="${n}" ${S.move.walkMins === n ? 'selected' : ''}>${n} minutes</option>`).join('')}</select></div>
   </section>
   </section>

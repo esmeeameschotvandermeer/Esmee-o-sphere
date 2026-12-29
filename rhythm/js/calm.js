@@ -78,7 +78,8 @@ const CM_TRACKS = [
 const cmSayTime = t => Math.max(3, Math.round(String(t).split(/\s+/).length * 0.42 + 1)); // seconds to read it aloud
 const cmStepSecs = s => s.b ? cmSayTime(s.say) + s.n * s.b.reduce((a, x) => a + x, 0) : s.s;
 const cmMins = tr => Math.max(1, Math.round(tr.steps.reduce((a, s) => a + cmStepSecs(s), 0) / 60));
-const cmTrack = id => CM_TRACKS.find(x => x.id === id) || null;
+// Movement sessions (move.js) play in the same player; their ids start with mv:.
+const cmTrack = id => CM_TRACKS.find(x => x.id === id) || (typeof mvTrack === 'function' ? mvTrack(id) : null);
 
 /* ---------- Settings on this phone ---------- */
 const CML = (() => { try { return JSON.parse(localStorage.getItem('rhythm.calm')) || {}; } catch (_) { return {}; } })();
@@ -115,7 +116,7 @@ function cmStop() { clearInterval(cmTimer); cmTimer = null; cmHush(); cmAwake(fa
 // Enter the current step or breathing phase: set its end, say it, buzz, draw.
 function cmEnter() {
   const c = ui.cm, tr = cmTrack(c.id), s = tr.steps[c.i], now = Date.now();
-  if (!s) { c.done = true; c.end = 0; CML.done[c.id] = (CML.done[c.id] || 0) + 1; cmSaveL(); cmBuzz([120, 80, 120]); cmSpeak('Well done.'); cmAwake(false); cmDraw(true); return; }
+  if (!s) { c.done = true; c.end = 0; CML.done[c.id] = (CML.done[c.id] || 0) + 1; cmSaveL(); if (tr.mv) mvDone(c.id); cmBuzz([120, 80, 120]); cmSpeak('Well done.'); cmAwake(false); cmDraw(true); return; }
   if (s.b) {
     if (c.ph == null) { c.ph = -1; c.r = 0; c.end = now + cmSayTime(s.say) * 1000; cmSpeak(s.say); cmBuzz(60); }
     else { c.end = now + s.b[c.ph] * 1000; cmSpeak(CM_PH[c.ph].replace('Breathe ', '')); cmBuzz(30); }
@@ -153,6 +154,8 @@ function cmPlaySheet() {
   const tr = cmTrack(c.id), s = tr.steps[c.i], n = tr.steps.length;
   const dots = `<div class="cm-dots" aria-hidden="true">${tr.steps.map((_, j) => `<i class="${j < c.i || c.done ? 'on' : j === c.i ? 'now' : ''}"></i>`).join('')}</div>`;
   const voice = `<button class="btn sm soft" data-act="cm-voice" aria-pressed="${CML.voice}">${CML.voice ? '🔊 Voice on' : '🔇 Voice off'}</button>`;
+  if (c.done && tr.mv) return [`${tr.e} ${esc(tr.t)}`, `${dots}<div class="cm-done"><span class="cm-pom" aria-hidden="true">🐾</span><h3>You moved 💛</h3><p>${cmMins(tr)} minute${cmMins(tr) > 1 ? 's' : ''}, saved in Move. ${tr.mv.kind === 'boost' ? 'On a hard day, that is a real win.' : 'Notice how your body feels now.'}</p></div>`,
+    '<button class="btn primary" data-act="close">Close</button>'];
   if (c.done) return [`${tr.e} ${esc(tr.t)}`, `${dots}<div class="cm-done"><span class="cm-pom" aria-hidden="true">🐾</span><h3>Well done 💛</h3><p>You took ${cmMins(tr)} minute${cmMins(tr) > 1 ? 's' : ''} for yourself. That counts.</p></div>`,
     '<button class="btn primary" data-act="cm-open">🧘 Another one</button><button class="btn" data-act="close">Close</button>'];
   let body;
@@ -160,7 +163,7 @@ function cmPlaySheet() {
     const pat = s.b.filter(x => x > 0).join('–');
     body = `<div class="cm-breathe"><div class="cm-circle-wrap"><div id="cm-circle" class="cm-circle" style="transform:scale(${c.ph === 1 ? 1 : c.ph === 3 ? 0.55 : c.ph === 0 ? 0.55 : 1})"></div><div class="cm-ph"><b>${CM_PH[c.ph]}</b><span id="cm-left"></span></div></div>
       <p class="cm-round">Round ${c.r + 1} of ${s.n} · ${pat}</p></div>`;
-  } else body = `<p class="cm-say">${esc(s.b ? s.say : s.say)}</p><p class="cm-left-row"><span id="cm-left"></span></p>`;
+  } else body = `${s.fig ? `<div class="mv-fig-big">${mvFig(s.fig, s.gentle)}</div>` : ''}<p class="cm-say ${s.fig ? 'mv' : ''}">${esc(s.b ? s.say : s.say)}</p><p class="cm-left-row"><span id="cm-left"></span></p>`;
   const paused = c.left != null;
   return [`${tr.e} ${esc(tr.t)}`, `${dots}<p class="cm-step">Step ${c.i + 1} of ${n}</p>${body}`,
     `<button class="btn primary" data-act="cm-pause">${paused ? '▶ Go on' : '⏸ Pause'}</button><button class="btn" data-act="cm-skip">⏭ Next</button>${voice}`];
