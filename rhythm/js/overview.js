@@ -122,6 +122,7 @@ const RX_NEWS = [
   [105, ['🌱 Good thing from ＋: one tap and done', '💭 Mood: feelings first, the rest under ＋ More', '😴 Sleep & body asks only the part of the day you are in', '🧘 Breathe & calm suggests one exercise for now']],
   [106, ['🌅 A Good morning share at 07:00: how you slept and how you are doing', '📅 The calendar reminder now adds both share times']],
   [107, ['🧭 Today: one Next up row under Pom, with the next two one tap away (✓ done, ↷ later, ▶ now)', '🧭 Tap Next up for Focus: timer, work along, routines and anchors', '🥄 1 or 2 spoons makes a gentle day that counts as enough, so there is no separate Hard day button', '✨ Tips and the trio as one line each']],
+  [108, ['🏃 A movement plan: one thing a day, with eGym on Friday, walks, home sessions and a rest day', '⚡ Energy boosts of 2, 5 and 10 minutes for hard days, lying or sitting, guided by Pom', '🏠 Home sessions without equipment, with gentle seated versions', '🚲 Bike rides and your own walking routes']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {

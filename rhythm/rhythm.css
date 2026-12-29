@@ -1754,3 +1754,22 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .rx-tip.slim .rx-tt small { color: #7a3fd1; font-weight: 700; }
 .rx-tip.slim .rx-tl .rx-tt { display: block; }
 .rx-tip.slim .rx-tl .rx-tt > * { display: inline; }
+
+/* Movement plan */
+.mp-week { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mp-day { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 10px; font-size: 14px; }
+.mp-day > small { width: 34px; flex: none; color: var(--muted); font-weight: 700; }
+.mp-day .mp-t { flex: 1; min-width: 0; }
+.mp-day em { display: block; font-style: normal; color: var(--muted); font-size: 12.5px; }
+.mp-day.today { background: var(--rasp-soft, #fbe7ef); }
+.mp-day.did b { color: #2f7a4f; font-weight: 600; }
+.mp-sess { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; margin: 6px 0; border: 1px solid var(--border); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; cursor: pointer; }
+.mp-sess .mp-e { font-size: 24px; }
+.mp-sess > span:nth-child(2) { flex: 1; min-width: 0; }
+.mp-sess small { display: block; color: var(--muted); font-size: 12.5px; }
+.mp-go { color: #3a6bff; font-size: 18px; }
+.mp-route { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.mp-route .mp-t { flex: 1; min-width: 0; }
+.mp-route small { display: block; color: var(--muted); font-size: 12.5px; }
+.mp-add { flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mp-add #mp-rn { flex: 1 1 100%; }

@@ -208,6 +208,8 @@ function fxQueue() {
     for (const x of fxTodos('today').filter(y => y.b === b && !y.done)) out.push({ ref: 'td:' + x.id, t: fxText(x.t), ico: fxIco(x.t, '📌'), src: `${FX_BL[b]} today${x.at ? ` · ⏰ ${x.at}` : ''}`, id: x.id });
     // Making food for the next days comes right after the musts.
     if (b === 'must') for (const m of food.make.filter(y => y.at == null)) out.push({ ref: m.ref, t: m.t, ico: m.ico, src: '🍳 Food · as soon as you can' });
+    // Today's move from the plan comes after the musts.
+    if (b === 'must' && typeof mvQueueItem === 'function') { const mv = mvQueueItem(); if (mv) out.push(mv); }
   }
   const skip = ui.fxSkip || [], L = [...out.filter(q => !skip.includes(q.ref)), ...out.filter(q => skip.includes(q.ref))];
   // One you picked from the Next up list goes first.
@@ -220,6 +222,7 @@ function fxRefDone(ref) {
   if (ty === 'rt') { const d = dayOf(keyOf(today()), true), w = (state.settings.routine[a] || [])[+b]; if (w && !(d[a] || []).includes(w)) rtMark(a, +b); }
   else if (ty === 'ea' || ty === 'mk' || ty === 'th') sbTaskDone(ref);
   else if (ty === 'td') { const x = fxTd(a); if (x && !x.done) { x.done = keyOf(today()); save(); fxCheer(x); } }
+  else if (ty === 'mv') mvLogPlan(a);
   ui.fxSkip = (ui.fxSkip || []).filter(r => r !== ref);
 }
 // A small nudge when you open Rhythm: only the single most useful thing, never a list of what's missed.
@@ -279,7 +282,7 @@ function fxOneSheet() {
     '<button class="btn" data-act="fx-dump-go">🧠 Brain dump</button><span class="spacer"></span><button class="btn primary" data-act="close">Close</button>'];
   const running = T && T.ref === cur.ref;
   return ['▶️ Just one thing', `<div class="fx-one"><span class="fx-big">${esc(cur.ico)}</span><b class="fx-one-t">${esc(cur.t)}</b><small class="muted">${esc(cur.src)}</small>
-    ${running ? fxPie(T) : ''}<button class="btn primary block fx-one-done" data-act="fx-one-done">✓ Done</button>
+    ${running ? fxPie(T) : ''}${cur.play ? `<button class="btn primary block" data-act="cm-start" data-v="mv:${cur.play}">▶ Start with ${pomOn() ? esc(pomName()) : 'guidance'}</button>` : ''}<button class="btn ${cur.play ? '' : 'primary'} block fx-one-done" data-act="fx-one-done">✓ Done</button>
     <div class="btn-row center">${running ? '' : '<button class="btn" data-act="fx-one-start">⏱️ Just 5 minutes</button>'}<button class="btn" data-act="fx-one-skip">↷ Not now</button>${cur.kind ? '<button class="btn soft" data-act="fx-one-no">Not today</button>' : ''}</div>
     <p class="hint center">${q.length > 1 ? `${q.length - 1} more after this. You only see one at a time.` : 'This is the last one for now.'}</p></div>`, ''];
 }

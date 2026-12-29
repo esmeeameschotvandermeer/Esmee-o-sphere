@@ -352,6 +352,7 @@ document.addEventListener('change', e => {
     else if (s === 'windDown.win') S.windDown.win = [30, 45, 60, 90].includes(+t.value) ? +t.value : 60;
     else if (s === 'share.on') S.share.on = t.checked;
     else if (s === 'share.amOn') S.share.amOn = t.checked;
+    else if (s === 'move.plan') S.move.plan = t.checked;
     else if (s === 'share.amTime' && isHM(t.value)) S.share.amTime = t.value;
     else if (s === 'companion') S.companion = t.checked;
     else if (s === 'share.reply') S.share.reply = t.checked;

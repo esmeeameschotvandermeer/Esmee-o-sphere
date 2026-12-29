@@ -206,6 +206,26 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   check('Morning share is due from the morning time and opens the Good morning picture', amS.due && amS.am && amS.title && amS.pic);
   check('…not again once shared, and the calendar gets both times', !amS.after && amS.n === 2);
   await P3.evaluate(() => { state.settings.share.amOn = false; save(); });
+  // Movement plan: Friday gym, one thing a day, Next up, a guided session that logs itself, bike and routes.
+  const mp = await P3.evaluate(() => { const M = state.settings.move, mon = mondayOf(today()), plan = Array.from({ length: 7 }, (_, i) => mvPlanDay(addDays(mon, i)).kind);
+    const k = keyOf(today()), d = dayOf(k, true), keep = d.moves; d.moves = []; delete d.spoons; save();
+    const it = mvQueueItem(); d.spoons = 1; const low = mvPlanDay(today()); delete d.spoons;
+    const tr = mvTrack('mv:b2'), g = mvTrack('mv:wake:g'), gentle = g.steps.some(s => /Stay seated/.test(s.say));
+    mvDone('mv:b2'); const logged = d.moves.length === 1 && d.moves[0].type === 'home' && d.moves[0].mins === cmMins(tr);
+    const after = mvQueueItem(); d.moves = keep || []; save();
+    return { fri: plan[4] === 'gym' && M.gymDays.join() === '4', sun: plan[6] === 'rest', sat: plan[5] === 'long', mix: plan.slice(0, 4).every(x => x === 'home' || x === 'walk'),
+      it: !it || /^mv:/.test(it.ref), low: low.kind === 'boost' && low.play === 'b2', two: cmMins(tr) === 2, gentle, logged, after: after === null,
+      norm: normMove({ type: 'bike', label: 'Bike ride', mins: 20 }).type === 'bike' }; });
+  check('Move plan: Friday eGym, Saturday walk, Sunday rest, home sessions and walks in between', mp.fri && mp.sun && mp.sat && mp.mix);
+  check('…1 spoon turns today into the 2-minute boost in bed', mp.low && mp.two);
+  check('…the gentle version swaps standing exercises for seated ones', mp.gentle);
+  check('…a finished session is saved in Move, and the plan leaves Next up', mp.logged && mp.after && mp.it);
+  check('…bike rides are their own kind of move', mp.norm);
+  await P3.evaluate(() => { ui.view = 'move'; render(); });
+  check('…the Move page shows the week plan, the boosts and the sessions', await P3.$('.mp-plan .mp-week li:nth-child(7)') !== null && (await P3.$$('[data-act="cm-start"][data-v^="mv:b"]')).length === 3);
+  await P3.evaluate(() => { ui.fold.mpwalks = true; render(); document.querySelector('#mp-rn').value = 'Park loop'; document.querySelector('[data-act="mp-route-add"]').click(); });
+  check('…your own routes can be added', await P3.evaluate(() => state.settings.move.routes.some(r => r.n === 'Park loop')));
+  await P3.evaluate(() => { state.settings.move.routes = []; save(); ui.view = 'day'; render(); });
   // Settings: Routines & sleep, reminders together, Parts of Rhythm in My day, All my apps only on the home.
   const vis = async (tab, q) => P3.evaluate(([t, q]) => { ui.view = 'settings'; ui.setTab = t; render(); const el = document.querySelector(q); return !!el && el.offsetParent !== null; }, [tab, q]);
   const h2 = async (tab, re) => P3.evaluate(([t, r]) => { ui.view = 'settings'; ui.setTab = t; render(); return [...document.querySelectorAll('#main section.card')].filter(x => !x.hidden && x.offsetParent !== null).some(x => new RegExp(r).test((x.querySelector('h2') || {}).textContent || '')); }, [tab, re]);

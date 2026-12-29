@@ -594,7 +594,7 @@ function moveTodayCard(k, d, isToday) {
   const S = state.settings, mon = mondayOf(ui.date), mw = moveWeek(mon), dow = (ui.date.getDay() + 6) % 7;
   const ms = d.moves || [];
   let h = `<section class="card"><h2>Movement <small>this week: sport ${mw.sport} of ${S.move.sportMin}+${mw.walk ? ' · weekend walk ✓' : ''}</small></h2>`;
-  for (const m of ms) h += `<div class="ci-row"><span aria-hidden="true">${m.type === 'walk' ? '🚶' : '🏃'}</span><button class="mbody" data-act="move-log" data-id="${esc(m.id)}"><b>${esc(m.label)}</b>${m.mins ? ` · ${m.mins} min` : ''}${m.feel ? ` · ${['', '😮‍💨', '🙂', '🤩'][m.feel]}` : ''}</button></div>`;
+  for (const m of ms) h += `<div class="ci-row"><span aria-hidden="true">${mvIco(m)}</span><button class="mbody" data-act="move-log" data-id="${esc(m.id)}"><b>${esc(m.label)}</b>${m.mins ? ` · ${m.mins} min` : ''}${m.feel ? ` · ${['', '😮‍💨', '🙂', '🤩'][m.feel]}` : ''}</button></div>`;
   if (isToday && !ms.length) {
     let tip = '';
     if (dow >= 5 && !mw.walk) tip = `It's the weekend: a good walk of ${S.move.walkMins}+ minutes today?`;
@@ -618,7 +618,7 @@ function openMove(id) {
 function moveSheet() {
   const m = sheet.m;
   const chip = (type, v) => `<button type="button" class="chip ${m.type === type && m.label === v ? 'on' : ''}" data-act="mv-type" data-type="${type}" data-v="${esc(v)}">${esc(v)}</button>`;
-  return ['🏃 I moved', `<div class="field"><span class="lab">What did you do?</span><div class="chips">${chip('walk', 'Walk')}${SPORTS.map(v => chip('sport', v)).join('')}${chip('other', 'Something else')}</div></div>
+  return ['🏃 I moved', `<div class="field"><span class="lab">What did you do?</span><div class="chips">${chip('walk', 'Walk')}${chip('bike', 'Bike ride')}${chip('home', 'Home session')}${SPORTS.map(v => chip('sport', v)).join('')}${chip('other', 'Something else')}</div></div>
     <div class="field"><span class="lab">How long?</span><div class="chips">${[10, 15, 20, 30, 45, 60, 90, 120].map(n => `<button type="button" class="chip ${m.mins === n ? 'on' : ''}" data-act="mv-mins" data-v="${n}">${n} min</button>`).join('')}</div></div>
     <div class="field"><span class="lab">How did it feel? <span style="font-weight:400">(optional)</span></span><div class="chips">${[[1, '😮‍💨 Hard work'], [2, '🙂 Good'], [3, '🤩 Great']].map(([v, l]) => `<button type="button" class="chip ${m.feel === v ? 'on' : ''}" data-act="mv-feel" data-v="${v}">${l}</button>`).join('')}</div></div>`,
     `${sheet.existing ? '<button class="btn" data-act="mv-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="mv-save" ${m.type ? '' : 'disabled'}>Save</button>`];
@@ -655,12 +655,13 @@ function renderMove() {
     return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
   let h = `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>🏃 Moving</strong><small>this week, small steps, bingo and weight</small></div><span class="navbtn" style="visibility:hidden"></span></div>
     <button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
+    ${mvPlanCard()}
     <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
     <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
   const rows = [];
-  for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); for (const m of (state.days[k] || {}).moves || []) rows.push(`<div class="ci-row"><span aria-hidden="true">${m.type === 'walk' ? '🚶' : '🏃'}</span><span class="mbody"><b>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</b> ${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></div>`); }
+  for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); for (const m of (state.days[k] || {}).moves || []) rows.push(`<div class="ci-row"><span aria-hidden="true">${mvIco(m)}</span><span class="mbody"><b>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</b> ${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></div>`); }
   h += rows.length ? `<details class="mv-list"><summary>What you logged (${rows.length})</summary>${rows.join('')}</details>` : '';
-  h += '</section>';
+  h += '</section>' + mvSessionsCard() + mvWalksCard();
 
   const act = S.challenges.map(id => CH[id]).filter(Boolean);
   h += `<section class="card"><h2>Small steps <small>up to 3 at a time</small></h2>${act.map(c => { const n = chWeek(c.id, mon), done = ((state.days[tk] || {}).ch || []).includes(c.id);
