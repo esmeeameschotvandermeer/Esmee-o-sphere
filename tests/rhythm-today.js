@@ -193,6 +193,15 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P3.evaluate(() => { closeSheet(); openPause(); });
   check('Pause: real hunger is a clear button near the top', await P3.evaluate(() => { const b = document.querySelector('.sheet button.p-hungry'), w = document.querySelector('.sheet .ways'); return !!b && !!w && b.getBoundingClientRect().top < w.getBoundingClientRect().top; }));
   await P3.evaluate(() => closeSheet());
+  // Morning share: due from the morning time, its own picture, kept apart from the evening share.
+  const amS = await P3.evaluate(() => { const k = keyOf(today()), d = dayOf(k, true); delete d.sharedAM; delete d.shared; state.settings.share.amOn = true; state.settings.share.amTime = nowHM(); save();
+    const due = shareAmDue(d); ui.date = today(); openShare('am'); const am = sheet.am, title = document.querySelector('.sheet').textContent.includes('Good morning');
+    const pic = drawShare(k, 'ok', '', null, 'morning', true); closeSheet(); d.sharedAM = '07:10'; const after = shareAmDue(d);
+    const ics = []; const o = URL.createObjectURL; URL.createObjectURL = b => { b.text().then(t => ics.push(t)); return 'blob:x'; }; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = () => {}; calendarReminder(); URL.createObjectURL = o; HTMLAnchorElement.prototype.click = oc;
+    delete d.sharedAM; save(); return new Promise(r => setTimeout(() => r({ due, am, title, pic: pic.height > 100, after, n: (ics[0] || '').split('BEGIN:VEVENT').length - 1 }), 150)); });
+  check('Morning share is due from the morning time and opens the Good morning picture', amS.due && amS.am && amS.title && amS.pic);
+  check('…not again once shared, and the calendar gets both times', !amS.after && amS.n === 2);
+  await P3.evaluate(() => { state.settings.share.amOn = false; save(); });
   // Settings: Routines & sleep, reminders together, Parts of Rhythm in My day, All my apps only on the home.
   const vis = async (tab, q) => P3.evaluate(([t, q]) => { ui.view = 'settings'; ui.setTab = t; render(); const el = document.querySelector(q); return !!el && el.offsetParent !== null; }, [tab, q]);
   const h2 = async (tab, re) => P3.evaluate(([t, r]) => { ui.view = 'settings'; ui.setTab = t; render(); return [...document.querySelectorAll('#main section.card')].filter(x => !x.hidden && x.offsetParent !== null).some(x => new RegExp(r).test((x.querySelector('h2') || {}).textContent || '')); }, [tab, re]);

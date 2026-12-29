@@ -143,12 +143,17 @@ function momentsCard(d) {
 }
 function shareCard(d, isToday) {
   const S = state.settings;
+  if (isToday && shareAmDue(d)) {
+    return `<section class="card share-due"><h2>🌅 Good morning share</h2><p>Send your partner how you slept and how you're doing. It only takes a moment.</p>
+      <button class="btn primary block" data-act="share" data-v="am">Share good morning</button></section>`;
+  }
   if (isToday && S.share.on && !d.shared && nowMin() >= toMin(S.share.time)) {
     return `<section class="card share-due"><h2>💬 Share your day</h2><p>Send a quick picture of today to your partner. It only takes a moment.</p>
       <button class="btn primary block" data-act="share">Share today</button></section>`;
   }
   if (!hasData(d) && !isToday) return '';
-  return `<button class="btn block share-btn" data-act="share">💬 ${isToday ? 'Share today' : 'Share this day'}${d.shared ? ` <small class="muted">· shared at ${d.shared}</small>` : ''}</button>`;
+  const sh = [d.sharedAM ? `morning ${d.sharedAM}` : '', d.shared ? `day ${d.shared}` : ''].filter(Boolean).join(' · ');
+  return `<button class="btn block share-btn" data-act="share">💬 ${isToday ? 'Share' : 'Share this day'}${sh ? ` <small class="muted">· shared: ${sh}</small>` : ''}</button>`;
 }
 function routinesCard(k, d) {
   if (k !== keyOf(today())) return '';
@@ -402,10 +407,12 @@ function renderSettings() {
   </section>
   </section>
   <section class="card"><h2>Sharing your day</h2>
-    <label class="toggle"><input type="checkbox" data-setting="share.on" ${S.share.on ? 'checked' : ''}><span>Remind me to share<small>A "Share your day" card appears on Today from this time.</small></span></label>
-    <div class="field" style="margin:8px 0 12px"><label for="share-time">Time</label><input class="input" type="time" id="share-time" value="${S.share.time}" data-setting="share.time"></div>
-    <button class="btn" data-act="share-cal">📅 Add daily reminder to my phone's calendar</button>
-    <p class="hint">A web app can't send notifications on its own, so this adds a daily calendar event with an alarm at ${S.share.time}. Tap it to open Rhythm.</p>
+    <label class="toggle"><input type="checkbox" data-setting="share.amOn" ${S.share.amOn ? 'checked' : ''}><span>🌅 Good morning share<small>A card on Today from this time until noon: how you slept and how you're doing.</small></span></label>
+    <div class="field" style="margin:8px 0 12px"><label for="share-am">Morning time</label><input class="input" type="time" id="share-am" value="${S.share.amTime}" data-setting="share.amTime"></div>
+    <label class="toggle"><input type="checkbox" data-setting="share.on" ${S.share.on ? 'checked' : ''}><span>🌙 Share your day<small>A "Share your day" card appears on Today from this time.</small></span></label>
+    <div class="field" style="margin:8px 0 12px"><label for="share-time">Evening time</label><input class="input" type="time" id="share-time" value="${S.share.time}" data-setting="share.time"></div>
+    <button class="btn" data-act="share-cal">📅 Add daily reminder${S.share.amOn ? 's' : ''} to my phone's calendar</button>
+    <p class="hint">A web app can't send notifications on its own, so this adds ${S.share.amOn ? `two daily calendar events with an alarm, at ${S.share.amTime} and ${S.share.time}` : `a daily calendar event with an alarm at ${S.share.time}`}. Tap one to open Rhythm.</p>
   </section>
   <section class="card"><h2>My alternatives</h2>
     <p class="hint" style="margin:0 0 6px">Things you can choose instead after a pause. Make them yours.</p>

@@ -342,6 +342,7 @@ function nextThing(d) {
   if (pomOn() && C.stories.some(s => !s.seen)) return { t: `${pomName()} has a story from last night`, b: ['pom-story', '🌙 Hear it'] };
   if (!d.sleep && now < 12 * 60) return { t: 'How did you sleep?', b: ['gp-open', '😴 Log sleep'] };
   const gentleMode = modeOf() === 'gentle';
+  if (shareAmDue(d)) return { t: 'Send your partner a good morning', b: ['share', '🌅 Share'] };
   if (S.share.on && !d.shared && now >= toMin(S.share.time)) return { t: 'Send your partner a picture of today', b: ['share', '💬 Share'] };
   const inWind = S.windDown.on && (now >= bed - 60 || now < 240);
   if (inWind) return { t: `Wind-down time, bedtime ${S.windDown.bed}`, b: ['evening', '🌙 Evening ritual'] };
@@ -377,7 +378,7 @@ function dayEditBody(k, d) {
   if (partOn('craft')) { const ce = cbDay(k), n = ce ? (ce.projects || []).filter(id => cbProject(id)).length : 0;
     ed += fold('craft', '🎨 Crafting', n ? `✓ ${n === 1 ? esc(cbProject(ce.projects.find(id => cbProject(id))).title || 'crafted') : plural(n, 'project')}` : 'not yet today', craftHero(), false); }
   const ps = (d.pauses || []).length + (d.resets || []).length;
-  ed += fold('more', '✨ Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on ? shareCard(d, true) : '') + windCard(d) + ideaCard());
+  ed += fold('more', '✨ Moments', [ps ? plural(ps, 'pause') : '', d.shared ? `shared at ${d.shared}` : d.sharedAM ? `good morning shared at ${d.sharedAM}` : S.share.on ? `share from ${S.share.time}` : ''].filter(Boolean).join(' · ') || 'pauses, evening, sharing', momentsCard(d) + (S.share.on || S.share.amOn ? shareCard(d, true) : '') + windCard(d) + ideaCard());
   return `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>✏️ ${isT ? 'Today' : esc(dfmt(ui.date, { weekday: 'long' }))}</strong><small>everything to change or add</small></div><span class="navbtn" style="visibility:hidden"></span></div>${ed}`;
 }
 // One calm list of the day. Each row opens the place to change it.

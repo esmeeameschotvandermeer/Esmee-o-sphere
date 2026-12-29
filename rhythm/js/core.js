@@ -352,7 +352,7 @@ function normalize(raw) {
   S.gapHours = clampInt(s.gapHours, 2, 8) || 4;
   S.windDown = { on: !(s.windDown && s.windDown.on === false), bed: s.windDown && isHM(s.windDown.bed) ? s.windDown.bed : '23:00', wake: s.windDown && isHM(s.windDown.wake) ? s.windDown.wake : '07:00', win: s.windDown && [30, 45, 60, 90].includes(+s.windDown.win) ? +s.windDown.win : 60 };
   { const n = giftCut(s.giftName, 24); if (n) S.giftName = n; } // how gifts are signed
-  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', food: !!(s.share && s.share.food === true), photo: !!(s.share && s.share.photo === true) };
+  S.share = { on: !(s.share && s.share.on === false), time: s.share && isHM(s.share.time) ? s.share.time : '21:00', amOn: !(s.share && s.share.amOn === false), amTime: s.share && isHM(s.share.amTime) ? s.share.amTime : '07:00', food: !!(s.share && s.share.food === true), photo: !!(s.share && s.share.photo === true) };
   S.move = { sportMin: clampInt(s.move && s.move.sportMin, 0, 14) ?? 2, sportGoal: clampInt(s.move && s.move.sportGoal, 0, 14) ?? 3, walkMins: clampInt(s.move && s.move.walkMins, 5, 300) || 30 };
   if (S.move.sportGoal < S.move.sportMin) S.move.sportGoal = S.move.sportMin;
   if (Array.isArray(s.challenges)) S.challenges = normIds(s.challenges, CHALLENGES.map(c => c.id)).slice(0, 3);
@@ -400,6 +400,7 @@ function normalize(raw) {
     const windNo = rdone(dd.windNo, WIND).filter(x => !wind.includes(x)); if (windNo.length) o.windNo = windNo;
     const mornNo = rdone(dd.mornNo, MORN).filter(x => !morn.includes(x)); if (mornNo.length) o.mornNo = mornNo;
     if (isHM(dd.shared)) o.shared = dd.shared;
+    if (isHM(dd.sharedAM)) o.sharedAM = dd.sharedAM;
     const cp = normIds(dd.craftPhotos, null); if (Array.isArray(dd.craftPhotos)) { const ids = dd.craftPhotos.filter(x => typeof x === 'string' && /^[\w-]{4,60}$/.test(x)).slice(0, 12); if (ids.length) o.craftPhotos = ids; }
     if (dd.craftDone === true) o.craftDone = true;
     if (dd.enough === true) o.enough = true;
@@ -410,7 +411,8 @@ function normalize(raw) {
     const moves = (Array.isArray(dd.moves) ? dd.moves : []).map(normMove).filter(Boolean); if (moves.length) o.moves = moves;
     const ch = normIds(dd.ch, CHALLENGES.map(c => c.id)); if (ch.length) o.ch = ch;
     const off = normIds(dd.trioOff, ['checkin', 'sleep', 'meals3', 'move', 'craft', 'share']); if (off.length) o.trioOff = off;
-    if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300), pom = ['hi', 'hug', 'love', 'cheer', 'night', ''].includes(dd.shareNote.pom) ? dd.shareNote.pom : null; if (how || help || pom != null) { o.shareNote = { how, help }; if (pom != null) o.shareNote.pom = pom; } }
+    if (dd.shareNote && typeof dd.shareNote === 'object') { const how = str(dd.shareNote.how, 300), help = str(dd.shareNote.help, 300), pom = ['hi', 'hug', 'love', 'cheer', 'night', 'morning', ''].includes(dd.shareNote.pom) ? dd.shareNote.pom : null; if (how || help || pom != null) { o.shareNote = { how, help }; if (pom != null) o.shareNote.pom = pom; } }
+    if (dd.shareNoteAM && typeof dd.shareNoteAM === 'object') { const how = str(dd.shareNoteAM.how, 300), help = str(dd.shareNoteAM.help, 300), pom = ['hi', 'hug', 'love', 'cheer', 'night', 'morning', ''].includes(dd.shareNoteAM.pom) ? dd.shareNoteAM.pom : null; if (how || help || pom != null) { o.shareNoteAM = { how, help }; if (pom != null) o.shareNoteAM.pom = pom; } }
     fxDayClean(dd, o); // hunger checks and what helped (focus.js)
     if (Object.keys(o).length) out.days[k] = o;
   }

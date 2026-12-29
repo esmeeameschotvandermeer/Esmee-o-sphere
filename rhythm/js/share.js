@@ -52,21 +52,25 @@ function importHwf(text) {
 }
 
 /* ---------- Share a day as an image ---------- */
-function openShare() {
-  const k = keyOf(ui.date), d = state.days[k] || {};
-  openSheet({ kind: 'share', k, how: d.shareNote ? d.shareNote.how : '', help: d.shareNote ? d.shareNote.help : '', pom: d.shareNote && d.shareNote.pom != null ? d.shareNote.pom : (nowMin() >= 20 * 60 ? 'night' : 'hi'), photo: !!state.settings.share.photo, file: null, url: null });
+const shareAmEnd = () => Math.max(12 * 60, (toMin(state.settings.share.amTime) ?? 420) + 240);
+function shareAmDue(d) { const S = state.settings.share, now = nowMin(); return !!S.amOn && !d.sharedAM && now >= (toMin(S.amTime) ?? 420) && now < shareAmEnd(); }
+// mode: 'am' for the Good morning picture, 'day' for the whole day. Without one: the morning picture before noon today.
+function openShare(mode) {
+  const k = keyOf(ui.date), d = state.days[k] || {}, am = mode ? mode === 'am' : k === keyOf(today()) && nowMin() < shareAmEnd() && !d.sharedAM, N = (am ? d.shareNoteAM : d.shareNote) || null;
+  openSheet({ kind: 'share', k, am, how: N ? N.how : '', help: N ? N.help : '', pom: N && N.pom != null ? N.pom : am ? 'morning' : (nowMin() >= 20 * 60 ? 'night' : 'hi'), photo: !!state.settings.share.photo, file: null, url: null });
   makeShareImage();
   // Fresh crafting from the Craft app, so the picture never misses what you made today.
   const s0 = sheet; readCraftboard().then(c => { if (c) cb = c; if (sheet === s0) { s0.keepScroll = true; renderSheet(); makeShareImage(); } });
 }
 function shareSheet() {
   const S = state.settings;
-  return ['💬 Share your day', `${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
+  const isT = sheet.k === keyOf(today());
+  return [sheet.am ? '🌅 Good morning' : '💬 Share your day', `${isT ? `<div class="seg share-mode" role="group" aria-label="Which picture"><button class="${sheet.am ? 'on' : ''}" data-act="share-mode" data-v="am">🌅 Good morning</button><button class="${sheet.am ? '' : 'on'}" data-act="share-mode" data-v="day">🌙 My day</button></div>` : ''}${sheet.url ? `<img class="share-preview" src="${sheet.url}" alt="Preview of the picture you will share">` : '<p class="muted">Making the picture…</p>'}
     <div class="field"><label for="sh-how">How are you doing?</label>${shareChips('how')}<textarea class="input" id="sh-how" maxlength="300" data-share="how" placeholder="Tap some above, or write it in your own words">${esc(sheet.how)}</textarea></div>
     ${sheetFold('sh-help', '🤗 How you can help today', (sheet.help || '').trim() ? esc(sheet.help.trim().length > 34 ? sheet.help.trim().slice(0, 33) + '…' : sheet.help.trim()) : 'optional', `<div class="field" style="margin:0">${shareChips('help')}<textarea class="input" id="sh-help" maxlength="300" data-share="help" placeholder="Tap some above, or write it in your own words" aria-label="How you can help today">${esc(sheet.help)}</textarea></div>`)}
     ${pomOn() ? sheetFold('sh-pom', `${esc(pomName())} adds a little something`, (SHARE_POM.find(x => x[0] === sheet.pom) || [0, '', 'nothing'])[1] + ' ' + esc((SHARE_POM.find(x => x[0] === sheet.pom) || [0, '', 'nothing'])[2]), `<div class="chips share-pom">${SHARE_POM.map(([id, e, l]) => `<button type="button" class="chip ${sheet.pom === id ? 'on' : ''}" data-act="share-pom" data-v="${id}" aria-pressed="${sheet.pom === id}">${e} ${esc(l)}</button>`).join('')}<button type="button" class="chip ${!sheet.pom ? 'on' : ''}" data-act="share-pom" data-v="" aria-pressed="${!sheet.pom}">Nothing</button></div>`) : ''}
-    <label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${craftOfDay(sheet.k).photos.length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.photo ? 'checked' : ''}><span>Include my craft photo<small>${sheet.photo ? 'The newest photo of the day goes in the picture.' : 'Off: the picture shows your crafting without the photo.'}</small></span></label>` : ''}
-    <p class="hint">Your day as a yarn and your crafting are included. Private notes never are.</p>`,
+    ${sheet.am ? '' : `<label class="toggle"><input type="checkbox" data-share-food ${S.share.food ? 'checked' : ''}><span>Include what I ate<small>Off by default, so the picture stays about how you're doing.</small></span></label>${craftOfDay(sheet.k).photos.length ? `<label class="toggle"><input type="checkbox" data-share-photo ${sheet.photo ? 'checked' : ''}><span>Include my craft photo<small>${sheet.photo ? 'The newest photo of the day goes in the picture.' : 'Off: the picture shows your crafting without the photo.'}</small></span></label>` : ''}`}
+    <p class="hint">${sheet.am ? 'How you slept and the feelings you named this morning are included. Private notes never are.' : 'Your day as a yarn and your crafting are included. Private notes never are.'}</p>`,
     `<span class="spacer"></span><button class="btn primary" data-act="share-send" ${sheet.file ? '' : 'disabled'}>Share</button>`];
 }
 // Ready-made words for the two notes. A tap adds the words to the text (or takes them out again);
@@ -78,8 +82,8 @@ const SHARE_PICKS = {
     ['☕', 'Make me a cup of tea'], ['🤫', 'Some quiet time for me'], ['💌', 'Tell me something nice'], ['📱', 'Check in on me later'], ['🫶', 'Be patient with me'], ['🙂', 'Nothing, just so you know']]
 };
 // Pom says something on the picture, in a speech bubble.
-const SHARE_POM = [['hi', '👋', 'Says hi'], ['hug', '🤗', 'Sends a hug'], ['love', '💞', 'Sends love'], ['cheer', '🎉', 'Cheers us on'], ['night', '🌙', 'Says good night']];
-const sharePomLine = id => ({ hi: 'Hi from me! 👋', hug: 'A big yarn hug 🤗', love: 'Sending love 💞', cheer: 'You two got this! 🎉', night: 'Sleep tight 🌙' })[id] || '';
+const SHARE_POM = [['hi', '👋', 'Says hi'], ['hug', '🤗', 'Sends a hug'], ['love', '💞', 'Sends love'], ['cheer', '🎉', 'Cheers us on'], ['night', '🌙', 'Says good night'], ['morning', '☀️', 'Says good morning']];
+const sharePomLine = id => ({ hi: 'Hi from me! 👋', hug: 'A big yarn hug 🤗', love: 'Sending love 💞', cheer: 'You two got this! 🎉', night: 'Sleep tight 🌙', morning: 'Good morning! ☀️' })[id] || '';
 const sharePickRx = w => new RegExp(`(^|[.,;!?]\\s*)${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[.,;!?])`, 'i');
 function sharePicked(f, w) { return sharePickRx(w).test(sheet[f] || ''); }
 function shareChips(f) {
@@ -173,10 +177,18 @@ function drawYarnCanvas(ctx, k, ev, x0, y0, w, h, font) {
   ctx.fillStyle = '#9a8f92'; ctx.font = `500 20px ${font}`; for (let m = Math.ceil(lo / 180) * 180; m <= hi; m += 180) ctx.fillText(`${Math.floor(m / 60) % 24}:00`, X(m), y0 + h - 6);
   ctx.restore();
 }
-function drawShare(k, how, help, photo, pom) {
+// The Good morning picture: how you slept and the feelings you named this morning.
+function shareAmLines(k) {
+  const d = state.days[k] || {}, out = [], sl = d.sleep;
+  out.push(sl ? ['😴', `About ${fmtH(sl.h)} of sleep${sl.r ? ` · ${RESTED[sl.r]}` : ''}`, sl.bed && sl.up ? `${sl.bed} – ${sl.up}${sl.wk ? ` · awake ${sl.wk === 3 ? '3+ times' : sl.wk === 1 ? 'once' : 'twice'} in the night` : ''}` : null] : ['😴', 'Sleep not logged yet', null]);
+  const cs = (d.checkins || []).filter(c => !c.at || toMin(c.at) < 12 * 60), ws = [...new Set(cs.flatMap(c => c.emotions))];
+  if (ws.length) out.push(['💭', ws.slice(0, 4).map(emoLabel).join(', '), null, 'mood', [...new Set(ws.map(w => QUAD[EMO[w]] && QUAD[EMO[w]][2]).filter(Boolean))]]);
+  return out;
+}
+function drawShare(k, how, help, photo, pom, am) {
   const W = 1080, P = 72, font = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
   const c = document.createElement('canvas'), ctx = c.getContext('2d');
-  const lines = shareLines(k), date = parseKey(k);
+  const lines = am ? shareAmLines(k) : shareLines(k), date = parseKey(k);
   // Measure first, then draw at the right height.
   const blocks = [];
   ctx.font = `500 38px ${font}`;
@@ -187,7 +199,7 @@ function drawShare(k, how, help, photo, pom) {
   for (const n of notes) H += 70 + n[1].length * 52 + 40;
   const phH = photo ? 260 : 0, phW = photo ? Math.min(W - 2 * P, Math.round(phH * photo.width / photo.height)) : 0;
   if (photo) H += phH + 50;
-  const yev = yarnEvents(k, state.days[k] || {}), yarnH = yev.cis.length + yev.marks.length >= 1 || yev.crafted || lines.length ? 250 : 0;
+  const yev = yarnEvents(k, state.days[k] || {}), yarnH = am ? 0 : yev.cis.length + yev.marks.length >= 1 || yev.crafted || lines.length ? 250 : 0;
   H += yarnH;
   H += 110;
   const SC = 0.6; c.width = Math.round(W * SC); c.height = Math.round(H * SC); ctx.scale(SC, SC);
@@ -215,7 +227,7 @@ function drawShare(k, how, help, photo, pom) {
     ctx.beginPath(); ctx.moveTo(bx + bw - 6, by + 18); ctx.lineTo(bx + bw + 22, by + 40); ctx.lineTo(bx + bw - 10, by + 42); ctx.closePath(); ctx.fill();
     ctx.shadowColor = 'transparent'; ctx.fillStyle = '#7a3fd1'; ctx.textBaseline = 'middle'; ctx.fillText(say, bx + 22, by + bh / 2 + 1); ctx.restore();
   }
-  ctx.fillStyle = '#2a2224'; ctx.font = `800 58px ${font}`; ctx.fillText(k === keyOf(today()) ? 'My day today' : 'My day', P, 24 + 92);
+  ctx.fillStyle = '#2a2224'; ctx.font = `800 58px ${font}`; ctx.fillText(am ? 'Good morning' : k === keyOf(today()) ? 'My day today' : 'My day', P, 24 + 92);
   ctx.font = `600 32px ${font}`; ctx.fillStyle = '#5a4f52'; ctx.fillText(dfmt(date, { weekday: 'long', day: 'numeric', month: 'long' }), P, 24 + 142);
   // Content sits on a white card with the app's thin rainbow edge.
   const cardTop = 24 + HH + 26;
@@ -274,11 +286,11 @@ function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); 
 function makeShareImage() {
   if (!sheet || sheet.kind !== 'share') return;
   const s0 = sheet, ids = craftOfDay(s0.k).photos;
-  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, photo, s0.pom);
+  const go = photo => { if (sheet !== s0) return; const c = drawShare(s0.k, s0.how, s0.help, s0.am ? null : photo, s0.pom, s0.am);
   c.toBlob(blob => {
     if (sheet !== s0 || !blob) return;
     if (s0.url) URL.revokeObjectURL(s0.url);
-    s0.file = new File([blob], `my-day-${s0.k}.png`, { type: 'image/png' });
+    s0.file = new File([blob], `${s0.am ? 'good-morning' : 'my-day'}-${s0.k}.png`, { type: 'image/png' });
     s0.url = URL.createObjectURL(blob);
     const img = $('.share-preview');
     if (img) { img.src = s0.url; const b = $('[data-act=share-send]'); if (b) b.disabled = false; }
@@ -291,8 +303,9 @@ function makeShareImage() {
 function sendShare() {
   const s0 = sheet; if (!s0 || !s0.file) return;
   const d = dayOf(s0.k, true);
-  if (s0.how.trim() || s0.help.trim() || s0.pom) d.shareNote = { how: str(s0.how, 300), help: str(s0.help, 300), pom: s0.pom || '' }; else delete d.shareNote;
-  const done = () => { d.shared = nowHM(); save(); closeSheet(); render(); };
+  const nk = s0.am ? 'shareNoteAM' : 'shareNote';
+  if (s0.how.trim() || s0.help.trim() || s0.pom) d[nk] = { how: str(s0.how, 300), help: str(s0.help, 300), pom: s0.pom || '' }; else delete d[nk];
+  const done = () => { d[s0.am ? 'sharedAM' : 'shared'] = nowHM(); save(); closeSheet(); render(); };
   const data = { files: [s0.file] };
   if (state.settings.share.reply) { data.text = `Reply with a heart 💞 ${coupleUrl()}`; if (navigator.canShare && !navigator.canShare(data)) delete data.text; }
   if (navigator.canShare && navigator.canShare(data)) {
@@ -305,12 +318,12 @@ function downloadShare(s0, done) {
 }
 // A daily calendar event with an alarm: a real reminder on the phone, no server needed.
 function calendarReminder() {
-  const S = state.settings, t = S.share.time.replace(':', ''), d = keyOf(today()).replace(/-/g, '');
-  const url = location.href.split('#')[0].split('?')[0];
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//EN', 'BEGIN:VEVENT', `UID:rhythm-share-${uid()}@rhythm`,
-    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`, `DTSTART:${d}T${t}00`, `DTEND:${d}T${t}00`, 'RRULE:FREQ=DAILY',
-    'SUMMARY:Share your day (Rhythm)', `DESCRIPTION:Open Rhythm and tap Share today: ${url}`, `URL:${url}`,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Share your day', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const S = state.settings, d = keyOf(today()).replace(/-/g, '');
+  const url = location.href.split('#')[0].split('?')[0], stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  // One daily event per share time: the morning one (if on) and the evening one. Each has its own alarm.
+  const ev = (time, sum, say) => { const t = time.replace(':', ''); return ['BEGIN:VEVENT', `UID:rhythm-share-${uid()}@rhythm`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${t}00`, `DTEND:${d}T${t}00`, 'RRULE:FREQ=DAILY',
+    `SUMMARY:${sum} (Rhythm)`, `DESCRIPTION:Open Rhythm and tap Share: ${url}`, `URL:${url}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${say}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']; };
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rhythm//EN', ...(S.share.amOn ? ev(S.share.amTime, 'Good morning share', 'Send your partner a good morning') : []), ...ev(S.share.time, 'Share your day', 'Share your day'), 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'rhythm-share-reminder.ics';
   document.body.appendChild(a); a.click(); a.remove();
   toast('Open the downloaded file and add it to your calendar.');
