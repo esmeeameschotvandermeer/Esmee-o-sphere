@@ -88,6 +88,15 @@ function goodCard(compact) {
   </section>`;
 }
 
+// From the ＋ wheel: just the chips. One tap adds it and closes the sheet.
+function gfSheet() {
+  const d = state.days[keyOf(today())] || {}, mine = d.adds || [];
+  return ['🌱 Add one good thing', `<p class="hint" style="margin:0 0 10px">Tap what you added. What else you ate doesn't count, and never counts against you.</p>
+    <div class="chips gf-add gf-big">${ADD_KEYS.map(k => `<button class="chip" data-act="gf-add" data-v="${k}">${ADDS[k][0]} ${esc(ADDS[k][1])}</button>`).join('')}</div>
+    ${mine.length ? `<p class="hint" style="margin:10px 0 0">Today: ${mine.map(a => `${ADDS[a.k][0]} ${esc(a.t || ADDS[a.k][1])}`).join(' · ')}</p>` : ''}`,
+    `<button class="btn soft" data-act="gf-pair">🍫 Having a treat? Give it a partner</button><span class="spacer"></span><button class="btn" data-act="close">Close</button>`];
+}
+
 /* --- 2. Chocolate, plus --- */
 function openPair() { openSheet({ kind: 'pair', input: '' }); }
 function pairSheet() {

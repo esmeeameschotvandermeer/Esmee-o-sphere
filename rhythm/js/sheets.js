@@ -40,6 +40,7 @@ function renderSheet() {
   else if (sheet.kind === 'finished') [title, body, foot] = finishedSheet();
   else if (sheet.kind === 'nx') [title, body, foot] = nxSheet();
   else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
+  else if (sheet.kind === 'gf') [title, body, foot] = gfSheet();
   else if (String(sheet.kind).startsWith('fx-')) [title, body, foot] = fxSheet();
   else if (sheet.kind === 'sb-rec') [title, body, foot] = sbSheet();
   else if (sheet.kind === 'sb-swap') [title, body, foot] = sbSwapSheet();
@@ -454,8 +455,9 @@ function pauseSheet() {
     return ['🌊 Pause', `<p class="lead">Let the urge pass first. You can still eat afterwards if you want to: you choose, not the urge.</p>
     ${playbookHtml()}
     <div class="dur">${[1, 3, 5, 10].map(n => `<button class="chip calm ${sheet.dur === n ? 'on' : ''}" data-act="p-dur" data-v="${n}">${n} min</button>`).join('')}</div>
+    <button class="btn p-hungry" data-act="p-hungry" data-v="yes">🍽️ My stomach is really hungry: I'll eat something</button>
     <div class="ways">${order.map(k => { const [e, l, h] = WAYS[k]; return `<button class="way ${k === best ? 'best' : ''}" data-act="p-way" data-v="${k}">${k === best ? '<em>works for you</em>' : ''}<span class="e">${e}</span><b>${esc(l)}</b><small>${esc(h)}</small></button>`; }).join('')}</div>
-    <button class="linkish" data-act="p-hungry" data-v="yes">🍽️ Actually, my stomach is really hungry</button>`, ''];
+`, ''];
   }
   if (st === 'surf') {
     const w = WAYS[p.way] || WAYS.breath, breath = !w[3];
@@ -560,11 +562,11 @@ function checkinSheet() {
   const c = sheet.c;
   const tagRow = (f, list) => { const all = [...new Set([...list, ...c[f]])]; return `<div class="chips">${all.map(v => `<button type="button" class="chip ${c[f].includes(v) ? 'on' : ''}" data-act="ci-tag" data-f="${f}" data-v="${esc(v)}" aria-pressed="${c[f].includes(v)}">${esc(v)}</button>`).join('')}</div>`; };
   return ['💭 How are you feeling?', `<div class="field"><span class="lab">Energy and pleasantness</span>${moodPicker(c.emotions)}</div>
-    <div class="field"><span class="lab">Who were you with?</span>${tagRow('people', PEOPLE)}</div>
+    ${sheetFold('ci-more', '＋ More', [...c.people, ...c.places, ...c.events].length || c.note.trim() ? esc([...c.people, ...c.places, ...c.events].concat(c.note.trim() ? ['📝 note'] : []).join(' · ')) : 'who, where, what, a note · optional', `<div class="field"><span class="lab">Who were you with?</span>${tagRow('people', PEOPLE)}</div>
     <div class="field"><span class="lab">Where were you?</span>${tagRow('places', PLACES)}</div>
     <div class="field"><span class="lab">What were you doing?</span>${tagRow('events', EVENTS)}</div>
     <div class="field"><label for="ci-note">Note <span style="font-weight:400">(private, never shared)</span></label><textarea class="input" id="ci-note" maxlength="3000" data-bind="note">${esc(c.note)}</textarea></div>
-    <div class="field"><label for="ci-at">Time</label><input class="input" type="time" id="ci-at" value="${esc(c.at || '')}" data-bind="at"></div>`,
+    <div class="field"><label for="ci-at">Time</label><input class="input" type="time" id="ci-at" value="${esc(c.at || '')}" data-bind="at"></div>`)}`,
     `${sheet.existing ? '<button class="btn" data-act="ci-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="ci-save" ${c.emotions.length || c.note.trim() ? '' : 'disabled'}>Save</button>`];
 }
 function saveCheckin() {

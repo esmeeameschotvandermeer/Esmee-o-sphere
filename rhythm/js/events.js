@@ -215,12 +215,12 @@ document.addEventListener('click', e => {
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;
     case 'pause': openPause(); break;
-    case 'gf-add': addGood(t.dataset.v); break;
+    case 'gf-add': { const inSheet = sheet && sheet.kind === 'gf'; if (inSheet) closeSheet(); addGood(t.dataset.v); break; }
     case 'gf-del': delGood(t.dataset.id); break;
     case 'gf-pair': if (sheet) closeSheet(); openPair(); break;
     case 'gf-pair-pick': { const pr = PAIRS[Number(t.dataset.i)]; if (pr) pairPick(pr[1]); break; }
     case 'gf-pair-own': { const v = str(($('#gf-own') || {}).value, 80); if (v) pairPick(v); else toast('Type what you had with it first.'); break; }
-    case 'gf-go': ui.view = 'food'; ui.fdTab = 'day'; ui.date = today(); render(); window.scrollTo(0, 0); break;
+    case 'gf-go': if (sheet) closeSheet(); openSheet({ kind: 'gf' }); break;
     case 'gf-ate': feelJustAte(t.dataset.v); break;
     case 'gf-feel': feelRate(t.dataset.id, Number(t.dataset.v)); break;
     case 'gf-feel-skip': feelSkip(t.dataset.id); break;
@@ -387,7 +387,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 window.addEventListener('pageshow', e => { if (e.persisted) { if (booted) { if (!sheet) reloadState(); else reloadDue = true; } readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
-document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) { ui.fold[f.dataset.fold] = f.open; if (f.open && /^jr(web|spiral)$/.test(f.dataset.fold)) render(); } if (f.id === 'cy-fold') ui.cyFold = f.open; if (f.classList && f.classList.contains('rt-fold')) ui.rtOpen = { ...(ui.rtOpen || {}), [f.dataset.rt]: f.open }; }, true);
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) { ui.fold[f.dataset.fold] = f.open; if (f.open && /^jr(web|spiral)$/.test(f.dataset.fold)) render(); } if (f.id === 'cy-fold') ui.cyFold = f.open; if (f.classList && f.classList.contains('sh-fold')) (ui.sf || (ui.sf = {}))[f.dataset.sf] = f.open; if (f.classList && f.classList.contains('rt-fold')) ui.rtOpen = { ...(ui.rtOpen || {}), [f.dataset.rt]: f.open }; }, true);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food', 'plan'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.

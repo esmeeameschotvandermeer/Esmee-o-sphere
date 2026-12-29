@@ -165,8 +165,20 @@ function cmPlaySheet() {
   return [`${tr.e} ${esc(tr.t)}`, `${dots}<p class="cm-step">Step ${c.i + 1} of ${n}</p>${body}`,
     `<button class="btn primary" data-act="cm-pause">${paused ? '▶ Go on' : '⏸ Pause'}</button><button class="btn" data-act="cm-skip">⏭ Next</button>${voice}`];
 }
+// Suggested now: after a craving the craving wave; near a meal the body check; else by the time of day.
+function cmSuggest() {
+  const d = state.days[keyOf(today())] || {}, now = nowMin(), h = Math.floor(now / 60), near = (at, m) => { const x = toMin(at); return x != null && now - x >= 0 && now - x <= m; };
+  if ((d.pauses || []).some(p => near(p.at, 60))) return ['crave', 'you just had a craving'];
+  if (activeMeals(d).some(m => m.on && !(d.meals && d.meals[m.id]) && Math.abs(toMin(m.time) - now) <= 30)) return ['eat', 'a meal is coming up'];
+  if (h >= 21 || h < 4) return ['sleep', 'it\'s nearly bedtime'];
+  if (h < 11) return ['start', 'a good way to start the day'];
+  if (h >= 14 && h < 17) return ['energy', 'the afternoon dip'];
+  return ['box', 'for a busy head'];
+}
 function cmListSheet() {
+  const [sid, why] = cmSuggest(), st = CM_TRACKS.find(x => x.id === sid);
   return ['🧘 Breathe & calm', `<p class="muted" style="margin:0 0 10px">Pom guides you step by step. Your phone vibrates gently at each new step${CML.voice ? ' and reads it aloud' : ''}.</p>
+    ${st ? `<button class="cm-sug" data-act="cm-start" data-v="${st.id}"><small>Suggested now · ${esc(why)}</small><span><span class="cm-e">${st.e}</span><b>${esc(st.t)}</b><em>▶ ${cmMins(st)} min</em></span></button><p class="fx-lab" style="margin:12px 0 6px">All exercises</p>` : ''}
     <ul class="cm-list">${CM_TRACKS.map(tr => `<li><button data-act="cm-start" data-v="${tr.id}"><span class="cm-e">${tr.e}</span><span class="cm-t"><b>${esc(tr.t)}</b><small>${esc(tr.sub)} · ${cmMins(tr)} min${CML.done[tr.id] ? ` · done ${CML.done[tr.id]}×` : ''}</small></span><span class="cm-go">▶</span></button></li>`).join('')}</ul>`,
     `<button class="btn soft" data-act="cm-voice" aria-pressed="${CML.voice}">${CML.voice ? '🔊 Read aloud: on' : '🔇 Read aloud: off'}</button><button class="btn" data-act="close">Close</button>`];
 }

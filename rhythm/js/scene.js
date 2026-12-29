@@ -368,7 +368,10 @@ function gpActive() { return state.settings.body !== false; }
 // Body notes twice a day: the morning part (am) and the evening part (pm). Without a part, both (the Body sheet).
 // Dizzy, headache and brain fog are asked in both; bleeding is one answer for the day; the routine also asks your mood.
 function gpForm(d, part) {
-  if (!part) return `<h3 class="sl-h">🌅 This morning</h3>${gpForm(d, 'am')}<h3 class="sl-h">🌙 This evening</h3>${gpForm(d, 'pm')}${cycleActive() ? `<div class="field"><span class="lab">🩸 Bleeding today?</span>${periodChips(keyOf(today()))}</div>` : ''}${gpNote(d, false)}`;
+  if (!part) { const h = new Date().getHours(), g0 = d.gp || {}, amDone = ['dizzy', 'head', 'fogAM'].some(f => g0[f] != null), pmNow = h >= 17 || (h >= 12 && amDone);
+    const AM = ['🌅 This morning', gpForm(d, 'am')], PM = ['🌙 This evening', gpForm(d, 'pm')], [now_, other] = pmNow ? [PM, AM] : [AM, PM];
+    const n = ['dizzy', 'head', 'fogAM', 'dizzyPM', 'headPM', 'fogPM'].filter((f, i) => (pmNow ? i < 3 : i >= 3) && g0[f] != null).length;
+    return `<h3 class="sl-h">${now_[0]}</h3>${now_[1]}${sheetFold('gp-' + (pmNow ? 'am' : 'pm'), other[0], n ? `${n} answered` : 'optional', other[1])}${cycleActive() ? `<div class="field"><span class="lab">🩸 Bleeding today?</span>${periodChips(keyOf(today()))}</div>` : ''}${gpNote(d, false)}`; }
   const g = d.gp || {}, am = part !== 'pm' && part !== 'pm-r', r = part.endsWith('-r'), chip = (f, v, l, on) => `<button class="chip calm ${on ? 'on' : ''}" data-act="gp-set" data-f="${f}" data-v="${v}" aria-pressed="${on}">${esc(l)}</button>`;
   const dz = am ? 'dizzy' : 'dizzyPM', hd = am ? 'head' : 'headPM', fg = am ? 'fogAM' : 'fogPM';
   let h = r ? rtMoodRow(am ? 'am' : 'pm') : '';
@@ -461,7 +464,7 @@ function cycleFold() {
     <div class="act-row" style="margin:8px 0"><button class="btn sm" data-act="cy-log">Log bleeding days</button></div>${renderCycle()}</details>`;
 }
 function gpSheet() {
-  if (sheet.kind === 'gplog') { const d = state.days[keyOf(today())] || {}; return ['😴 Sleep & body · today', `<p class="lead">A few taps, only what you remember. Skip anything.</p>${sleepForm(keyOf(today()))}<h3 class="sl-h">🩺 Body</h3>${gpForm(d)}${cycleActive() ? cycleFold() : ''}${gpQsEditor()}${gpSources()}`, '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>']; }
+  if (sheet.kind === 'gplog') { const d = state.days[keyOf(today())] || {}; return ['😴 Sleep & body · today', `<p class="lead">A few taps, only what you remember. Skip anything.</p>${sleepForm(keyOf(today()))}<h3 class="sl-h">🩺 Body</h3>${gpForm(d)}${cycleActive() ? cycleFold() : ''}${sheetFold('gp-qs', '❓ Questions for your GP', gpQs().length ? plural(gpQs().length, 'question') : 'write them down when they come up', gpQsEditor())}${gpSources()}`, '<span class="spacer"></span><button class="btn primary" data-act="close">Done</button>']; }
   const { html } = gpSummaryHtml();
   return ['🩺 For your huisarts', `<div class="chips" style="margin-bottom:6px">${[14, 30, 60].map(n => `<button class="chip ${!ui.gpFrom && (ui.gpDays || 14) === n ? 'on' : ''}" data-act="gp-days" data-v="${n}">Last ${n} days</button>`).join('')}</div><label class="gp-from">Or from <input class="input" type="date" data-gpfrom="1" max="${keyOf(today())}" value="${esc(ui.gpFrom || '')}"></label>${gpQsEditor()}${html}<p class="hint">Tip: write down your questions too, and bring a list of anything you take (medicines, supplements, caffeine).</p>`,
     '<button class="btn" data-act="gp-copy">Copy as text</button><span class="spacer"></span><button class="btn primary" data-act="gp-print">Print or save PDF</button>'];
