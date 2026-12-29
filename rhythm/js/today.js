@@ -3,6 +3,7 @@
 function render() {
   if (!booted) return;
   applyTheme();
+  { const off = (state.settings.parts || {}).craft === false; document.querySelectorAll('.tab[data-part="craft"]').forEach(b => { b.hidden = off; }); }
   document.querySelectorAll('.tab[data-view]').forEach(b => { const on = b.dataset.group === 'journey' ? ui.view === 'journey' : b.dataset.view === ui.view || (b.dataset.view === 'day' && (ui.view === 'dayedit' || ui.view === 'move')); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   setTimeout(hydrateCbPhotos, 0);
   viz.mood = viz.garden = viz.yarn = viz.web = viz.spiral = viz.waves = null;
@@ -422,7 +423,7 @@ function renderSettings() {
   <section class="card"><h2>💞 Couple mode</h2><p class="hint" style="margin:0 0 8px">Your partner gets a tiny page to pick a picture (or their own photo), write a few words and send it to you as an image on WhatsApp. If they tick the extra box, it also lands on your Today screen. No accounts, no server.</p>
     <label class="toggle"><input type="checkbox" data-setting="share.reply" ${S.share.reply ? 'checked' : ''}><span>Add the reply link to my daily picture</span></label>
     <div class="btn-row" style="margin-top:8px"><button class="btn sm" data-act="couple-send">Send the reply page to your partner</button><button class="btn sm primary" data-act="gift-new">💞 Send love or a gift</button><button class="btn sm" data-act="gift-paste">📥 Paste a gift</button></div>
-    <p class="hint" style="margin:6px 0 0">Gifts and notes travel as a link in the open Rhythm gift format, so they also work between your Rhythm and your partner's own Rhythm. They land on the Gifts &amp; notes shelf on the Pom tab.</p></section>
+    <p class="hint" style="margin:6px 0 0">Gifts and notes travel as a link in the open Rhythm gift format, so they also work between your Rhythm and your partner's own Rhythm. They land on the Gifts &amp; notes shelf on Pom's page (＋ › Go to).</p></section>
   <details class="card set-imports"><summary><h2>📥 Import from other apps</h2><small>How We Feel, Calorie tracker</small></summary>
   <section class="card"><h2>Import from How We Feel</h2>
     <p>Export your check-ins in How We Feel and pick the CSV file here. Moods, who/where/what tags and notes come in; sleep and exercise minutes too, where they were filled in. Importing again skips what's already here.</p>
