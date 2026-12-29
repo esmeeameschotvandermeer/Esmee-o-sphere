@@ -260,12 +260,16 @@ function dayMood(d, k) {
   const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
   return top ? top[0] : null;
 }
+// To-dos finished on a day (Plan and Focus).
+const pxDone = k => typeof fx === 'function' ? (fx().todos || []).filter(x => x.done === k).length : 0;
 function cellColor(k, lens) {
   const d = state.days[k] || {}, S = state.settings, mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
   if (lens === 'meals') { const ms = S.meals.filter(m => m.on); const n = ms.filter(m => d.meals && d.meals[m.id]).length; return n ? mix('var(--accent)', 25 + 75 * n / ms.length) : null; }
   if (lens === 'sleep') { if (!d.sleep) return null; return mix('var(--calm)', Math.max(15, Math.min(100, (d.sleep.h - 4) / 4 * 100))); }
   if (lens === 'mood') { const q = dayMood(d, k); return q ? QUAD[q][2] : null; }
   if (lens === 'move') { const ms = d.moves || []; if (ms.some(m => m.type === 'sport' || (m.type === 'other' && m.mins >= 20))) return '#2f8f9d'; if (ms.length) return mix('#2f8f9d', 45); return (d.ch || []).length ? mix('#2f8f9d', 20) : null; }
+  if (lens === 'energy') return d.spoons > 0 ? mix('#e3ad2f', 12 + d.spoons * 17) : null;
+  if (lens === 'plan') { const n = pxDone(k); return n ? mix('#7a3fd1', 20 + Math.min(4, n) * 20) : null; }
   if (lens === 'craft') { const e = cbDay(k); if (!e) return null; const p = (e.projects || []).map(cbProject).filter(Boolean)[0]; if (p) { const di = cbDisc(p.disciplineId); return di && /^#[0-9a-f]{6}$/i.test(di.color) ? di.color : '#b8466e'; } return e.rest ? mix('#b8466e', 20) : null; }
   // Everything: how many kind things happened, never a judgement.
   const ms = S.meals.filter(m => m.on);
@@ -275,7 +279,9 @@ function cellColor(k, lens) {
   if ((d.moves || []).length || (d.ch || []).length) n++;
   if ((d.checkins || []).length || (d.pauses || []).length || (d.resets || []).length) n++;
   const e = cbDay(k); if (e && (e.projects || []).length) n++;
-  return hasData(d) || e ? mix('var(--accent)', 15 + n * 17) : null;
+  if ((d.morn || []).length || (d.wind || []).length) n++;
+  if (pxDone(k)) n++;
+  return hasData(d) || e || pxDone(k) ? mix('var(--accent)', 15 + Math.min(85, n * 13)) : null;
 }
 const PIC_TABS = () => [['moods', '🌈 Moods'], ...(cb && cb.days ? [['craftflow', '🎨 Crafting']] : []), ...(cycleActive() ? [['cycles', '🩸 Cycles'], ['body', '🌡️ Body']] : []), ['spiral', '🌀 Spiral'], ['patterns', '🕸️ Patterns']];
 function lensBar() { return `<div class="ylens2" role="group">${PIC_TABS().map(([id, l]) => `<button class="chip ${ui.lens === id ? 'on' : ''}" data-act="lens" data-v="${id}">${l}</button>`).join('')}</div>`; }
@@ -528,3 +534,36 @@ function pomPop(add, g, say, head) {
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
+
+/* ================= Today: your pixels ================= */
+// Day: one row of pixels per topic, filled in by what you log anyway (routines, the morning and evening pop-ups,
+// meals, check-ins, moving, Plan). Month and Year: one pixel per day, coloured by the topic you pick.
+const PX_L = [['overall', '✨ Everything'], ['mood', '💭 Mood'], ['sleep', '😴 Sleep'], ['energy', '🥄 Energy'], ['move', '🏃 Move'], ['meals', '🍽️ Food'], ['plan', '✅ Plan']];
+function pxDayRows(k) {
+  const d = state.days[k] || {}, S = state.settings, px = (on, col, tip) => `<i class="px ${on ? 'on' : ''}" style="${on ? `background:${col}` : ''}" title="${esc(tip)}"></i>`, rows = [];
+  const rt = ['morn', 'wind'].flatMap(r => (S.routine[r] || []).map(w => [w, (d[r] || []).includes(w), r]));
+  if (rt.length) rows.push(['🌅', 'Routines', rt.map(([w, on, r]) => px(on, r === 'morn' ? '#f3b23e' : '#5b6fd6', w)).join(''), `${rt.filter(x => x[1]).length} of ${rt.length}`]);
+  const g = d.gp || {}, body = [['sleep', !!d.sleep, 'Sleep'], ['spoons', d.spoons > 0, 'Spoons'], ['am', ['dizzy', 'head', 'fogAM'].some(f => g[f] != null), 'Morning body check'], ['pm', ['dizzyPM', 'headPM', 'fogPM'].some(f => g[f] != null), 'Evening body check']];
+  rows.push(['😴', 'Sleep & body', body.map(([, on, l]) => px(on, 'var(--calm)', l)).join(''), [d.sleep ? fmtH(d.sleep.h) : '', d.spoons ? `🥄 ${d.spoons}` : ''].filter(Boolean).join(' · ') || 'not yet']);
+  const ms = S.meals.filter(m => m.on), adds = (d.adds || []).length;
+  rows.push(['🍽️', 'Food', ms.map(m => px(d.meals && d.meals[m.id], 'var(--accent)', m.name)).join('') + Array.from({ length: adds }, () => px(true, '#4fa877', 'Good thing')).join(''), `${ms.filter(m => d.meals && d.meals[m.id]).length} of ${ms.length}${adds ? ` · 🌱 ${adds}` : ''}`]);
+  const cis = d.checkins || [], cq = cis.map(c => { const q = c.emotions.map(w => EMO[w]).find(Boolean); return q ? QUAD[q][2] : 'var(--muted)'; });
+  rows.push(['💭', 'Feelings', (cq.length ? cq.map(c => px(true, c, 'Check-in')).join('') : '') + Array.from({ length: Math.max(0, 2 - cq.length) }, () => px(false, '', 'Check-in')).join(''), cis.length ? plural(cis.length, 'check-in') : 'not yet']);
+  const mv = d.moves || [];
+  rows.push(['🏃', 'Move', (mv.length ? mv.map(m => px(true, (MV_KINDS.find(x => x[0] === mvKindOf(m)) || [0, 0, '#2f8f9d'])[2], m.label)).join('') : px(false, '', 'Move')), mv.length ? mv.map(m => m.label).join(', ') : 'not yet']);
+  const td = k === keyOf(today()) && typeof fxTodos === 'function' ? fxTodos('today') : (typeof fx === 'function' ? fx().todos.filter(x => x.done === k) : []);
+  if (td.length) rows.push(['✅', 'Plan', td.map(x => px(x.done, '#7a3fd1', x.t)).join(''), `${td.filter(x => x.done).length} of ${td.length} done`]);
+  return `<div class="px-rows">${rows.map(([e, l, p, st]) => `<div class="px-row"><span class="px-l">${e} ${esc(l)}</span><span class="px-p">${p}</span><small>${esc(st)}</small></div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">Fills in by itself from your routines, the morning and evening questions, meals, check-ins, moving and Plan.</p>`;
+}
+function pixelsCard() {
+  const sc = ['day', 'month', 'year'].includes(ui.pxSc) ? ui.pxSc : 'day', L = PX_L.some(x => x[0] === ui.pxL) ? ui.pxL : 'overall', tk = keyOf(today());
+  const seg = `<div class="seg px-seg" role="group" aria-label="Day, month or year">${[['day', 'Day'], ['month', 'Month'], ['year', 'Year']].map(([id, l]) => `<button class="${id === sc ? 'on' : ''}" data-act="px-sc" data-v="${id}" aria-pressed="${id === sc}">${l}</button>`).join('')}</div>`;
+  let body;
+  if (sc === 'day') body = pxDayRows(tk);
+  else {
+    const inner = (sc === 'month' ? monthBlocksCard(tk.slice(0, 7), L) : yearBlocksCard(today().getFullYear(), L)).replace(/^<section[^>]*>\s*<h2>[\s\S]*?<\/h2>/, '').replace(/<\/section>\s*$/, '');
+    body = `<div class="chips px-chips">${PX_L.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="px-l" data-v="${id}">${l}</button>`).join('')}</div>${inner}`;
+  }
+  return `<section class="card px-card"><h2>📊 Your pixels <small>${sc === 'day' ? 'today' : sc === 'month' ? esc(dfmt(today(), { month: 'long' })) : today().getFullYear()}</small></h2>${seg}${body}</section>`;
+}

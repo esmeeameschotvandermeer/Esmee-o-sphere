@@ -183,6 +183,14 @@ function howPomCard() {
     </ol>
     <p class="hint">No streaks and no losing. A quiet day is just a rest day.</p></details>`;
 }
+// Every night adventure Pom told you (the last 60), newest first. Tap one to read it again.
+const pomTale = s => { const it = s.item && POM_ITEM[s.item]; return s.text.replace(/\{n\}/g, pomName()).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory'); };
+function pomAdvFold() {
+  const L = state.companion.stories.filter(s => s.seen).slice().reverse(); if (!L.length) return '';
+  const rows = L.map(s => { const it = s.item && POM_ITEM[s.item];
+    return `<details class="pom-adv"><summary><span class="pa-ic">${it ? it[1] : s.theme === 'visit' ? '💌' : '🌙'}</span><span><b>${esc(dfmt(parseKey(s.k), { weekday: 'short', day: 'numeric', month: 'short' }))}</b><small>${it ? esc(it[2]) : s.theme === 'visit' ? 'a visitor' : 'a quiet night'}</small></span></summary><p class="pom-tale">${esc(pomTale(s))}</p></details>`; }).join('');
+  return fold('pomadv', "📚 " + esc(pomName()) + "'s adventures", plural(L.length, 'story', 'stories'), rows, false);
+}
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
   const C = state.companion, unseen = C.stories.some(s => !s.seen);
@@ -190,7 +198,7 @@ function renderPomTab() {
   const have = new Set(C.found.map(f => f.id)), st = stickers(), doneP = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done');
   const finds = fold('pomfinds', '🏅 Stickers & finds', `${have.size} of ${POM_ITEMS.length} found${st.length ? ` · ${plural(st.length, 'sticker')}` : ''}`,
     pomNookSheet(true)[1] + (doneP ? '' : '<p class="hint">✨ When you finish a craft project, it becomes the first star of a yarn constellation here.</p>'), false);
-  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + finds + (doneP ? constellationCard() : '');
+  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + (partOn('story') ? `<button class="btn block pom-bed" data-act="story-open">📖 Bedtime stories <small>${storyState().ep + 1 > 1 ? `read all ${storyState().ep + 1} episodes again` : 'the first episode'}</small></button>` : '') + pomAdvFold() + finds + (doneP ? constellationCard() : '');
   return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div class="pom-hd"><h2>${esc(pomName())}'s world</h2>${unseen ? '' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<div class="pom-hd-acts">${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : ''}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div></div>${body}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.

@@ -97,6 +97,8 @@ document.addEventListener('click', e => {
     case 'lens': ui.lens = t.dataset.v; render(); break;
     case 'mlens': ui.mlens = t.dataset.v; render(); break;
     case 'yb': ui.yb = t.dataset.v; render(); break;
+    case 'px-sc': ui.pxSc = t.dataset.v; render(); break;
+    case 'px-l': ui.pxL = t.dataset.v; render(); break;
     case 'wrapped': openWrapped(t.dataset.mk); break;
     case 'finished': openFinished(t.dataset.id); break;
     case 'finished-skip': markProjectShared(t.dataset.id); render(); break;

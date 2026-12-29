@@ -117,7 +117,7 @@ function moodStreamCard(y) {
 }
 
 // 5. The year in small blocks: one square per day, for moving, sleep, mood, meals or crafting.
-const YB = [['move', '🏃 Moving'], ['sleep', '😴 Sleep'], ['mood', '💭 Mood'], ['meals', '🍽️ Meals'], ['craft', '🧶 Crafting'], ['overall', '✨ Everything']];
+const YB = [['move', '🏃 Moving'], ['sleep', '😴 Sleep'], ['mood', '💭 Mood'], ['meals', '🍽️ Meals'], ['craft', '🧶 Crafting'], ['overall', '✨ Everything'], ['energy', '🥄 Energy'], ['plan', '✅ Plan']];
 function yearBlocksCard(y, fixed) {
   const L = fixed || (YB.some(x => x[0] === ui.yb) ? ui.yb : 'move'), T = fixed ? '🟩 Your year in blocks' : '🟩 Your year, day by day';
   const chips = fixed ? '' : `<div class="chips yb-chips">${YB.map(([id, l]) => `<button class="chip ${id === L ? 'on' : ''}" data-act="yb" data-v="${id}">${l}</button>`).join('')}</div>`;
@@ -141,14 +141,14 @@ function yearBlocksCard(y, fixed) {
     const wd = ['M', '', 'W', '', 'F', '', 'S'].map((l, i) => l ? `<text x="0" y="${Y0 + i * (cs + g) + cs - .5}" class="ch-lab ch-sm">${l}</text>` : '').join('');
     const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--surface-2))`;
     const lg = { move: [['#bfe6e3', 'a little'], [mcol(45), '45 min'], ['#11616b', '90 min or more']], sleep: [[mix('var(--calm)', 25), 'short night'], ['var(--calm)', '8 hours or more']], mood: jrOneLegend ? [] : QUADS.map(q => [q[2], q[1].toLowerCase()]),
-      meals: [[mix('var(--accent)', 40), 'some meals'], ['var(--accent)', 'all your meals']], craft: [['#b8466e', 'crafted (project colour)'], [mix('#b8466e', 20), 'rest day']], overall: [[mix('var(--accent)', 30), 'a few kind things'], ['var(--accent)', 'lots of kind things']] }[L];
+      meals: [[mix('var(--accent)', 40), 'some meals'], ['var(--accent)', 'all your meals']], energy: [[mix('#e3ad2f', 29), '1 spoon'], ['#e3ad2f', '5 spoons']], plan: [[mix('#7a3fd1', 40), 'a to-do done'], ['#7a3fd1', '4 or more']], craft: [['#b8466e', 'crafted (project colour)'], [mix('#b8466e', 20), 'rest day']], overall: [[mix('var(--accent)', 30), 'a few kind things'], ['var(--accent)', 'lots of kind things']] }[L];
     const best = perM.indexOf(Math.max(...perM)), bm = dfmt(new Date(y, best, 1), { month: 'long' });
     const topMood = Object.entries(moods).sort((a, b) => b[1] - a[1])[0];
     const line = !days ? 'Nothing logged for this yet. Squares fill in as you go.' : {
       move: `You moved on <b>${days}</b> days, about <b>${fmt(Math.round(mins / 60))}</b> hours in total. ${bm} had the most moving days. Rest days count too.`,
       sleep: `<b>${days}</b> nights logged${sl.length ? `, about <b>${fmtH(Math.round(sl.reduce((a, b) => a + b, 0) / sl.length * 2) / 2)}</b> on an average night` : ''}.`,
       mood: `Feelings named on <b>${days}</b> days.${topMood ? ` The colour you saw most: ${esc(QUAD[topMood[0]][1].toLowerCase())}.` : ''}`,
-      meals: `Meals looked after on <b>${days}</b> days.`, craft: `Crafting or a rest day on <b>${days}</b> days. ${bm} was your craftiest month.`, overall: `Something kind logged on <b>${days}</b> days.`,
+      meals: `Meals looked after on <b>${days}</b> days.`, energy: `Spoons noted on <b>${days}</b> days.`, plan: `To-dos finished on <b>${days}</b> days.`, craft: `Crafting or a rest day on <b>${days}</b> days. ${bm} was your craftiest month.`, overall: `Something kind logged on <b>${days}</b> days.`,
     }[L];
     return `<section class="card chart"><h2>${T}</h2>${chips}<svg class="yb-svg" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(YB.find(x => x[0] === L)[1])} in ${y}">${months}${wd}${cells}</svg>
       <div class="ylegend ch-legend">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}<span><i style="background:var(--surface-2)"></i>nothing logged</span></div>
