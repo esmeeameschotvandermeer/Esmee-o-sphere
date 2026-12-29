@@ -154,6 +154,29 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
     return { how: at('.how-pom'), map: at('#pom-map'), finds: at('details[data-fold="pomfinds"]'), lvl: !!document.querySelector('#main .lvl'), level: /Level \d/.test(document.querySelector('.how-pom summary').textContent), sky: !!document.querySelector('.constel'), gifts: !!document.querySelector('.gift-shelf.slim') }; });
   check('Pom: level and glow in one card at the top, then the map, then the finds', pom.how >= 0 && pom.how < pom.map && pom.map < pom.finds && pom.level && !pom.lvl);
   check('Pom: no empty constellation, and gifts on one line while there are none', !pom.sky && (await P3.evaluate(() => (state.gifts || []).length)) === 0 ? pom.gifts : true);
+
+  // ＋ wheel: a fixed order with To-do, no mode switch and no Everything; Food opens the meal that's due.
+  await P3.evaluate(() => { ui.view = 'day'; render(); openPlus(); });
+  const wheel = await P3.evaluate(() => [...document.querySelectorAll('#plus-root .ri')].map(b => b.dataset.act));
+  check('the ＋ wheel starts with Food and To-do, without the mode switch or Everything', wheel[0] === 'plus-food' && wheel[1] === 'plus-todo' && !wheel.includes('rx-map') && !(await P3.$('#plus-root .mode-sw')));
+  await P3.evaluate(() => { closePlus(); openPlus(); });
+  check('…and the order stays the same', JSON.stringify(await P3.evaluate(() => [...document.querySelectorAll('#plus-root .ri')].map(b => b.dataset.act))) === JSON.stringify(wheel));
+  await P3.click('#plus-root [data-act="plus-food"]'); await P3.waitForTimeout(150);
+  const fs = await P3.evaluate(() => ({ kind: sheet && sheet.kind, slot: sheet && sheet.slot, due: plusFoodSlot(), link: !!document.querySelector('[data-act="meal-to-food"]') }));
+  check('Food opens the meal that is due now, with a way to Food', fs.kind === 'meal' && fs.slot === fs.due && fs.link);
+  await P3.click('[data-act="meal-to-food"]'); await P3.waitForTimeout(150);
+  check('…which opens the Food tab', await P3.evaluate(() => !sheet && ui.view === 'food'));
+  await P3.evaluate(() => { ui.view = 'day'; render(); openPlus(); }); await P3.click('#plus-root [data-act="plus-todo"]'); await P3.waitForTimeout(200);
+  check('To-do opens Plan with the brain dump line ready', await P3.evaluate(() => ui.view === 'plan' && document.activeElement && document.activeElement.id === 'fx-dump'));
+  // Settings: Routines & sleep, reminders together, Parts of Rhythm in My day, All my apps only on the home.
+  const vis = async (tab, q) => P3.evaluate(([t, q]) => { ui.view = 'settings'; ui.setTab = t; render(); const el = document.querySelector(q); return !!el && el.offsetParent !== null; }, [tab, q]);
+  const h2 = async (tab, re) => P3.evaluate(([t, r]) => { ui.view = 'settings'; ui.setTab = t; render(); return [...document.querySelectorAll('#main section.card')].filter(x => !x.hidden && x.offsetParent !== null).some(x => new RegExp(r).test((x.querySelector('h2') || {}).textContent || '')); }, [tab, re]);
+  check('Settings: Routines & sleep has the routines, folded', await h2('sleep', 'Morning and evening routines') && await vis('sleep', 'details.rt-fold:not([open])') && !(await h2('day', 'Morning and evening routines')));
+  check('…reminders, notifications and anchors are in Reminders', await h2('remind', 'Reminders on your phone') && await h2('remind', 'Anchors') && await vis('remind', '[data-act="fx-anchors"]'));
+  check('…Parts of Rhythm is in My day, not Pom & look', await h2('day', 'Parts of Rhythm') && !(await h2('pom', 'Parts of Rhythm')));
+  check('…All my apps only on the Settings home', await vis('home', '.all-apps') && !(await vis('data', '.all-apps')) && !(await vis('day', '.all-apps')));
+  check('…Partner starts with Couple mode, the imports are folded', await P3.evaluate(() => { ui.view = 'settings'; ui.setTab = 'connect'; render(); const v = [...document.querySelectorAll('#main section.card, #main details.set-imports')].filter(x => x.offsetParent !== null); return /Couple mode/.test(v[0].textContent) && !!document.querySelector('details.set-imports:not([open])') && document.querySelector('details.set-imports').offsetParent !== null; }));
+  check('…and the imports fold is not shown in other groups', !(await vis('data', 'details.set-imports')));
   check('…and every day, dinner (also your own meal) and lunch is still there', after.days === before.days && after.din === before.din && after.lunch === before.lunch && after.mine && after.custom);
   check('no errors on the page', !errs.length); if (errs.length) console.log(errs);
   await br.close(); server.close();

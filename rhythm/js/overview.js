@@ -118,6 +118,7 @@ const RX_NEWS = [
   [100, ['🍽️ Tap Food in "Today so far" for today\'s meals as a timeline, with what you planned', '⇄ Swap a planned meal for another in one tap, and the other days too if you like', '⭐ Cookbook and My foods are one tab, Mine, with every Meal prep recipe to search, and your own meals as dinners', '🥗 Logging a meal offers what you prepped first; the rest is under ＋ More', '🛒 One shopping list, in Meal prep']],
   [101, ['🧠 Plan: one brain dump line at the top, to the inbox or straight into today', '🌀 From before: Today in one tap, the rest behind ⋯, or all to today at once', '🍳 Plan\'s Food group shows only what to make or cook; 🕒 Your day is folded', '📌 Plan a to-do for any of the next days']],
   [102, ['🗺️ Journey: topics with nothing yet on one line, and a new week opens on last week', '🔎 One patterns card; the reflection and the bigger Feelings pictures fold away', '🌈 Pom: level and today\'s glow on top, then the map; stickers and finds folded', '🍽️ Dinners you planned with your own meals are back']],
+  [103, ['➕ The wheel: 🧠 To-do, and 🍽️ Food opens the meal that is due now', '📌 The wheel\'s buttons always stay in the same place', '🌙 Settings: Routines & sleep has its own group; all reminders sit together', '🧩 Parts of Rhythm is in My day']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {

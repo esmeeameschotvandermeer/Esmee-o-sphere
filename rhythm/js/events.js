@@ -152,6 +152,9 @@ document.addEventListener('click', e => {
     }
     case 'ev-share': closeSheet(); openShare(); break;
     case 'plus-close': closePlus(); break;
+    case 'plus-food': ui.view = 'food'; ui.date = today(); render(); openMeal(plusFoodSlot()); sheet.fromPlus = true; renderSheet(); break;
+    case 'plus-todo': fxGoPlan(true); break;
+    case 'meal-to-food': closeSheet(); ui.view = 'food'; ui.date = today(); render(); window.scrollTo(0, 0); break;
     case 'go-craft': location.href = 'craft.html'; break;
     case 'wx-geo': linkWeatherHere(); break;
     case 'mo': { const [yy, mm] = (ui.mk || keyOf(today()).slice(0, 7)).split('-').map(Number), dt = new Date(yy, mm - 1 + Number(t.dataset.d), 1); ui.mk = keyOf(dt).slice(0, 7); render(); break; }
@@ -281,7 +284,7 @@ document.addEventListener('click', e => {
     case 'set': {
       const n = t.dataset.name; S[n] = t.dataset.v; if (n === 'theme') S.themeChosen = true; save(); render(); break;
     }
-    case 'routine-edit': closeSheet(); ui.view = 'settings'; render(); setTimeout(() => { const el = document.getElementById('routines'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); break;
+    case 'routine-edit': closeSheet(); ui.view = 'settings'; ui.setTab = 'sleep'; render(); setTimeout(() => { const el = document.getElementById('routines'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); break;
     case 'rt-del': { const L = S.routine[t.dataset.k]; if (L) { L.splice(Number(t.dataset.i), 1); save(); render(); } break; }
     case 'rt-up': { const L = S.routine[t.dataset.k], i = Number(t.dataset.i); if (L && i > 0) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; save(); render(); } break; }
     case 'rt-add': { const k = t.dataset.k, inp = document.getElementById('rt-new-' + k), v = str(inp && inp.value, 80); if (v && S.routine[k] && !S.routine[k].includes(v) && S.routine[k].length < 15) { S.routine[k].push(v); save(); render(); } break; }
@@ -384,7 +387,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !s
 window.addEventListener('pageshow', e => { if (e.persisted) { if (booted) { if (!sheet) reloadState(); else reloadDue = true; } readCraftboard().then(c => { cb = c; if (!sheet) render(); }); } });
 setInterval(() => { if (!sheet && !document.hidden && ui.view === 'day' && !document.activeElement.matches('input,textarea,select')) render(); }, 60000);
 
-document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) { ui.fold[f.dataset.fold] = f.open; if (f.open && /^jr(web|spiral)$/.test(f.dataset.fold)) render(); } if (f.id === 'cy-fold') ui.cyFold = f.open; }, true);
+document.addEventListener('toggle', e => { const f = e.target; if (f.matches && f.matches('details.fold')) { ui.fold[f.dataset.fold] = f.open; if (f.open && /^jr(web|spiral)$/.test(f.dataset.fold)) render(); } if (f.id === 'cy-fold') ui.cyFold = f.open; if (f.classList && f.classList.contains('rt-fold')) ui.rtOpen = { ...(ui.rtOpen || {}), [f.dataset.rt]: f.open }; }, true);
 
 { const hv = location.hash.slice(1); if (hv === 'plus') { history.replaceState(null, '', location.pathname); setTimeout(openPlus, 300); } else if (['journey', 'week', 'month', 'year'].includes(hv)) { ui.view = 'journey'; history.replaceState(null, '', location.pathname); if (hv === 'month' || hv === 'year') jrScroll(hv); } else if (['day', 'move', 'settings', 'pom', 'food', 'plan'].includes(hv)) { ui.view = hv; history.replaceState(null, '', location.pathname); } }
 // Start: fetch your days from the browser's database, then draw the first screen.

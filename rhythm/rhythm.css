@@ -1673,3 +1673,21 @@ body.fx-has-bar{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .gift-shelf.slim .gs-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .gift-shelf.slim .gs-line small { color: var(--muted); font-size: 13px; }
 details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
+
+/* Settings: hidden cards stay hidden; routine lists and imports fold */
+#main .card[hidden], #main details[hidden] { display: none !important; }
+.rt-fold { border-top: 1px solid var(--border); padding: 8px 0; }
+.rt-fold > summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; padding: 4px 0; }
+.rt-fold > summary::-webkit-details-marker { display: none; }
+.rt-fold > summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.rt-fold[open] > summary::after { content: '▴'; }
+.rt-fold > summary small { color: var(--muted); font-size: 12.5px; }
+.set-imports > summary { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; cursor: pointer; list-style: none; }
+.set-imports > summary::-webkit-details-marker { display: none; }
+.set-imports > summary h2 { margin: 0; }
+.set-imports > summary small { color: var(--muted); font-size: 12.5px; }
+.set-imports > summary::after { content: '▾'; margin-left: auto; color: var(--muted); }
+.set-imports[open] > summary::after { content: '▴'; }
+.set-imports > .card { box-shadow: none; border: 0; padding: 10px 0 0; margin: 0; background: none; }
+.set-imports > .card::before { display: none; }
+.plus-q { pointer-events: none; }
