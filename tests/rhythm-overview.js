@@ -19,9 +19,9 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   const reset = () => P.evaluate(() => { if (typeof closePlus === 'function') closePlus(); if (typeof cmStop === 'function') cmStop(); if (typeof stopTimer === 'function') stopTimer(); while (sheet) closeSheet(); ui.view = 'day'; ui.date = today(); render(); });
 
   // 1. Everything in Rhythm
-  await P.evaluate(() => openPlus()); await P.waitForTimeout(200);
-  check('the ＋ wheel has 🗺️ Everything', await P.$('#plus-root [data-act="rx-map"]') !== null);
-  await P.click('#plus-root [data-act="rx-map"]'); await P.waitForTimeout(200);
+  await P.evaluate(() => { ui.view = 'settings'; ui.setTab = 'home'; render(); }); await P.waitForTimeout(200);
+  check('Settings has 🗺️ Everything in Rhythm', await P.$('.set-map[data-act="rx-map"]') !== null);
+  await P.click('.set-map[data-act="rx-map"]'); await P.waitForTimeout(200);
   const nF = await P.evaluate(() => RX_FEATURES.filter(rxOn).length);
   check('it lists every feature, in groups', nF >= 35 && (await P.$$('.rx-item')).length === nF && (await P.$$('.rx-g')).length === 8);
   check('…with ✨ for what you haven\'t tried', (await P.$$('.rx-new')).length > 20);
@@ -107,7 +107,7 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
 
   // 7. Settings in groups
   await P.click('[data-act="nav"][data-view="settings"]'); await P.waitForTimeout(150);
-  check('Settings opens on 8 tiles and the map', (await P.$$('.set-tile')).length === 8 && await P.$('.set-map') !== null && await P.evaluate(() => [...document.querySelectorAll('#main section.card')].every(s => s.hidden)));
+  check('Settings opens on 9 tiles and the map', (await P.$$('.set-tile')).length === 9 && await P.$('.set-map') !== null && await P.evaluate(() => [...document.querySelectorAll('#main section.card')].every(s => s.hidden)));
   await shot(P, 'settings.png');
   const groups = await P.evaluate(async () => { const seen = {}, out = {};
     for (const [id] of SET_TABS) { ui.setTab = id; render(); const vis = [...document.querySelectorAll('#main section.card')].filter(s => !s.hidden).map(s => (s.querySelector('h2') || {}).textContent);

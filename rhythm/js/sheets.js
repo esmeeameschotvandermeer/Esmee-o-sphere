@@ -202,6 +202,7 @@ function mealSheet() {
     const any = f.fa != null || (f.moods || []).length || f.note;
     b += `<details class="m-more" ${any || ui.mMore ? 'open' : ''}><summary>＋ More <small>${det === 'full' ? 'how full after, feelings, a note' : 'how full after'} · optional</small></summary>${more}</details>`;
   }
+  if (sheet.fromPlus) b += `<p class="hint m-to-food"><button class="linkish" data-act="meal-to-food">Something else? Open Food ›</button></p>`;
   const foot = `${sheet.existing ? '<button class="btn" data-act="meal-del">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary" data-act="meal-save">Save</button>`;
   return [title, b, foot];
 }

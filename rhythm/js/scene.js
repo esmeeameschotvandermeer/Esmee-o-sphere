@@ -48,24 +48,19 @@ function enoughCard(d) {
   return `<button class="enough" data-act="enough"><span>😮‍💨</span><div><b>Hard day?</b><small>Tap here and today counts as enough.</small></div></button>`;
 }
 // What you usually log within 90 minutes of this time, over the last 30 days.
-function plusScores() {
-  const now = nowMin(), near = at => { const m = toMin(at); return m != null && Math.abs(m - now) <= 90; }, sc = {}, t0 = today();
-  for (let i = 1; i <= 30; i++) { const d = state.days[keyOf(addDays(t0, -i))]; if (!d) continue;
-    sc.nav = (sc.nav || 0) + eatsOf(d).filter(e => near(e.at)).length;
-    sc.checkin = (sc.checkin || 0) + (d.checkins || []).filter(c => near(c.at)).length;
-    sc.pause = (sc.pause || 0) + (d.pauses || []).filter(p => near(p.at)).length;
-    sc['move-log'] = (sc['move-log'] || 0) + (d.moves || []).filter(m => near(m.at)).length;
-    if (d.sleep && now < 720) sc['fold-open'] = (sc['fold-open'] || 0) + 1;
-    if (d.shared && near(d.shared)) sc.share = (sc.share || 0) + 1; }
-  return sc;
-}
 function plusRing() {
   const cur = cb ? currentProject() : null;
-  const items = [['nav', '🍽️', 'Food', 'data-view="food"'], ['gf-go', '🌱', 'Good thing'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ...(sleepingNow() || awakeDue() ? [['awake-now', '🌅', 'I\'m awake']] : bedDue() ? [['sleep-now', '🌙', 'Going to sleep']] : []), ['gp-open', '😴', 'Sleep & body'], ['rx-map', '🗺️', 'Everything'],  ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
-  { const sc = plusScores(); items.sort((a, b) => (sc[b[0]] || 0) - (sc[a[0]] || 0)); }
+  // Always in this order, so a button stays where your thumb expects it.
+  const items = [['plus-food', '🍽️', 'Food'], ['plus-todo', '🧠', 'To-do'], ['gf-go', '🌱', 'Good thing'], ['checkin', '💭', 'Mood'], ['pause', '🌊', 'Craving'], ['nav', '🏃', 'Move', 'data-view="move"'], ...((state.settings.parts || {}).craft !== false ? [['go-craft', '🎨', 'Craft']] : []), ...(sleepingNow() || awakeDue() ? [['awake-now', '🌅', 'I\'m awake']] : bedDue() ? [['sleep-now', '🌙', 'Going to sleep']] : []), ['gp-open', '😴', 'Sleep & body'], ...(state.settings.share.on ? [['share', '💬', 'Share']] : [])];
   // Spread the buttons over an arc around Breathe & calm: a half circle for a few, a wider arc when there are many, so they never overlap.
   const n = items.length, size = n > 7 ? 64 : 70, R = Math.max(120, Math.min(150, Math.round((window.innerWidth || 400) / 2 - size / 2 - 6))), span = Math.min(1.32 * Math.PI, Math.max(Math.PI, (size + 8) * (n - 1) / R)), a0 = 1.5 * Math.PI - span / 2;
-  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = a0 + (n > 1 ? span * i / (n - 1) : span / 2); return `<button class="ri ${a === 'pause' ? 'calm' : ''} ${size < 70 ? 'sm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(R * Math.cos(ang) - size / 2)}px);top:${Math.round(152 + R * Math.sin(ang) - size / 2 + 35)}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}<button class="plus-calm" data-act="cm-open"><span>🧘</span>Breathe &amp; calm</button></div><p class="plus-q">What happened?</p>${modeSwitch('plus-modes')}</div>`;
+  return `<div id="plus-root" class="plus-root" data-act="plus-close"><div class="plus-ring">${items.map(([a, e, l, x], i) => { const ang = a0 + (n > 1 ? span * i / (n - 1) : span / 2); return `<button class="ri ${a === 'pause' ? 'calm' : ''} ${size < 70 ? 'sm' : ''}" data-act="${a}" ${x || ''} style="left:calc(50% + ${Math.round(R * Math.cos(ang) - size / 2)}px);top:${Math.round(152 + R * Math.sin(ang) - size / 2 + 35)}px;animation-delay:${i * 40}ms"><span>${e}</span>${l}</button>`; }).join('')}<button class="plus-calm" data-act="cm-open"><span>🧘</span>Breathe &amp; calm</button></div><p class="plus-q">What happened?</p></div>`;
+}
+// The meal that's due now: the planned meal not logged yet whose time is nearest (within 2 hours), else something in between.
+function plusFoodSlot() {
+  const d = state.days[keyOf(today())] || {}, now = nowMin();
+  const c = activeMeals(d).filter(m => m.on && !(d.meals && d.meals[m.id])).map(m => [m.id, Math.abs(toMin(m.time) - now)]).filter(x => x[1] <= 120).sort((a, b) => a[1] - b[1]);
+  return c.length ? c[0][0] : 'extra';
 }
 function openPlus() { closePlus(); document.body.insertAdjacentHTML('beforeend', plusRing()); requestAnimationFrame(() => { const r = $('#plus-root'); if (r) r.classList.add('open'); }); }
 function closePlus() { const r = $('#plus-root'); if (r) r.remove(); }
