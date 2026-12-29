@@ -364,7 +364,7 @@ function fold(id, title, status, body, defOpen) {
 function todayBody(k, d, after = '', end = '') {
   const isT = k === keyOf(today());
   const gentle = modeOf() === 'gentle' || (isT && lowSpoons(k));
-  return sceneCard(k, d) + after + (isT ? spoonCard(k) + cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : `<div class="trio-top">${trioRow(k)}</div>`) + daySoFar(k, d) + end + (isT ? wrappedCard() + finishedCard() : '');
+  return sceneCard(k, d) + after + (isT ? spoonCard(k) + cycleHeadsCard() + memoryCard('today') : '') + (gentle || !isT ? '' : trioLine(k)) + daySoFar(k, d) + end + (isT ? wrappedCard() + finishedCard() : '');
 }
 // The full editor for a day: every fold, on its own page.
 function dayEditBody(k, d) {
@@ -417,7 +417,7 @@ function daySoFar(k, d) {
   if (yarn) { const yl = pomOn() ? esc(pomName()) + '\'s yarn of your day' : 'Your day as a yarn';
     h += ui.yarnShut ? `<button class="dsf-yarn-open" data-act="yarn-toggle" aria-expanded="false"><span aria-hidden="true">🧶</span> ${yl}<span class="yf-a" aria-hidden="true">⌄</span></button>`
       : `<div class="dsf-yarn"><button class="yarn-fold" data-act="yarn-toggle" aria-expanded="true" aria-label="Fold away ${yl}">⌃</button>${yarn.replace(/^<section class="card">/, '<div class="dsf-yb">').replace(/<h2>.*?<\/h2>/, '').replace(/<\/section>$/, '</div>')}</div>`; }
-  if (isT) h += d.enough ? `<button class="dsf-hard on" data-act="enough">💛 Getting through today counts. <u>Undo</u></button>` : `<button class="dsf-hard" data-act="enough">😮‍💨 Hard day? Tap here and today counts as enough.</button>`;
+  if (isT && d.enough) h += `<button class="dsf-hard on" data-act="enough">💛 Getting through today counts. <u>Undo</u></button>`;
   return `<section class="card dsf"><h2>${isT ? 'Today so far' : 'This day'}</h2>${h}</section>`;
 }
 
@@ -446,8 +446,13 @@ function trioItem(k, id) {
   const logged = !!t[2](d, k), off = (d.trioOff || []).includes(id);
   return { ico: t[0], l: t[1], done: logged && !off, act: logged ? 'trio-tog' : t[3], fold: logged ? null : t[4], id: logged ? id : undefined, auto: true };
 }
-const goldenDay = k => { if ((state.days[k] || {}).enough) return true; return goldenDay0(k); };
+const goldenDay = k => { if (dayEnough(state.days[k])) return true; return goldenDay0(k); };
 const goldenDay0 = k => { const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean); return it.length === 3 && it.every(i => i.done); };
+function trioLine(k) {
+  if (ui.trioOpen) return `<div class="trio-top open"><button class="trio-fold" data-act="trio-open" aria-expanded="true" aria-label="Fold the trio">▴</button>${trioRow(k)}</div>`;
+  const n = trioFor(k).map(id => trioItem(k, id)).filter(Boolean).filter(i => i.done).length;
+  return `<button class="trio-line" data-act="trio-open" aria-expanded="false"><span>🧵 ${n === 3 ? 'Trio: all three done' : `Today's trio · ${n} of 3 done`}</span><span class="dsf-a">›</span></button>`;
+}
 function trioRow(k) {
   const it = trioFor(k).map(id => trioItem(k, id)).filter(Boolean), n = it.filter(i => i.done).length;
   return `<div class="trio"><small class="trio-h">${n === 3 ? '🧵 All three done: a rare find tonight' : `Today's trio · ${n} of 3 done`}</small><div class="trio-row">${it.map(i => `<button class="trio-i ${i.done ? 'on' : ''}" ${i.act ? `data-act="${i.act}"` : ''}${i.id && i.done ? ' aria-pressed="true" title="Tap to untick"' : ''}${i.id ? ` data-id="${i.id}"` : ''}${i.fold ? ` data-fold="${i.fold}"` : ''}><span>${i.done ? '✓' : i.ico}</span><small>${esc(i.l)}</small>${i.wk ? `<em class="trio-wk">${esc(i.wk)}</em>` : ''}</button>`).join('')}</div></div>`;

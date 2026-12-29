@@ -244,10 +244,12 @@ const POM_STORIES = {
 };
 const pomOn = () => state.settings.companion !== false;
 const pomName = () => (state.companion && state.companion.name) || 'Pom';
+// A day counts as enough after a Hard day tap (older days) or with 1 or 2 spoons.
+const dayEnough = d => !!(d && (d.enough || (d.spoons > 0 && d.spoons <= 2)));
 function dayGlow(k) {
   const d = state.days[k] || {}, e = cbDay(k), t = { meals: eatsOf(d).length, checkins: (d.checkins || []).length, pauses: (d.pauses || []).length, resets: (d.resets || []).length, moves: (d.moves || []).length + (d.ch || []).length, sleep: d.sleep ? 1 : 0, crafted: e && (e.projects || []).length ? 1 : 0, finished: cb && Array.isArray(cb.projects) ? Math.min(2, cb.projects.filter(p => p.status === 'done' && p.endDate === k).length) : 0 };
   const g = Math.min(3, t.meals) + Math.min(2, t.checkins) + 2 * Math.min(2, t.pauses + t.resets) + Math.min(2, t.moves) + t.sleep + 2 * t.crafted + 3 * t.finished;
-  return { g: d.enough ? Math.max(g, 6) : g, t };
+  return { g: dayEnough(d) ? Math.max(g, 6) : g, t };
 }
 const GLOW_FULL = 6, GLOW_ADV = 2;
 const seeded = (k, salt) => hash01(k, salt);

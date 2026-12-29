@@ -1720,3 +1720,37 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 
 /* Share: Good morning or My day */
 .share-mode { margin-bottom: 10px; }
+
+/* Today: one Next up row, the next two one tap away */
+.fx-nu { display: block; padding: 10px 12px; }
+.fx-nu-top { display: flex; align-items: center; gap: 6px; }
+.fx-nu-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.fx-nu .fx-nu-i { font-size: 24px; }
+.fx-nu-t { min-width: 0; display: flex; flex-direction: column; }
+.fx-nu-t small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-nu-t b { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fx-nu-b { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--card, #fff); color: inherit; font-size: 15px; cursor: pointer; }
+.fx-nu-b.go { color: #7a3fd1; }
+.fx-nu-more { display: flex; width: 100%; gap: 8px; justify-content: space-between; margin-top: 8px; padding: 6px 0 0; border: 0; border-top: 1px dashed var(--border); background: none; color: var(--muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.fx-nu-more span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-nu-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.fx-nu-list li { display: flex; align-items: center; gap: 8px; }
+.fx-nu-mi { font-size: 18px; width: 24px; text-align: center; }
+.fx-nu-mt { flex: 1; min-width: 0; font-size: 14px; }
+/* Try tip on one line */
+.rx-tip.slim { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
+.rx-tl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rx-tip.slim .rx-e { font-size: 20px; }
+.rx-tt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; color: var(--muted); }
+.rx-tt b { color: var(--text, inherit); }
+.rx-x { flex: none; background: none; border: 0; color: var(--muted); font-size: 14px; width: 30px; height: 30px; cursor: pointer; }
+/* Trio on one line */
+.trio-line { display: flex; width: 100%; justify-content: space-between; align-items: center; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.trio-top.open { position: relative; }
+.trio-fold { position: absolute; right: 0; top: -4px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; z-index: 1; }
+.sc-spoon.low { background: #fff3c4; }
+.fx-nu-t .fx-nu-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-tip.slim .rx-tt small, .rx-tip.slim .rx-tt b { display: inline; font-size: inherit; }
+.rx-tip.slim .rx-tt small { color: #7a3fd1; font-weight: 700; }
+.rx-tip.slim .rx-tl .rx-tt { display: block; }
+.rx-tip.slim .rx-tl .rx-tt > * { display: inline; }

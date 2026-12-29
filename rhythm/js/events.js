@@ -118,6 +118,7 @@ document.addEventListener('click', e => {
     case 'rt-mood': rtMood(t.dataset.p, t.dataset.v); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break;
     case 'sl-set': { sleepSet(t.dataset.k, t.dataset.f, Number(t.dataset.v)); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'sl-ok': { sleepSet(t.dataset.k); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
+    case 'trio-open': ui.trioOpen = !ui.trioOpen; render(); break;
     case 'enough': { const k = keyOf(today()), d = dayOf(k, true); if (d.enough) delete d.enough; else d.enough = true; cleanDay(k); save(); render(); if (d.enough) toast('💛 Getting through counts. Be gentle with yourself tonight.'); break; }
     case 'gp-days': ui.gpFrom = null; ui.gpDays = Number(t.dataset.v) || 14; sheet.keepScroll = true; renderSheet(); break;
     case 'gp-toggle': S.body = !S.body; save(); render(); toast(S.body ? '🩺 Body notes on' : 'Body notes off. What you noted stays.'); break;

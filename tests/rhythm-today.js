@@ -55,7 +55,11 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   // T6–T8
   check('"Still waiting" has a short label', await P.evaluate(() => { const s = document.querySelector('.fx-nu.still small'); return !s || /^⏳ Still waiting$/.test(s.textContent.trim()); }));
   check('today\'s trio cards are solid, not dashed', await P.evaluate(() => { const t = document.querySelector('.trio-i:not(.on)'); return !t || getComputedStyle(t).borderTopStyle === 'solid'; }));
-  check('"Hard day?" is a soft button', await P.evaluate(() => { const h = document.querySelector('.dsf-hard'); return !!h && getComputedStyle(h).backgroundColor !== 'rgba(0, 0, 0, 0)'; }));
+  check('no separate Hard day button: low spoons do that now', await P.$('.dsf-hard') === null);
+  await P.evaluate(() => { ui.spoonEdit = true; render(); document.querySelector('[data-act="nx-spoon"][data-v="2"]').click(); });
+  check('2 spoons: a chip in Pom\'s scene, and the day counts as enough', await P.evaluate(() => /🥄 2/.test((document.querySelector('.sc-spoon') || {}).textContent || '') && !document.querySelector('.nx-spoon-card') && dayGlow(keyOf(today())).g >= 6 && goldenDay(keyOf(today()))));
+  await P.evaluate(() => { const d = dayOf(keyOf(today()), true); delete d.spoons; save(); render(); });
+  check('Today\'s trio is one line until you open it', await P.$('.trio-line') !== null && await P.$('.trio-row') === null);
   await shot(P, 'today.png');
   // T9
   await P.evaluate(() => { ui.view = 'move'; render(); });
