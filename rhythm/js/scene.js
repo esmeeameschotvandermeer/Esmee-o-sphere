@@ -23,7 +23,7 @@ function sceneCard(k, d) {
   let btn = n.b ? `<button class="btn primary sm" data-act="${n.b[0]}"${n.b[2] ? ` data-fold="${n.b[2]}"` : ''}${n.b[3] ? ` data-slot="${n.b[3]}"` : ''}>${n.b[1]}</button>` : '';
   // Sleep lives in one place: the morning question here also has "I'm awake".
   if (isT && n.b && n.b[0] === 'gp-open' && awakeDue()) btn = `<span class="sc-btns">${sleepQuick()}${btn}</span>`;
-  const sp = isT && typeof spoonsOf === 'function' ? spoonsOf(k) : 0, spoon = sp > 2 && !ui.spoonEdit ? `<button class="sc-spoon" data-act="nx-spoon-edit" aria-label="${sp} spoons today. Change">🥄 ${sp}</button>` : '';
+  const sp = isT && typeof spoonsOf === 'function' ? spoonsOf(k) : 0, spoon = sp && !ui.spoonEdit ? `<button class="sc-spoon ${sp <= 2 ? 'low' : ''}" data-act="nx-spoon-edit" aria-label="${sp} spoons today${sp <= 2 ? ', a gentle day that counts as enough' : ''}. Change">🥄 ${sp}${sp <= 2 ? ' 💛' : ''}</button>` : '';
   const fx = wk === 'rain' || wk === 'storm' ? `<div class="fx rain">${'<i></i>'.repeat(26)}</div>` : wk === 'snow' ? `<div class="fx snow">${'<i></i>'.repeat(22)}</div>` : '';
   const clouds = wk === 'cloud' || wk === 'rain' || wk === 'storm' || wk === 'fog' ? '<span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>' : '<span class="cloud c1 thin"></span>';
   const stars = ph === 'night' || ph === 'dusk' ? `<div class="stars">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 53) % 98}%;top:${(i * 37) % 55 + 3}%;animation-delay:${(i % 5) * .6}s"></i>`).join('')}</div>` : '';

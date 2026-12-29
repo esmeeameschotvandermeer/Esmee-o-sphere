@@ -23,16 +23,16 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   // 1. Today: Pom on top, next up right below, the rest folded
   check('Pom\'s scene is the first thing on Today', await P.evaluate(() => document.querySelector('#main > *').matches('.scene')));
   check('right under Pom: one slim next-up line', await P.evaluate(() => { const s = document.querySelector('#main > .scene'); return s.nextElementSibling && s.nextElementSibling.matches('.fx-nu'); }));
-  check('Focus is folded away, closed at first', await P.$('details[data-fold="fxfocus"]:not([open])') !== null);
-  await P.click('details[data-fold="fxfocus"] summary');
-  check('opening Focus is remembered on this phone', await P.evaluate(() => JSON.parse(localStorage.getItem('rhythm.focus')).fold.fxfocus === true));
+  check('no separate Focus block on Today', await P.$('details[data-fold="fxfocus"]') === null && await P.$('#main .fx-now') === null);
+  await P.click('.fx-nu [data-act="fx-focus"]');
+  check('tapping Next up opens Focus as a sheet', await P.evaluate(() => sheet && sheet.kind === 'fx-focus'));
   check('Focus holds the now card with just one thing, timer and work along', await P.$('.fx-now [data-act="fx-one"]') !== null && await P.$('.fx-now [data-act="fx-timer"]') !== null && await P.$('.fx-now [data-act="fx-body"]') !== null);
   check('the Plan tab is in the tab bar', await P.$('.tabbar [data-view="plan"]') !== null);
   await P.evaluate(() => { const n = nowMin(), hm = m => pad(Math.floor(((m + 1440) % 1440) / 60)) + ':' + pad(((m + 1440) % 1440) % 60);
     fx().anchors = [{ id: 'a1', t: 'Coffee', ico: '☕', at: hm(n - 30), rt: 'morn', dd: 'all' }, { id: 'a2', t: 'Leave for work', ico: '🚗', at: hm(n + 10), rt: '', dd: 'all' }]; save(); render(); });
+  await P.evaluate(() => { closeSheet(); openSheet({ kind: 'fx-focus' }); });
   check('the card shows how long until the next anchor', /10 minutes until Leave for work/.test(await P.textContent('.fx-now')));
-  check('next up warns when an anchor is near', /10 minutes until 🚗 Leave for work/.test(await P.textContent('.fx-nu')));
-  check('the folded Focus says what is inside', /until Leave for work/.test(await P.textContent('details[data-fold="fxfocus"] summary')));
+  check('next up warns when an anchor is near', /10 min until 🚗 Leave for work/.test(await P.textContent('.fx-nu')));
   check('a shrinking bar shows the time left', await P.$('.fx-now .fx-left i') !== null);
   check('the routine linked to the current anchor can open as cards', await P.$('.fx-now [data-act="fx-cards"][data-k="morn"]') !== null);
   await shot(P, 'today-now.png');
@@ -106,8 +106,8 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   check('let it go removes it, with undo', await P.evaluate(() => !fxTd('old1')) && /Undo/.test(await P.textContent('#toast-root')));
 
   // 7. Just one thing: one item at a time
-  await P.evaluate(() => { ui.view = 'day'; ui.fxSkip = []; render(); });
-  check('Today shows the musts', await P.$$eval('.fx-must .fx-td', r => r.length) === 3);
+  await P.evaluate(() => { ui.view = 'day'; ui.fxSkip = []; render(); openSheet({ kind: 'fx-focus' }); });
+  check('Focus shows the musts', await P.$$eval('.fx-must .fx-td', r => r.length) === 3);
   await P.click('.fx-now [data-act="fx-one"]');
   const first = await P.textContent('.fx-one-t');
   check('just one thing shows a single item', await P.$$eval('.fx-one-t', e => e.length) === 1);
@@ -142,6 +142,7 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.evaluate(() => closeSheet());
 
   // 9. Work along (body double): check-ins and the time is kept
+  await P.evaluate(() => openSheet({ kind: 'fx-focus' }));
   await P.click('.fx-now [data-act="fx-body"]');
   await P.click('[data-act="fx-body-pick"][data-v="Tidying up"]'); await P.click('[data-act="fx-body-mins"][data-v="15"]');
   await P.click('[data-act="fx-body-start"]');
@@ -161,7 +162,21 @@ let fail = 0; const check = (l, c) => { console.log((c ? 'PASS ' : 'FAIL ') + l)
   await P.evaluate(() => { ui.fxSkip = []; fxMakeNudge(); ui.view = 'day'; render(); });
   check('opening Rhythm shows one thing still waiting, under Pom', await P.$('.fx-nu.still') !== null && /Still waiting/.test(await P.textContent('.fx-nu')));
   await shot(P, 'nudge.png', '.fx-nu');
-  await P.click('.fx-nu [data-act="fx-nu-start"]');
+  // The next two are one tap away, so one thing never blocks the rest.
+  const q3 = await P.evaluate(() => fxQueue().slice(0, 3).map(q => q.ref));
+  check('Next up says what comes after it', q3.length === 3 && await P.$('.fx-nu [data-act="fx-nu-more"]') !== null && await P.$('.fx-nu-list') === null);
+  await P.click('.fx-nu [data-act="fx-nu-more"]');
+  check('…and opens the next two, each with done and do now', await P.$$eval('.fx-nu-list li', l => l.length) === 2 && await P.$$eval('.fx-nu-list [data-act="fx-nu-go"]', l => l.length) === 2);
+  await P.click(`.fx-nu-list [data-act="fx-nu-go"][data-ref="${q3[2]}"]`);
+  check('▶ on the third one makes it the one thing now', await P.evaluate(r => sheet && sheet.kind === 'fx-one' && fxQueue()[0].ref === r, q3[2]));
+  await P.evaluate(() => { closeSheet(); ui.fxFront = null; render(); });
+  await P.click(`.fx-nu-top [data-act="fx-nu-skip"]`);
+  check('↷ moves the first one to the back', await P.evaluate(r => fxQueue()[0].ref !== r && fxQueue().slice(-1)[0].ref === r, q3[0]));
+  const q2 = await P.evaluate(() => fxQueue()[0].ref);
+  await P.click(`.fx-nu-top [data-act="fx-nu-done"]`);
+  check('✓ ticks it off from Today', await P.evaluate(r => !fxQueue().some(q => q.ref === r), q2));
+  await P.evaluate(() => { ui.fxSkip = []; ui.nuMore = false; fxMakeNudge(); render(); });
+  await P.click('.fx-nu [data-act="fx-one"]'); await P.click('[data-act="fx-one-start"]');
   check('⏱️ 5 min starts on that thing straight away', await P.evaluate(() => fxT() && fxT().kind === 'start' && fxT().ref === fxQueue()[0].ref));
   await P.evaluate(() => { fxTimerStop(); closeSheet(); render(); });
   check('after that it is simply next up again', await P.$('.fx-nu.still') === null && await P.$('.fx-nu') !== null);

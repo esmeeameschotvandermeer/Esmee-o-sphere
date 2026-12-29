@@ -36,7 +36,7 @@ const RX_FEATURES = [
   ['calm', 'calm', '🧘', 'Breathe & calm', '8 guided tracks, read aloud, with a breathing circle.', { act: 'cm-open' }, null, 'There are 8 guided calm tracks under the ＋ button, from box breathing to winding down for sleep.'],
   ['pause', 'calm', '🌊', 'Ride a craving', 'Pause when an urge hits, and let it pass before you choose.', { act: 'pause' }, () => rxAnyDay(d => (d.pauses || []).length), 'When a craving hits, the 🌊 Craving button walks you through it in a few minutes.'],
   ['checkin', 'calm', '💭', 'Mood check-in', 'Name how you feel, with who, where and what.', { act: 'checkin' }, () => rxAnyDay(d => (d.checkins || []).length), 'A mood check-in takes 20 seconds and shows patterns in Journey later.'],
-  ['enough', 'calm', '💛', 'Hard day', 'One tap and today counts as enough.', () => rxShow('[data-act="enough"]', 'day')],
+  ['enough', 'calm', '💛', 'Low-spoon day', 'Pick 1 or 2 spoons: Today asks only for the basics, and the day counts as enough.', () => { ui.spoonEdit = true; rxShow('.nx-spoon-card', 'day'); }],
   ['morning', 'day', '🌅', 'Morning routine', 'Your morning activities, one tap each.', { act: 'morning' }],
   ['evening', 'day', '🌙', 'Evening routine', 'A calm window before bed.', { act: 'evening' }],
   ['sleep', 'day', '😴', 'Sleep & body', 'How you slept, how standing up went, brain fog.', { act: 'gp-open' }, () => rxAnyDay(d => d.sleep), null],
@@ -106,8 +106,7 @@ function rxTipFeature() {
 function rxTipCard() {
   if (!state.settings.introSeen || RX.tipsOff) return '';
   const f = rxTipFeature(); if (!f) return '';
-  return `<section class="card rx-tip"><span class="rx-e">${f.e}</span><div><b><small>✨ Try:</small> ${esc(f.tip)}</b>
-    <div class="rx-tb"><button class="btn sm primary" data-act="rx-go" data-v="${f.id}">Show me</button><button class="btn sm soft" data-act="rx-tip-no" data-v="${f.id}">Not now</button><button class="linkish" data-act="rx-map">🗺️ everything</button></div></div></section>`;
+  return `<section class="card rx-tip slim"><button class="rx-tl" data-act="rx-go" data-v="${f.id}" title="${esc(f.tip)}"><span class="rx-e">${f.e}</span><span class="rx-tt"><small>✨ Try</small> <b>${esc(f.t)}</b> · ${esc(f.d)}</span><span class="dsf-a">›</span></button><button class="rx-x" data-act="rx-tip-no" data-v="${f.id}" aria-label="Not now">✕</button></section>`;
 }
 
 // ✨ What's new: shown once after an update. Add a line here with each version.
@@ -122,6 +121,7 @@ const RX_NEWS = [
   [104, ['🎨 Craft is back in the bottom bar: Today · Food · ＋ · Plan · Craft', '🗺️ Journey and 🏝️ Pom are under Go to, at the top of the ＋ menu']],
   [105, ['🌱 Good thing from ＋: one tap and done', '💭 Mood: feelings first, the rest under ＋ More', '😴 Sleep & body asks only the part of the day you are in', '🧘 Breathe & calm suggests one exercise for now']],
   [106, ['🌅 A Good morning share at 07:00: how you slept and how you are doing', '📅 The calendar reminder now adds both share times']],
+  [107, ['🧭 Today: one Next up row under Pom, with the next two one tap away (✓ done, ↷ later, ▶ now)', '🧭 Tap Next up for Focus: timer, work along, routines and anchors', '🥄 1 or 2 spoons makes a gentle day that counts as enough, so there is no separate Hard day button', '✨ Tips and the trio as one line each']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {
