@@ -121,6 +121,7 @@ const RX_NEWS = [
   [103, ['➕ The wheel: 🧠 To-do, and 🍽️ Food opens the meal that is due now', '📌 The wheel\'s buttons always stay in the same place', '🌙 Settings: Routines & sleep has its own group; all reminders sit together', '🧩 Parts of Rhythm is in My day']],
   [104, ['🎨 Craft is back in the bottom bar: Today · Food · ＋ · Plan · Craft', '🗺️ Journey and 🏝️ Pom are under Go to, at the top of the ＋ menu']],
   [105, ['🌱 Good thing from ＋: one tap and done', '💭 Mood: feelings first, the rest under ＋ More', '😴 Sleep & body asks only the part of the day you are in', '🧘 Breathe & calm suggests one exercise for now']],
+  [106, ['🌅 A Good morning share at 07:00: how you slept and how you are doing', '📅 The calendar reminder now adds both share times']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {

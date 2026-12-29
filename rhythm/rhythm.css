@@ -1717,3 +1717,6 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .cm-sug > span { display: flex; align-items: center; gap: 10px; }
 .cm-sug b { flex: 1; font-size: 16px; }
 .cm-sug em { font-style: normal; font-weight: 700; color: #4a2fb0; font-size: 13.5px; }
+
+/* Share: Good morning or My day */
+.share-mode { margin-bottom: 10px; }

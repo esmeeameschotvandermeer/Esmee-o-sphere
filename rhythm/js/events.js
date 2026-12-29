@@ -104,7 +104,8 @@ document.addEventListener('click', e => {
       if (navigator.canShare && navigator.canShare({ files: [s0.file] })) navigator.share({ files: [s0.file] }).then(done).catch(err => { if (err && err.name !== 'AbortError') downloadShare(s0, done); }); else downloadShare(s0, done); break; }
     case 'crafted': { const was = (cbDay(keyOf(today())) || { projects: [] }).projects.includes(t.dataset.id); cbToggleCrafted(t.dataset.id).then(ok => { render(); if (ok && !was && !pomOn()) toast('🎨 Crafting noted. Enjoy it!'); else if (!ok) toast('Could not save to Craft. Try the Craft tab.'); }); break; }
     case 'yr': ui.year += Number(t.dataset.d); render(); break;
-    case 'share': openShare(); break;
+    case 'share': openShare(t.dataset.v); break;
+    case 'share-mode': if (sheet && sheet.kind === 'share') { const d = state.days[sheet.k] || {}, am = t.dataset.v === 'am', N = (am ? d.shareNoteAM : d.shareNote) || null; Object.assign(sheet, { am, how: N ? N.how : '', help: N ? N.help : '', pom: N && N.pom != null ? N.pom : am ? 'morning' : (nowMin() >= 20 * 60 ? 'night' : 'hi'), file: null, keepScroll: true }); renderSheet(); makeShareImage(); } break;
     case 'install': if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); e.userChoice.finally(() => render()); } break;
     case 'share-send': sendShare(); break;
     case 'share-pom': if (sheet && sheet.kind === 'share') { sheet.pom = t.dataset.v; document.querySelectorAll('.share-pom .chip').forEach(b => { const on = b.dataset.v === sheet.pom; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); clearTimeout(sheet._t); sheet._t = setTimeout(makeShareImage, 100); } break;
@@ -349,6 +350,8 @@ document.addEventListener('change', e => {
     else if (s === 'windDown.wake' && isHM(t.value)) S.windDown.wake = t.value;
     else if (s === 'windDown.win') S.windDown.win = [30, 45, 60, 90].includes(+t.value) ? +t.value : 60;
     else if (s === 'share.on') S.share.on = t.checked;
+    else if (s === 'share.amOn') S.share.amOn = t.checked;
+    else if (s === 'share.amTime' && isHM(t.value)) S.share.amTime = t.value;
     else if (s === 'companion') S.companion = t.checked;
     else if (s === 'share.reply') S.share.reply = t.checked;
     else if (s === 'pomName') state.companion.name = str(t.value, 24) || 'Pom';
