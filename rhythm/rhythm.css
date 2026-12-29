@@ -1800,3 +1800,16 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .mv-fig-big { max-width: 260px; margin: 0 auto 4px; background: #faf6fd; border-radius: 18px; }
 .mv-fig-big svg { width: 100%; height: auto; display: block; }
 .cm-say.mv { font-size: 17px; }
+
+/* Journey: the comparison line */
+.jr-tt .jr-cmp { color: var(--muted); font-size: 12px; font-style: italic; }
+/* Today: your pixels */
+.px-seg { margin: 0 0 10px; }
+.px-chips { margin: 0 0 8px; }
+.px-rows { display: grid; gap: 8px; }
+.px-row { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 2px 8px; }
+.px-row small { grid-column: 2; color: var(--muted); font-size: 12px; }
+.px-l { font-size: 13.5px; font-weight: 600; grid-row: span 2; }
+.px-p { display: flex; flex-wrap: wrap; gap: 3px; }
+.px { width: 14px; height: 14px; border-radius: 3px; background: var(--surface-2); display: inline-block; }
+.px-card .mb-grid { margin-top: 4px; }

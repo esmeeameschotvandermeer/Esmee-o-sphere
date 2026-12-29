@@ -148,10 +148,23 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P3.evaluate(() => { ui.jrSubj = null; ui.jrScale = 'week'; render(); });
   const wk = await P3.evaluate(() => ({ auto: jrWeekAuto(), label: document.querySelector('.period-label strong').textContent, hint: !!document.querySelector('.jr-auto'), refl: !!document.querySelector('details[data-fold="jrrefl"]'), pats: document.querySelectorAll('.nx-pf').length }));
   check('Week: a week that has only just begun opens on last week, and says so', wk.auto ? wk.label !== 'This week' && wk.hint : wk.label === 'This week' && !wk.hint);
-  check('Week: one patterns card and the reflection as a fold', wk.pats === 1 && wk.refl);
+  check('Week: at most one patterns card (none while empty) and the reflection as a fold', wk.pats <= 1 && wk.refl);
   await P3.click('[data-act="jr-now"]').catch(() => {});
   check('Back to now shows this week', await P3.evaluate(() => document.querySelector('.period-label strong').textContent === 'This week'));
-  check('Food says how many meals were logged, not a percentage', await P3.evaluate(() => /^(\d+ of \d+ meals logged|no meals logged)/.test(JR.food.sum(jrPeriod()))));
+  check('Food says how regular your most regular meal is, not a percentage', await P3.evaluate(() => /^([a-z ]+ on \d+ of \d+ days?(, around \d\d:\d\d)?|no meals logged)/.test(JR.food.sum(jrPeriod()))));
+  check('Journey has no Day tab', await P3.evaluate(() => !document.querySelector('[data-act="jr-scale"][data-v="day"]') && document.querySelectorAll('[data-act="jr-scale"]').length === 3));
+  check('…a neutral comparison with the period before', await P3.evaluate(() => { ui.jrScale = 'month'; ui.jrSubj = null; const P = jrPeriod(), c = JR.move.cmp(P); render(); return (c === '' || /(more|less) than|about the same as/.test(c)) && !/better|worse/.test(document.body.innerText); }));
+  check('…spoons show in Sleep & body and moving is split by kind', await P3.evaluate(() => { const k = keyOf(addDays(today(), -1)), d = dayOf(k, true); d.spoons = 2; d.moves = [{ id: uid(), type: 'bike', label: 'Bike ride', mins: 20, at: '10:00' }, { id: uid(), type: 'home', label: 'Energy boost', mins: 5, at: '11:00' }]; save(); const P = jrPeriodFor('week', today()); return /spoons/.test(JR.sleep.sum(P)) && /🚲 1×/.test(jrMoveKinds(P)) && /⚡ 1×/.test(jrMoveKinds(P)); }));
+  await P3.evaluate(() => { ui.view = 'day'; ui.date = today(); ui.pxSc = 'day'; render(); }); await P3.waitForTimeout(400);
+  const pxD = await P3.evaluate(() => { const c = document.querySelector('.px-card'); return !!c && !!c.querySelector('.px-row'); });
+  await P3.evaluate(() => { ui.pxSc = 'month'; ui.pxL = 'energy'; render(); }); await P3.waitForTimeout(300);
+  const pxM = await P3.evaluate(() => !!document.querySelector('.px-card .mb-grid') && !!document.querySelector('.px-card [data-act="px-l"][data-v="energy"].on'));
+  await P3.evaluate(() => { ui.pxSc = 'year'; render(); }); await P3.waitForTimeout(300);
+  const pxY = await P3.evaluate(() => !!document.querySelector('.px-card svg.yb-svg'));
+  check('Today ends with your pixels: Day rows, then Month and Year with topics', pxD && pxM && pxY);
+  await P3.evaluate(() => { ui.pxSc = 'day'; ui.pxL = null; const k = keyOf(today()); fx().todos.push({ id: uid(), t: 'Px test', b: 1, day: k, done: k }); save(); render(); }); await P3.waitForTimeout(300);
+  check('…a finished to-do fills today\'s pixels by itself, and counts toward Everything', await P3.evaluate(() => { const k = keyOf(today()), plan = [...document.querySelectorAll('.px-row')].find(r => /Plan/.test(r.textContent));
+    return !!plan && !!plan.querySelector('.px.on') && !!cellColor(k, 'plan') && !!cellColor(k, 'overall'); }));
   // Pom: level and glow on top, then the map, finds folded, no empty constellation.
   await P3.evaluate(() => { ui.view = 'pom'; render(); });
   const pom = await P3.evaluate(() => { const at = q => { const el = document.querySelector(q); return el ? [...document.querySelectorAll('#main *')].indexOf(el) : -1; };

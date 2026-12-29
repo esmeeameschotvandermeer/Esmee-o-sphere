@@ -3,7 +3,7 @@
    One Day / Week / Month / Year switch at the top. The overview shows one graph per subject, in the same
    order as Today. Tapping a subject opens all of its graphs at the same scale, so a month and a year can be
    compared side by side. */
-const JR_SCALES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+const JR_SCALES = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
 const jrSubjects = () => [
   ['routine', '🌅', 'Routines'], ['sleep', '😴', 'Sleep & body'], ...(cycleActive() ? [['cycle', '🩸', 'Cycle']] : []), ['food', '🍽️', 'Food'], ['feel', '💭', 'Feelings'],
   ['move', '🏃', 'Move'], ...(cb && cb.days && (state.settings.parts || {}).craft !== false ? [['craft', '🎨', 'Craft']] : []), ['moments', '✨', 'Moments'],
@@ -25,13 +25,14 @@ function jrWeekAuto() {
   for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); if (k <= tk && hasData(state.days[k] || {})) n++; }
   return n < 2;
 }
-function jrPeriod() {
-  const sc = jrScaleOf(), at = jrWeekAuto() ? addDays(mondayOf(today()), -7) : jrAt(), tk = keyOf(today());
+function jrPeriod() { return jrPeriodFor(jrScaleOf(), jrWeekAuto() ? addDays(mondayOf(today()), -7) : jrAt()); }
+function jrPeriodFor(sc, at) {
+  const tk = keyOf(today());
   let start, n;
   if (sc === 'day') { start = at; n = 1; }
   else if (sc === 'week') { start = mondayOf(at); n = 7; }
   else if (sc === 'month') { start = new Date(at.getFullYear(), at.getMonth(), 1); n = new Date(at.getFullYear(), at.getMonth() + 1, 0).getDate(); }
-  else { start = jrYearStart(at.getFullYear()); n = Math.round((new Date(at.getFullYear(), 11, 31) - start) / 864e5) + 1; }
+  else { start = at.__full ? new Date(at.getFullYear(), 0, 1) : jrYearStart(at.getFullYear()); n = Math.round((new Date(at.getFullYear(), 11, 31) - start) / 864e5) + 1; }
   const keys = Array.from({ length: n }, (_, i) => keyOf(addDays(start, i)));
   const past = keys.filter(k => k <= tk);
   let groups;
@@ -127,15 +128,65 @@ function jrFoldCard(id, html) {
   const sm = m[1].match(/<small>([\s\S]*?)<\/small>/);
   return fold(id, m[1].replace(/\s*<small>[\s\S]*?<\/small>/, ''), sm ? sm[1] : '', m[2], false);
 }
+// The period before this one, and a neutral line comparing the two. Never better or worse, just more, less or the same.
+function jrPrevOf(P) {
+  const at = P.sc === 'week' ? addDays(P.mon, -7) : P.sc === 'month' ? new Date(P.at.getFullYear(), P.at.getMonth() - 1, 1) : Object.assign(new Date(P.y - 1, 0, 1), { __full: true });
+  return jrPeriodFor(P.sc, at);
+}
+const jrPrevName = P => P.sc === 'week' ? 'last week' : P.sc === 'month' ? dfmt(new Date(P.at.getFullYear(), P.at.getMonth() - 1, 1), { month: 'long' }) : String(P.y - 1);
+// f(day, key) → number or null; avg: per day with a value; per: per day in the period that has passed.
+function jrCmp(P, f, opt) {
+  const Q = jrPrevOf(P), val = X => { const v = X.past.map(k => f(state.days[k] || {}, k)); if (opt.per) return X.past.length ? v.reduce((a, b) => a + (b || 0), 0) / X.past.length : null; return meanOf(v); };
+  const a = val(P), b = val(Q); if (a == null || b == null || !Q.past.some(k => hasData(state.days[k] || {}))) return '';
+  const d = a - b, nm = jrPrevName(P);
+  if (Math.abs(d) < opt.same) return `about the same as ${nm}`;
+  return `${opt.fmt(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${nm}`;
+}
+const spoonsOfDay = d => d.spoons > 0 ? d.spoons : null;
+// Kinds of moving, for the coloured bars.
+const MV_KINDS = [['walk', '🚶 walks', '#2f8f9d'], ['bike', '🚲 bike', '#5b8fd6'], ['gym', '🏋️ eGym & sport', '#7a3fd1'], ['home', '🏠 home sessions', '#e3ad2f'], ['boost', '⚡ boosts', '#f0a3bd'], ['other', '✨ other', '#9aa5a0']];
+const mvKindOf = m => m.type === 'walk' ? 'walk' : m.type === 'bike' ? 'bike' : m.type === 'sport' ? 'gym' : m.type === 'home' ? (/boost/i.test(m.label) ? 'boost' : 'home') : 'other';
+function jrMoveStack(P, h) {
+  const per = P.groups.map(g => { const o = {}; for (const k of g.keys) for (const m of (state.days[k] || {}).moves || []) { const kd = mvKindOf(m); o[kd] = (o[kd] || 0) + Math.max(5, m.mins || 0); } return o; });
+  const tot = per.map(o => Object.values(o).reduce((a, b) => a + b, 0)); if (!tot.some(v => v)) return '';
+  const n = per.length, W = 300, bw = W / n, top = Math.max(60, ...tot);
+  let bars = '';
+  per.forEach((o, i) => { let y = h; if (!tot[i]) { bars += `<rect x="${(i * bw + bw * .15).toFixed(1)}" y="${h - 2}" width="${(bw * .7).toFixed(1)}" height="2" rx="1" style="fill:var(--surface-2)"/>`; return; }
+    for (const [kd, , col] of MV_KINDS) if (o[kd]) { const hh = Math.max(1.5, o[kd] / top * (h - 2)); y -= hh; bars += `<rect x="${(i * bw + bw * .15).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${hh.toFixed(1)}" style="fill:${col}"><title>${esc(P.groups[i].l || P.groups[i].k || '')}: ${Math.round(o[kd])} min ${esc(kd)}</title></rect>`; } });
+  const labs = P.groups.map((g, i) => g.l ? `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${h + 9}" text-anchor="middle" class="ch-lab ch-sm">${esc(g.l)}</text>` : '').join('');
+  return `<svg class="jr-svg" viewBox="0 0 ${W} ${h + 11}" role="img" aria-label="Minutes moving, by kind">${bars}${labs}</svg>`;
+}
+function jrMoveKinds(P) {
+  const c = {}; for (const k of P.past) for (const m of (state.days[k] || {}).moves || []) { const kd = mvKindOf(m); c[kd] = (c[kd] || 0) + 1; }
+  return MV_KINDS.filter(x => c[x[0]]).map(([kd, l]) => `${l.split(' ')[0]} ${c[kd]}×`).join(' · ');
+}
+const MV_LG = P => { const seen = new Set(); for (const k of P.past) for (const m of (state.days[k] || {}).moves || []) seen.add(mvKindOf(m)); return `<div class="ylegend ch-legend">${MV_KINDS.filter(x => seen.has(x[0])).map(([, l, c]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</div>`; };
+// Food: regular meals (all but at most one of your planned meals) and good things.
+const mealsN = d => { const ms = state.settings.meals.filter(m => m.on); return hasData(d) && ms.length ? ms.filter(m => d.meals && d.meals[m.id]).length : null; };
+const goodN = d => (d.adds || []).length;
+// Per planned meal: on how many days you had it and around what time (the middle time), most regular first.
+function mealTimes(P) {
+  const of = P.past.filter(k => hasData(state.days[k] || {})).length;
+  return state.settings.meals.filter(m => m.on).map(m => { const ts = P.past.map(k => { const e = ((state.days[k] || {}).meals || {})[m.id]; return e && isHM(e.at) ? toMin(e.at) : e ? -1 : null; }).filter(x => x != null);
+    const tt = ts.filter(x => x >= 0).sort((a, b) => a - b), md = tt.length ? tt[Math.floor(tt.length / 2)] : null, r = md == null ? null : Math.round(md / 5) * 5;
+    return { m, n: ts.length, of, md, at: r == null ? '' : `${pad(Math.floor(r / 60) % 24)}:${pad(r % 60)}` }; }).filter(x => x.n).sort((a, b) => b.n - a.n);
+}
+function mealTimesCard(P) {
+  const rows = mealTimes(P).map(x => `<li><span>${x.m.ico}</span><span><b>${esc(x.m.name)}</b> on ${x.n} of ${plural(x.of, 'day')}${x.md != null ? `, around ${x.at}` : ''}</span></li>`).join('');
+  return rows ? `<section class="card"><h2>🕒 Your meal times <small>a rhythm, not a rule</small></h2><ul class="ins">${rows}</ul></section>` : '';
+}
 const JR = {
   sleep: {
     sum: P => { const h = meanOf(P.past.map(k => sleepH(state.days[k] || {}))), f = meanOf(P.past.map(k => fogOf(state.days[k] || {})));
-      return [h ? `${fmtH(Math.round(h * 2) / 2)} a night` : 'no nights logged', f ? `brain fog ${f.toFixed(1)}` : ''].filter(Boolean).join(' · '); },
+      const sp = meanOf(P.past.map(k => spoonsOfDay(state.days[k] || {})));
+      return [h ? `${fmtH(Math.round(h * 2) / 2)} a night` : 'no nights logged', sp ? `🥄 ${sp.toFixed(1)} spoons` : '', f ? `brain fog ${f.toFixed(1)}` : ''].filter(Boolean).join(' · '); },
+    cmp: P => jrCmp(P, sleepH, { same: 0.25, fmt: v => fmtH(Math.max(0.5, Math.round(v * 2) / 2)) }),
     mini: P => P.sc === 'day' ? '' : jrBars(P, jrAvg(P, sleepH), 9, 'var(--calm)', 40, v => fmtH(Math.round(v * 2) / 2)),
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>😴 That night</h2><p>${esc(sleepSummary(d.sleep))}</p>${gpLine(k, d)}<button class="btn sm" data-act="goto-day" data-k="${k}">Open this day</button></section>`; }
       else h += jrCard(`😴 Sleep <small>hours a night</small>`, jrBars(P, jrAvg(P, sleepH), 9, 'var(--calm)', 70, v => fmtH(Math.round(v * 2) / 2)))
+        + jrCard(`🥄 Energy <small>spoons, 1 to 5</small>`, jrBars(P, jrAvg(P, spoonsOfDay), 5, '#e3ad2f', 50, v => v.toFixed(1) + ' spoons'), true)
         + jrCard(`🌫️ Brain fog <small>1 to 5, lower is clearer</small>`, jrBars(P, jrAvg(P, fogOf), 5, '#8a7f86', 50, v => v.toFixed(1)), true)
         + jrCard(`💫 Dizzy standing up <small>0 to 3</small>`, jrBars(P, jrAvg(P, d => gpDizzy(d.gp)), 3, '#5b8fd6', 40, v => v.toFixed(1)), true);
       if (P.sc === 'month') h += sleepBandCard(P.mk) + monthBlocksCard(P.mk, 'sleep');
@@ -157,13 +208,15 @@ const JR = {
     },
   },
   food: {
-    sum: P => { const v = meanOf(P.past.map(k => mealsFrac(state.days[k] || {}))), n = state.settings.meals.filter(m => m.on).length;
-      return v != null && n ? `${Math.round(v * n)} of ${n} meals logged${P.sc === 'day' ? '' : ' a day'}` : 'no meals logged'; },
-    mini: P => P.sc === 'day' ? '' : jrBars(P, jrAvg(P, mealsFrac), 1, 'var(--accent)', 40, v => Math.round(v * 100) + '%'),
+    sum: P => { const g = P.past.reduce((a, k) => a + goodN(state.days[k] || {}), 0), top = mealTimes(P)[0];
+      return top ? [`${top.m.name.toLowerCase()} on ${top.n} of ${plural(top.of, 'day')}${top.md != null ? `, around ${top.at}` : ''}`, g ? `🌱 ${g} good ${g === 1 ? 'thing' : 'things'}` : ''].filter(Boolean).join(' · ') : 'no meals logged'; },
+    cmp: P => jrCmp(P, mealsN, { same: 0.35, fmt: v => `${v < 1.5 ? 'a meal' : Math.round(v) + ' meals'} a day` }),
+    mini: P => P.sc === 'day' ? '' : jrBars(P, jrAvg(P, mealsN), state.settings.meals.filter(m => m.on).length, 'var(--accent)', 40, v => `${v.toFixed(1)} meals`),
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>🍽️ What you ate</h2>${eatsOf(d).length ? `<ul class="ins">${activeMeals(d).filter(m => d.meals && d.meals[m.id]).map(m => `<li><span>${m.ico}</span><span><b>${esc(m.name)}</b> ${eatSummary(d.meals[m.id])}</span></li>`).join('')}${(d.extra || []).map(e => `<li><span>🍪</span><span><b>In between</b> ${eatSummary(e)}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged.</p>'}<button class="btn sm" data-act="goto-day" data-k="${k}">Open this day</button></section>`; }
-      else h += jrCard(`🍽️ Regular meals <small>share of your meals and snacks</small>`, jrBars(P, jrAvg(P, mealsFrac), 1, 'var(--accent)', 60, v => Math.round(v * 100) + '%'));
+      else h += jrCard(`🍽️ Meals a day <small>of your ${state.settings.meals.filter(m => m.on).length} planned</small>`, jrBars(P, jrAvg(P, mealsN), state.settings.meals.filter(m => m.on).length, 'var(--accent)', 60, v => `${v.toFixed(1)} meals`)) + mealTimesCard(P)
+        + jrCard(`🌱 Good things <small>what you added</small>`, jrBars(P, jrSum(P, goodN), 3, '#4fa877', 44, v => String(Math.round(v))), true);
       if (P.sc === 'month') h += mealClockCard(P.mk) + monthBlocksCard(P.mk, 'meals');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'meals');
       return h;
@@ -185,11 +238,12 @@ const JR = {
   },
   move: {
     sum: P => { const ds = P.past.filter(k => (state.days[k] || {}).moves && state.days[k].moves.length), m = P.past.reduce((a, k) => a + ((state.days[k] || {}).moves || []).reduce((b, x) => b + (x.mins || 0), 0), 0); return ds.length ? `${plural(ds.length, 'day')} moving${m ? ` · ${m >= 120 ? fmt(Math.round(m / 60)) + ' hours' : m + ' min'}` : ''}` : 'nothing logged yet'; },
-    mini: P => P.sc === 'day' ? '' : jrBars(P, jrSum(P, moveMins), 60, '#2f8f9d', 40, v => Math.round(v) + ' min'),
+    cmp: P => jrCmp(P, d => (d.moves || []).reduce((a, m) => a + (m.mins || 0), 0), { per: true, same: 4, fmt: v => `${Math.max(5, Math.round(v / 5) * 5)} min a day` }),
+    mini: P => P.sc === 'day' ? '' : jrMoveStack(P, 40),
     page: P => {
       let h = '';
       if (P.sc === 'day') { const k = keyOf(P.at), d = state.days[k] || {}; h += `<section class="card"><h2>🏃 Moving</h2>${(d.moves || []).length ? `<ul class="ins">${d.moves.map(m => `<li><span>${m.type === 'walk' ? '🚶' : '🏃'}</span><span>${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></li>`).join('')}</ul>` : '<p class="muted">Nothing logged. Rest days count too.</p>'}</section>`; }
-      else h += jrCard(`🏃 Minutes moving`, jrBars(P, jrSum(P, moveMins), 60, '#2f8f9d', 60, v => Math.round(v) + ' min'));
+      else { const kinds = jrMoveKinds(P), st = jrMoveStack(P, 60); h += st ? `<section class="card chart"><h2>🏃 Minutes moving <small>by kind</small></h2>${st}${MV_LG(P)}${kinds ? `<p class="hint" style="margin:6px 0 0">${esc(kinds)}. Every kind counts, boosts too.</p>` : ''}</section>` : jrCard('🏃 Minutes moving', ''); }
       if (P.sc === 'month') h += monthBlocksCard(P.mk, 'move');
       if (P.sc === 'year') h += yearBlocksCard(P.y, 'move');
       return h + '<button class="btn block" data-act="nav" data-view="move">Small steps, bingo and weight</button>';
@@ -197,6 +251,7 @@ const JR = {
   },
   craft: {
     sum: P => { const n = P.past.filter(k => craftedOn({}, k)).length; return n ? `${plural(n, 'day')} crafting` : 'no crafting yet'; },
+    cmp: P => jrCmp(P, craftedOn, { per: true, same: 0.08, fmt: v => v * 7 >= 1 ? `${Math.round(v * 7)} ${Math.round(v * 7) === 1 ? 'day' : 'days'} a week` : 'a little' }),
     mini: P => P.sc === 'day' ? '' : jrBars(P, jrSum(P, craftedOn), 1, '#b8466e', 40, v => plural(Math.round(v), 'day')),
     page: P => {
       let h = P.sc === 'day' ? craftCard(keyOf(P.at)) : jrCard(`🎨 Days crafting`, jrBars(P, jrSum(P, craftedOn), 1, '#b8466e', 60, v => plural(Math.round(v), 'day')));
@@ -230,16 +285,16 @@ function renderJourneyNew() {
   const JR_EMPTY = /^(no |nothing |tap on bleeding|tick what you did)/, empty = subs.filter(([id]) => JR_EMPTY.test(JR[id].sum(P)));
   if (jrWeekAuto()) h += `<p class="hint jr-auto">This week has only just started, so this is last week.</p>`;
   h += subs.filter(x => !empty.includes(x)).map(([id, ic, name]) => { const g = JR[id].mini(P);
-    return `<button class="card jr-subj" data-act="jr-subj" data-v="${id}"><span class="jr-st"><span class="jr-ic">${ic}</span><span class="jr-tt"><b>${esc(name)}</b><small>${esc(JR[id].sum(P))}</small></span><span class="dsf-a">›</span></span>${g ? `<span class="jr-g">${g}</span>` : ''}</button>`; }).join('');
+    return `<button class="card jr-subj" data-act="jr-subj" data-v="${id}"><span class="jr-st"><span class="jr-ic">${ic}</span><span class="jr-tt"><b>${esc(name)}</b><small>${esc(JR[id].sum(P))}</small>${(c => c ? `<small class="jr-cmp">${esc(c)}</small>` : '')(JR[id].cmp ? JR[id].cmp(P) : '')}</span><span class="dsf-a">›</span></span>${g ? `<span class="jr-g">${g}</span>` : ''}</button>`; }).join('');
   if (empty.length) h += `<section class="card jr-empty"><small>Nothing yet${P.sc === 'day' ? ' this day' : ` this ${P.sc}`}:</small>${empty.map(([id, ic, name]) => `<button class="chip" data-act="jr-subj" data-v="${id}">${ic} ${esc(name)}</button>`).join('')}</section>`;
-  if (P.sc === 'month' || P.sc === 'year') h += patternFinderCard();
+  if ((P.sc === 'month' || P.sc === 'year') && patternFinds().list.length) h += patternFinderCard();
   if (P.sc === 'week') {
     const sun = addDays(P.mon, 6), tk = keyOf(today()), ins = insights(keyOf(sun) < tk ? keyOf(sun) : tk), wk = state.weeks[keyOf(P.mon)] || {};
     ui.weekOf = P.mon;
     // One patterns card: this week's notes (last 4 weeks) and what tends to go together (90 days).
     const pf = patternFinds(), il = ins.need ? [] : ins.list.filter(w => !/^No clear patterns yet/.test(w[1]));
     const items = [...il.map(w => [w[0], w[1], '']), ...pf.list.map(x => [x.good ? '🌱' : '🌧️', x.text, x.good ? 'good' : ''])];
-    h += `<section class="card nx-pf"><h2>🔎 Your patterns <small>last 4 weeks · 90 days</small></h2>${items.length ? `<ul class="ins">${items.map(([e, t, c]) => `<li class="${c}"><span aria-hidden="true">${e}</span><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin:6px 0 0">Things that came together in your notes, not causes.</p>`
+    if (items.length) h += `<section class="card nx-pf"><h2>🔎 Your patterns <small>last 4 weeks · 90 days</small></h2>${items.length ? `<ul class="ins">${items.map(([e, t, c]) => `<li class="${c}"><span aria-hidden="true">${e}</span><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin:6px 0 0">Things that came together in your notes, not causes.</p>`
       : `<p class="muted" style="margin:0">${ins.need ? `Patterns show up after about a week of noticing. ${plural(ins.need, 'more day')} with check-ins to go.` : 'No clear patterns yet. Keep noticing; they usually show up after a few weeks.'}</p>`}</section>`;
     // The reflection is a fold; it opens by itself on Sundays.
     h += fold('jrrefl', '✍️ Reflection', wk.helped || wk.tryNext ? 'written' : 'not written yet', `<div class="field"><label for="wk-helped">What helped this week?</label><textarea class="input" id="wk-helped" data-week="helped" placeholder="Even small things count">${esc(wk.helped || '')}</textarea></div>
