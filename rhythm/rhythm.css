@@ -1822,3 +1822,5 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .pom-adv summary small { display: block; color: var(--muted); font-size: 12px; }
 .pom-adv .pa-ic { font-size: 22px; width: 28px; text-align: center; }
 .pom-adv .pom-tale { margin: 0 0 10px 38px; font-size: 14.5px; }
+.pom-bed { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pom-bed small { color: var(--muted); font-weight: 400; font-size: 12px; }

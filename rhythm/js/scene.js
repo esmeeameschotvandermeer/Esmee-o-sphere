@@ -198,7 +198,7 @@ function renderPomTab() {
   const have = new Set(C.found.map(f => f.id)), st = stickers(), doneP = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done');
   const finds = fold('pomfinds', '🏅 Stickers & finds', `${have.size} of ${POM_ITEMS.length} found${st.length ? ` · ${plural(st.length, 'sticker')}` : ''}`,
     pomNookSheet(true)[1] + (doneP ? '' : '<p class="hint">✨ When you finish a craft project, it becomes the first star of a yarn constellation here.</p>'), false);
-  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + pomAdvFold() + finds + (doneP ? constellationCard() : '');
+  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + (partOn('story') ? `<button class="btn block pom-bed" data-act="story-open">📖 Bedtime stories <small>${storyState().ep + 1 > 1 ? `read all ${storyState().ep + 1} episodes again` : 'the first episode'}</small></button>` : '') + pomAdvFold() + finds + (doneP ? constellationCard() : '');
   return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div class="pom-hd"><h2>${esc(pomName())}'s world</h2>${unseen ? '' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<div class="pom-hd-acts">${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : ''}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div></div>${body}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.

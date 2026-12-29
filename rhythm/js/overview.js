@@ -124,7 +124,7 @@ const RX_NEWS = [
   [107, ['🧭 Today: one Next up row under Pom, with the next two one tap away (✓ done, ↷ later, ▶ now)', '🧭 Tap Next up for Focus: timer, work along, routines and anchors', '🥄 1 or 2 spoons makes a gentle day that counts as enough, so there is no separate Hard day button', '✨ Tips and the trio as one line each']],
   [108, ['🏃 A movement plan: one thing a day, with eGym on Friday, walks, home sessions and a rest day', '⚡ Energy boosts of 2, 5 and 10 minutes for hard days, lying or sitting, guided by Pom', '🏠 Home sessions without equipment, with gentle seated versions', '🚲 Bike rides and your own walking routes']],
   [109, ['🖼️ A drawing for every exercise, moving between its two poses', '🏃 ＋ › Move: today\'s move and the energy boosts in one small sheet', '📏 A much shorter Move page: your week as 7 days, then Move with Pom']],
-  [110, ['📊 Your pixels at the bottom of Today: your day row by row, your month and your year', '📈 Journey says how a week or month compares with the one before', '🥄 Spoons in Sleep & body, moving split by kind, and when you tend to eat', '📚 Read Pom\'s night adventures again on Pom\'s page']],
+  [110, ['📊 Your pixels at the bottom of Today: your day row by row, your month and your year', '📈 Journey says how a week or month compares with the one before', '🥄 Spoons in Sleep & body, moving split by kind, and when you tend to eat', '📚 Pom\'s page: read the bedtime stories and night adventures again']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {
