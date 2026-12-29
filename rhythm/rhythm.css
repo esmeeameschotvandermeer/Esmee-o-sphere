@@ -1691,3 +1691,9 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .set-imports > .card { box-shadow: none; border: 0; padding: 10px 0 0; margin: 0; background: none; }
 .set-imports > .card::before { display: none; }
 .plus-q { pointer-events: none; }
+
+/* Bottom bar: Craft is a tab; Journey and Pom are under Go to in the ＋ menu */
+.tab[hidden] { display: none !important; }
+.plus-go { position: absolute; left: 16px; right: 16px; top: calc(18px + env(safe-area-inset-top)); max-width: 420px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 999px; background: rgba(20, 12, 40, .55); color: #fff; }
+.plus-go small { font-size: 12.5px; opacity: .85; padding-left: 6px; }
+.plus-go button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; padding: 9px 10px; font: inherit; font-weight: 700; font-size: 14px; color: #2a2224; background: #fff; cursor: pointer; }

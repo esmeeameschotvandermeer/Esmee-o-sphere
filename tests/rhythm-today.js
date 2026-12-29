@@ -168,6 +168,15 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   check('…which opens the Food tab', await P3.evaluate(() => !sheet && ui.view === 'food'));
   await P3.evaluate(() => { ui.view = 'day'; render(); openPlus(); }); await P3.click('#plus-root [data-act="plus-todo"]'); await P3.waitForTimeout(200);
   check('To-do opens Plan with the brain dump line ready', await P3.evaluate(() => ui.view === 'plan' && document.activeElement && document.activeElement.id === 'fx-dump'));
+  // Bottom bar: Today, Food, ＋, Plan, Craft; Journey and Pom under Go to in the ＋ menu.
+  check('the bottom bar is Today, Food, ＋, Plan, Craft', await P3.evaluate(() => [...document.querySelectorAll('.tabbar .tab')].filter(b => !b.hidden).map(b => b.dataset.view || b.dataset.act).join() === 'day,food,plus,plan,go-craft'));
+  await P3.evaluate(() => { ui.view = 'day'; render(); openPlus(); });
+  check('the ＋ menu has Go to: Journey and Pom, and no Craft in the wheel', await P3.$('.plus-go [data-view="journey"]') !== null && await P3.$('.plus-go [data-view="pom"]') !== null && await P3.$('#plus-root .ri[data-act="go-craft"]') === null);
+  await P3.click('.plus-go [data-view="journey"]'); await P3.waitForTimeout(150);
+  check('…and Journey opens from there', await P3.evaluate(() => ui.view === 'journey' && !document.querySelector('#plus-root')));
+  await P3.evaluate(() => { state.settings.parts = { ...(state.settings.parts || {}), craft: false }; save(); render(); });
+  check('with Craft switched off, its tab is hidden', await P3.evaluate(() => document.querySelector('.tab[data-part="craft"]').hidden));
+  await P3.evaluate(() => { state.settings.parts.craft = true; save(); render(); });
   // Settings: Routines & sleep, reminders together, Parts of Rhythm in My day, All my apps only on the home.
   const vis = async (tab, q) => P3.evaluate(([t, q]) => { ui.view = 'settings'; ui.setTab = t; render(); const el = document.querySelector(q); return !!el && el.offsetParent !== null; }, [tab, q]);
   const h2 = async (tab, re) => P3.evaluate(([t, r]) => { ui.view = 'settings'; ui.setTab = t; render(); return [...document.querySelectorAll('#main section.card')].filter(x => !x.hidden && x.offsetParent !== null).some(x => new RegExp(r).test((x.querySelector('h2') || {}).textContent || '')); }, [tab, re]);
