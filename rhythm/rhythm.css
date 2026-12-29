@@ -1824,3 +1824,38 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .pom-adv .pom-tale { margin: 0 0 10px 38px; font-size: 14.5px; }
 .pom-bed { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .pom-bed small { color: var(--muted); font-weight: 400; font-size: 12px; }
+
+/* Pom: reading corner */
+.rc-card h2 { margin-bottom: 4px; }
+.rc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.rc-row:first-of-type { border-top: 0; }
+.rc-row > span:nth-child(2) { flex: 1; }
+.rc-row small { display: block; color: var(--muted); font-size: 12.5px; }
+.rc-e { font-size: 22px; width: 28px; text-align: center; }
+/* Pom: tappable map */
+.pom-map.tappable .pm-isl { cursor: pointer; }
+.pom-map.tappable .pm-isl:focus { outline: none; }
+.pom-map.tappable .pm-isl:focus-visible path:nth-child(2) { stroke: #7a3fd1 !important; stroke-width: 3.5 !important; }
+.pom-map-h { margin: -4px 0 10px; text-align: center; font-size: 12.5px; }
+.isl-list { list-style: none; padding: 0; margin: 0; }
+.isl-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.isl-list li:first-child { border-top: 0; }
+.isl-list li > span:nth-child(2) { flex: 1; }
+.isl-list small { display: block; color: var(--muted); font-size: 12px; }
+.isl-list em { display: block; font-style: normal; font-size: 14px; margin-top: 4px; }
+.isl-e { font-size: 28px; }
+.isl-list .btn.on { background: var(--surface-2); }
+/* Pom: the nook as a room */
+.nook-room { position: relative; display: block; width: 100%; height: 190px; margin: 0 0 14px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; cursor: pointer; font: inherit; color: inherit;
+  background: linear-gradient(#fbe9d7 0 62%, #e6c49c 62% 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 2px 10px rgba(0,0,0,.06); }
+.nook-room.big { height: 250px; }
+.nook-room .nk-win { position: absolute; left: 50%; top: 9%; width: 74px; height: 58px; transform: translateX(-50%); border-radius: 37px 37px 6px 6px; background: linear-gradient(#bfe3f5, #fdf1c4); box-shadow: 0 0 0 5px #fff; }
+.nook-room .nk-shelf { position: absolute; top: 40%; width: 30%; height: 6px; border-radius: 3px; background: #c99a5b; }
+.nook-room .nk-shelf.l { left: 5%; } .nook-room .nk-shelf.r { right: 5%; }
+.nook-room .nk-rug { position: absolute; left: 50%; bottom: 13%; width: 56%; height: 18%; transform: translateX(-50%); border-radius: 50%; background: repeating-radial-gradient(#f2b6cf 0 6px, #f7d2e1 6px 12px); opacity: .85; }
+.nook-room .nk-pom { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); }
+.nook-room .nk-it { position: absolute; transform: translate(-50%, -100%); font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 1px rgba(0,0,0,.15)); }
+.nook-room.big .nk-it { font-size: 34px; }
+.nook-room .nk-cap { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; bottom: 6px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.85); }
+[data-theme="dark"] .nook-room { background: linear-gradient(#3b2f3a 0 62%, #5a4433 62% 100%); }
+[data-theme="dark"] .nook-room .nk-cap { background: rgba(0,0,0,.45); }

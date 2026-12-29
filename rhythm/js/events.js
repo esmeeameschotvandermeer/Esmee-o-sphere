@@ -215,6 +215,8 @@ document.addEventListener('click', e => {
     case 'wx-unlink': S.weather = null; state.wx = {}; state.wxAt = 0; save(); render(); break;
     case 'couple-send': { const text = `Here's a little page to send me a heart or a walk invite back 💞 ${coupleUrl()}`; if (navigator.share) navigator.share({ text }).catch(() => {}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(text); break; }
     case 'pom-nook': openSheet({ kind: 'pom-nook' }); break;
+    case 'pom-adv': openSheet({ kind: 'pom-adv' }); break;
+    case 'pom-isl': openSheet({ kind: 'pom-isl', v: t.dataset.v }); break;
     case 'pom-seen': { const st = state.companion.stories.find(x => !x.seen && x.k === t.dataset.k); if (st) st.seen = true; save(); if (state.companion.stories.some(x => !x.seen)) renderSheet(); else { closeSheet(); render(); } break; }
     case 'pom-place': { const C = state.companion, id = t.dataset.v; C.placed = C.placed.includes(id) ? C.placed.filter(x => x !== id) : [...C.placed, id].slice(-8); save(); render(); if (sheet) { sheet.keepScroll = true; renderSheet(); } break; }
     case 'share-cal': calendarReminder(); break;

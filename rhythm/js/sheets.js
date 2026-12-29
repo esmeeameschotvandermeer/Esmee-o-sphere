@@ -33,6 +33,8 @@ function renderSheet() {
   else if (sheet.kind === 'morning') [title, body, foot] = morningSheet();
   else if (sheet.kind === 'evening') [title, body, foot] = eveningSheet();
   else if (sheet.kind === 'pom-nook') [title, body, foot] = pomNookSheet();
+  else if (sheet.kind === 'pom-adv') [title, body, foot] = pomAdvSheet();
+  else if (sheet.kind === 'pom-isl') [title, body, foot] = pomIslandSheet();
   else if (sheet.kind === 'checkin') [title, body, foot] = checkinSheet();
   else if (sheet.kind === 'move') [title, body, foot] = moveSheet();
   else if (sheet.kind === 'chpick') [title, body, foot] = chPickSheet();
@@ -65,7 +67,6 @@ function renderSheet() {
   }
   sheet.zoom = false;
   { const sh = $('#sheet-root .sheet'); if (sh) { sh.classList.toggle('ocean', sheet.kind === 'pause'); sh.classList.toggle('nightfall', sheet.kind === 'evening'); } }
-  if (sheet.kind === 'pom-nook') drawPomMap();
   document.body.style.overflow = 'hidden';
   if (sheet.keepScroll) $('.sheet-body').scrollTop = scrollTop;
   sheet.keepScroll = false;

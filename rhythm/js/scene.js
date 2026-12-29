@@ -185,11 +185,39 @@ function howPomCard() {
 }
 // Every night adventure Pom told you (the last 60), newest first. Tap one to read it again.
 const pomTale = s => { const it = s.item && POM_ITEM[s.item]; return s.text.replace(/\{n\}/g, pomName()).replace('{i}', it ? `${it[1]} ${it[2].toLowerCase()}` : 'a lovely memory'); };
-function pomAdvFold() {
-  const L = state.companion.stories.filter(s => s.seen).slice().reverse(); if (!L.length) return '';
-  const rows = L.map(s => { const it = s.item && POM_ITEM[s.item];
-    return `<details class="pom-adv"><summary><span class="pa-ic">${it ? it[1] : s.theme === 'visit' ? '💌' : '🌙'}</span><span><b>${esc(dfmt(parseKey(s.k), { weekday: 'short', day: 'numeric', month: 'short' }))}</b><small>${it ? esc(it[2]) : s.theme === 'visit' ? 'a visitor' : 'a quiet night'}</small></span></summary><p class="pom-tale">${esc(pomTale(s))}</p></details>`; }).join('');
-  return fold('pomadv', "📚 " + esc(pomName()) + "'s adventures", plural(L.length, 'story', 'stories'), rows, false);
+const pomAdvRow = s => { const it = s.item && POM_ITEM[s.item];
+  return `<details class="pom-adv"><summary><span class="pa-ic">${it ? pomIco(s.item) : s.theme === 'visit' ? '💌' : '🌙'}</span><span><b>${esc(dfmt(parseKey(s.k), { weekday: 'short', day: 'numeric', month: 'short' }))}</b><small>${it ? esc(it[2]) : s.theme === 'visit' ? 'a visitor' : 'a quiet night'}</small></span></summary><p class="pom-tale">${esc(pomTale(s))}</p></details>`; };
+function pomAdvSheet() {
+  const L = state.companion.stories.filter(s => s.seen).slice().reverse();
+  return [`📚 ${esc(pomName())}'s adventures`, L.length ? `<p class="hint" style="margin-top:0">Newest first. Tap one to read it again.</p>${L.map(pomAdvRow).join('')}` : '<p class="muted">No adventures yet. With a little glow, Pom goes out tonight.</p>', ''];
+}
+// One card for everything to read: the bedtime serial, Pom's adventures and the weekly letters.
+function readingCorner() {
+  const n = esc(pomName()), adv = state.companion.stories.filter(s => s.seen).length, ep = storyState().ep + 1;
+  const lk = keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7));
+  const row = (act, e, t, s, extra = '') => `<button class="rc-row" data-act="${act}" ${extra}><span class="rc-e">${e}</span><span><b>${t}</b><small>${s}</small></span><span class="dsf-a">›</span></button>`;
+  return `<section class="card rc-card"><h2>📚 Reading corner</h2>
+    ${partOn('story') ? row('story-open', '🌙', 'Bedtime story', ep > 1 ? `episode ${ep} · read all ${ep} again` : 'the first episode') : ''}
+    ${row('pom-adv', '🗺️', `${n}'s adventures`, adv ? `${plural(adv, 'story', 'stories')}, newest first` : 'the first one comes after a day with a little glow')}
+    ${row('letter', '💌', 'Letters', `${n}'s letter about your week`, `data-k="${lk}"`)}</section>`;
+}
+// Pom's nook as a big room: Pom in the middle, your finds on the shelf, the sill, the wall and the floor.
+const NOOK_SLOTS = [[14, 30], [30, 30], [70, 30], [86, 30], [10, 78], [25, 84], [75, 84], [90, 78]];
+function nookRoom(big) {
+  const C = state.companion, have = new Set(C.found.map(f => f.id)), placed = C.placed.filter(id => have.has(id) && POM_ITEM[id]);
+  const items = placed.map((id, i) => `<span class="nk-it" style="left:${NOOK_SLOTS[i][0]}%;top:${NOOK_SLOTS[i][1]}%" title="${esc(POM_ITEM[id][2])}">${pomIco(id)}</span>`).join('');
+  return `<${big ? 'button' : 'div'} class="nook-room ${big ? 'big' : ''}" ${big ? `data-act="pom-nook" aria-label="${esc(pomName())}'s nook. Tap to arrange it"` : ''}><span class="nk-win"></span><span class="nk-shelf l"></span><span class="nk-shelf r"></span><span class="nk-rug"></span><span class="nk-pom">${pomSvg(big ? 104 : 84, '')}</span>${items}
+    <span class="nk-cap">🏡 ${esc(pomName())}'s nook${placed.length ? ` · ${placed.length} of 8 spots` : big ? ' · tap to put your finds here' : ''}</span></${big ? 'button' : 'div'}>`;
+}
+// One island on the map: what Pom found there, when, and the story that went with it.
+function pomIslandSheet() {
+  const isl = POM_ISLANDS.find(i => i[0] === sheet.v) || POM_ISLANDS[0], C = state.companion, its = POM_ITEMS.filter(i => i[3] === isl[0]);
+  const got = C.found.filter(f => POM_ITEM[f.id] && POM_ITEM[f.id][3] === isl[0]), left = its.length - new Set(got.map(f => f.id)).size, n = esc(pomName());
+  if (!got.length) return [`☁️ ???`, `<p class="lead" style="margin-top:0">This island is still in the clouds. ${n} hasn't been here yet.</p><p class="hint">${plural(its.length, 'thing')} to find here. ${isl[0] === 'rare' ? 'Rare finds come after a golden thread day (your daily trio) or a day with lots of glow.' : 'Every night after a day with a little glow, Pom might sail this way.'}</p>`, ''];
+  const tale = f => C.stories.find(s => s.item === f.id && s.k === f.k);
+  return [`🏝️ ${esc(isl[1])}`, `<ul class="isl-list">${got.slice().reverse().map(f => { const it = POM_ITEM[f.id], t = tale(f);
+      return `<li><span class="isl-e">${pomIco(f.id)}</span><span><b>${esc(it[2])}</b><small>found ${esc(dfmt(parseKey(f.k), { day: 'numeric', month: 'long' }))}</small>${t ? `<em>${esc(pomTale(t))}</em>` : ''}</span><button class="btn sm ${C.placed.includes(f.id) ? 'on' : ''}" data-act="pom-place" data-v="${f.id}">${C.placed.includes(f.id) ? '🏡 In the nook' : '＋ Nook'}</button></li>`; }).join('')}</ul>
+    ${left ? `<p class="hint">${plural(left, 'more thing')} still out there on this island.</p>` : '<p class="hint">Everything on this island is found. ✨</p>'}`, ''];
 }
 function renderPomTab() {
   if (!pomOn()) return `<section class="card"><h2>Pom is resting</h2><p class="muted">Your companion is switched off.</p><button class="btn primary" data-act="nav" data-view="settings">Open settings</button></section>`;
@@ -198,8 +226,8 @@ function renderPomTab() {
   const have = new Set(C.found.map(f => f.id)), st = stickers(), doneP = cb && Array.isArray(cb.projects) && cb.projects.some(p => p.status === 'done');
   const finds = fold('pomfinds', '🏅 Stickers & finds', `${have.size} of ${POM_ITEMS.length} found${st.length ? ` · ${plural(st.length, 'sticker')}` : ''}`,
     pomNookSheet(true)[1] + (doneP ? '' : '<p class="hint">✨ When you finish a craft project, it becomes the first star of a yarn constellation here.</p>'), false);
-  const body = howPomCard() + '<div class="pom-map" id="pom-map"></div>' + memoryCard('pom') + visitorCard() + giftShelfCard() + (partOn('story') ? `<button class="btn block pom-bed" data-act="story-open">📖 Bedtime stories <small>${storyState().ep + 1 > 1 ? `read all ${storyState().ep + 1} episodes again` : 'the first episode'}</small></button>` : '') + pomAdvFold() + finds + (doneP ? constellationCard() : '');
-  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div class="pom-hd"><h2>${esc(pomName())}'s world</h2>${unseen ? '' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}<div class="pom-hd-acts">${unseen ? '<button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button>' : ''}<button class="btn sm" data-act="letter" data-k="${keyOf(addDays(sundayOf(today()), today().getDay() === 0 && new Date().getHours() >= 12 ? 0 : -7))}">💌 Latest letter</button></div></div></div>${body}`;
+  const body = howPomCard() + '<div class="pom-map tappable" id="pom-map"></div><p class="hint pom-map-h">Tap an island to see what Pom found there.</p>' + nookRoom(true) + memoryCard('pom') + visitorCard() + giftShelfCard() + readingCorner() + finds + (doneP ? constellationCard() : '');
+  return `<div class="pom-head">${pomSvg(84, unseen ? 'joy' : '')}<div class="pom-hd"><h2>${esc(pomName())}'s world</h2>${unseen ? '' : `<small class="muted">${plural(C.stories.length, 'adventure')} so far</small>`}${unseen ? '<div class="pom-hd-acts"><button class="btn primary sm" data-act="pom-story">🌙 Hear last night\'s story</button></div>' : ''}</div></div>${body}`;
 }
 // Morning ritual: story, sleep, today's trio. Opens once a day, in the morning.
 function morningDue() { const h = new Date().getHours(), tk = keyOf(today()); return state.settings.introSeen && state.ritual !== tk && h >= 4 && h < 13; }
