@@ -41,6 +41,7 @@ function renderSheet() {
   else if (sheet.kind === 'nx') [title, body, foot] = nxSheet();
   else if (sheet.kind === 'pair') [title, body, foot] = pairSheet();
   else if (sheet.kind === 'gf') [title, body, foot] = gfSheet();
+  else if (sheet.kind === 'mp' || sheet.kind === 'mp-prev') [title, body, foot] = mvSheet();
   else if (String(sheet.kind).startsWith('fx-')) [title, body, foot] = fxSheet();
   else if (sheet.kind === 'sb-rec') [title, body, foot] = sbSheet();
   else if (sheet.kind === 'sb-swap') [title, body, foot] = sbSwapSheet();
@@ -651,23 +652,18 @@ const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8],
 const bingoLines = b => { const n = LINES.filter(l => l.every(i => b[i])).length; return Object.keys(b).length === 9 ? 8 : n; };
 function renderMove() {
   const S = state.settings, mon = mondayOf(today()), mw = moveWeek(mon), tk = keyOf(today());
-  const strip = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), ms = (state.days[k] || {}).moves || [], fut = k > tk;
-    return `<div class="mv-day ${ms.length ? 'on' : ''} ${k === tk ? 'today' : ''} ${fut ? 'fut' : ''}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? (ms.some(m => m.type !== 'walk') ? '🏃' : '🚶') : ''}</span></div>`; }).join('');
   let h = `<div class="periodbar page-head"><button class="navbtn" data-act="nav" data-view="day" aria-label="Back to Today">‹</button><div class="period-label"><strong>🏃 Moving</strong><small>this week, small steps, bingo and weight</small></div><span class="navbtn" style="visibility:hidden"></span></div>
     <button class="mv-big" data-act="move-log"><span>🏃</span><b>I moved</b><small>a walk, sport, stairs: it all counts</small></button>
-    ${mvPlanCard()}
-    <section class="card"><h2>This week <small>${mw.mins} min</small></h2><div class="mv-strip">${strip}</div>
-    <p class="hint" style="margin:8px 0 0">Sport ${mw.sport}× (aim ${S.move.sportMin} to ${S.move.sportGoal}) · weekend walk ${mw.walk ? '✓' : 'not yet'}</p>`;
+`;
   const rows = [];
   for (let i = 0; i < 7; i++) { const k = keyOf(addDays(mon, i)); for (const m of (state.days[k] || {}).moves || []) rows.push(`<div class="ci-row"><span aria-hidden="true">${mvIco(m)}</span><span class="mbody"><b>${esc(dfmt(parseKey(k), { weekday: 'short' }))}</b> ${esc(m.label)}${m.mins ? ` · ${m.mins} min` : ''}</span></div>`); }
-  h += rows.length ? `<details class="mv-list"><summary>What you logged (${rows.length})</summary>${rows.join('')}</details>` : '';
-  h += '</section>' + mvSessionsCard() + mvWalksCard();
+  h += mvWeekCard(mw, rows.length ? `<details class="mv-list"><summary>What you logged this week (${rows.length})</summary>${rows.join('')}</details>` : '') + mvPomCard() + mvWalksCard();
 
   const act = S.challenges.map(id => CH[id]).filter(Boolean);
-  h += `<section class="card"><h2>Small steps <small>up to 3 at a time</small></h2>${act.map(c => { const n = chWeek(c.id, mon), done = ((state.days[tk] || {}).ch || []).includes(c.id);
+  h += fold('mpsteps', '🌱 Small steps', act.length ? `${act.length} chosen · ${act.filter(c => chWeek(c.id, mon) >= c.target).length} done this week` : 'up to 3 at a time', `${act.map(c => { const n = chWeek(c.id, mon), done = ((state.days[tk] || {}).ch || []).includes(c.id);
     const weeks = new Set(Object.keys(state.days).filter(k => (state.days[k].ch || []).includes(c.id)).map(k => keyOf(mondayOf(parseKey(k))))).size;
     return `<div class="ch-row"><span class="ico" aria-hidden="true">${c.ico}</span><span class="mm"><b>${esc(c.title)}</b><small>${n >= c.target ? '<span class="pill-ok">Done this week ✓</span>' : `${n} of ${c.target} this week`}${weeks > 1 ? ` · practised in ${weeks} weeks` : ''}</small></span><button class="check ${done ? 'on' : ''}" data-act="ch-tick" data-id="${c.id}" aria-pressed="${done}" aria-label="${esc(c.title)} done today">✓</button></div>`; }).join('') || '<p class="muted">No small steps chosen yet.</p>'}
-    <button class="btn sm" data-act="ch-pick" style="margin-top:8px">Choose small steps</button></section>`;
+    <button class="btn sm" data-act="ch-pick" style="margin-top:8px">Choose small steps</button>`, false);
 
   const mk = tk.slice(0, 7), b = state.bingo[mk] || {}, sq = bingoSquares(mk), lines = bingoLines(b);
   h += `<details class="card set-more mv-more"${ui.mvMore ? ' open' : ''}><summary>${partOn('bingo') ? 'Bingo and weight' : 'Weight'}</summary>`;

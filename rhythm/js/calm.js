@@ -163,7 +163,7 @@ function cmPlaySheet() {
     const pat = s.b.filter(x => x > 0).join('–');
     body = `<div class="cm-breathe"><div class="cm-circle-wrap"><div id="cm-circle" class="cm-circle" style="transform:scale(${c.ph === 1 ? 1 : c.ph === 3 ? 0.55 : c.ph === 0 ? 0.55 : 1})"></div><div class="cm-ph"><b>${CM_PH[c.ph]}</b><span id="cm-left"></span></div></div>
       <p class="cm-round">Round ${c.r + 1} of ${s.n} · ${pat}</p></div>`;
-  } else body = `<p class="cm-say">${esc(s.b ? s.say : s.say)}</p><p class="cm-left-row"><span id="cm-left"></span></p>`;
+  } else body = `${s.fig ? `<div class="mv-fig-big">${mvFig(s.fig, s.gentle)}</div>` : ''}<p class="cm-say ${s.fig ? 'mv' : ''}">${esc(s.b ? s.say : s.say)}</p><p class="cm-left-row"><span id="cm-left"></span></p>`;
   const paused = c.left != null;
   return [`${tr.e} ${esc(tr.t)}`, `${dots}<p class="cm-step">Step ${c.i + 1} of ${n}</p>${body}`,
     `<button class="btn primary" data-act="cm-pause">${paused ? '▶ Go on' : '⏸ Pause'}</button><button class="btn" data-act="cm-skip">⏭ Next</button>${voice}`];

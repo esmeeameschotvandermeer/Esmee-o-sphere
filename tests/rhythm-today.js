@@ -222,7 +222,14 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   check('…a finished session is saved in Move, and the plan leaves Next up', mp.logged && mp.after && mp.it);
   check('…bike rides are their own kind of move', mp.norm);
   await P3.evaluate(() => { ui.view = 'move'; render(); });
-  check('…the Move page shows the week plan, the boosts and the sessions', await P3.$('.mp-plan .mp-week li:nth-child(7)') !== null && (await P3.$$('[data-act="cm-start"][data-v^="mv:b"]')).length === 3);
+  check('…the Move page shows the week as 7 days, the boosts and the sessions', (await P3.$$('.mp-days .mp-dc')).length === 7 && (await P3.$$('[data-act="cm-start"][data-v^="mv:b"]')).length === 3 && (await P3.$$('[data-act="mp-prev"]')).length === 3);
+  await P3.click('[data-act="mp-prev"][data-v="strong"]');
+  check('…a session shows each exercise with a drawing before you start', await P3.evaluate(() => sheet.kind === 'mp-prev' && document.querySelectorAll('.mp-ex li svg.mv-fig').length === 7));
+  await P3.click('.sheet [data-act="cm-start"]'); await P3.evaluate(() => { ui.cm.i = 1; cmEnter(); });
+  check('…and the player shows the drawing, moving between two poses', await P3.evaluate(() => !!document.querySelector('.mv-fig-big svg animate')));
+  await P3.evaluate(() => { cmStop(); closeSheet(); ui.view = 'day'; render(); openPlus(); }); await P3.click('#plus-root [data-act="mp-plus"]');
+  check('…＋ › Move opens a small sheet with today\'s move and the boosts', await P3.evaluate(() => sheet && sheet.kind === 'mp' && document.querySelectorAll('.sheet .mp-b').length === 3));
+  await P3.evaluate(() => { closeSheet(); ui.view = 'move'; render(); });
   await P3.evaluate(() => { ui.fold.mpwalks = true; render(); document.querySelector('#mp-rn').value = 'Park loop'; document.querySelector('[data-act="mp-route-add"]').click(); });
   check('…your own routes can be added', await P3.evaluate(() => state.settings.move.routes.some(r => r.n === 'Park loop')));
   await P3.evaluate(() => { state.settings.move.routes = []; save(); ui.view = 'day'; render(); });

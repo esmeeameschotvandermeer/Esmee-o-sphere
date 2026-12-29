@@ -44,7 +44,7 @@ function mvTrack(id) {
   const m = /^mv:(\w+)(:g)?$/.exec(String(id)); if (!m) return null;
   const s = mvSess(m[1]); if (!s) return null; const gentle = !!m[2] || !!s.g;
   const steps = [{ say: (s.g ? 'Get comfortable. ' : '') + MV_INTRO, s: s.kind === 'boost' ? 8 : 12 }];
-  s.ex.forEach(([e, sec], i) => { const x = MV_EX[e]; steps.push({ say: `${x.n}. ${gentle && x.easy ? x.easy : x.how}`, s: sec }); if (i < s.ex.length - 1) steps.push({ say: 'Rest. Breathe out slowly.', s: s.kind === 'boost' ? 5 : 12 }); });
+  s.ex.forEach(([e, sec], i) => { const x = MV_EX[e]; steps.push({ say: `${x.n}. ${gentle && x.easy ? x.easy : x.how}`, s: sec, fig: e, gentle }); if (i < s.ex.length - 1) steps.push({ say: 'Rest. Breathe out slowly.', s: s.kind === 'boost' ? 5 : 12 }); });
   steps.push({ say: s.kind === 'boost' ? 'Lie or sit still for a moment and notice your body. If you get up, do it slowly. Well done.' : 'Stand or sit still for a moment. Notice how your body feels now. Well done.', s: s.kind === 'boost' ? 8 : 12 });
   return { id, e: s.e, t: s.t + (gentle && !s.g ? ' (gentle)' : ''), sub: s.sub, steps, mv: s };
 }
@@ -102,24 +102,49 @@ function mvLogPlan(kind) {
 }
 const mvIco = m => m.type === 'walk' ? '🚶' : m.type === 'bike' ? '🚲' : m.type === 'home' ? '🏠' : m.label === 'Gym' ? '🏋️' : '🏃';
 
-/* ---------- The Move page: plan, sessions, walks ---------- */
-function mvPlanCard() {
-  const mon = mondayOf(today()), tk = keyOf(today());
-  const rows = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), p = mvPlanDay(dt), ms = (state.days[k] || {}).moves || [];
-    const did = ms.length ? ms.map(m => `${mvIco(m)} ${esc(m.label)}`).join(', ') : '';
-    return `<li class="mp-day ${k === tk ? 'today' : ''} ${ms.length ? 'did' : ''}"><small>${esc(dfmt(dt, { weekday: 'short' }))}</small><span class="mp-t">${did ? `<b>✓ ${did}</b>` : `${p.ico} ${esc(p.t)}`}${!did && p.alt ? `<em>${esc(p.alt)}</em>` : ''}</span></li>`; }).join('');
-  const p = mvPlanDay(today()), did = ((state.days[tk] || {}).moves || []).length;
-  const go = did ? '<p class="hint" style="margin:8px 0 0">You moved today. Anything else is a bonus.</p>' : p.kind === 'rest' ? `<div class="btn-row" style="margin-top:8px"><button class="btn" data-act="cm-start" data-v="mv:loose">🌿 Loosen up</button></div>`
-    : `<div class="btn-row" style="margin-top:8px">${p.play ? `<button class="btn primary" data-act="cm-start" data-v="mv:${p.play}">▶ Start with ${pomOn() ? esc(pomName()) : 'guidance'}</button>` : ''}<button class="btn ${p.play ? '' : 'primary'}" data-act="mp-did" data-v="${p.kind}">✓ Done${p.play ? '' : ` (${p.mins} min)`}</button>${p.kind === 'long' ? '<button class="btn" data-act="mp-did" data-v="bike">🚲 Biked instead</button>' : ''}</div>`;
-  return `<section class="card mp-plan"><h2>🗓️ Your week plan <small>one thing a day, rest counts</small></h2><ul class="mp-week">${rows}</ul>${go}</section>`;
+/* ---------- The Move page: this week, move with Pom, then folds ---------- */
+// One card for the week: seven days with the plan's icon (✓ when you moved), and the chosen day's move below.
+function mvWeekCard(mw, logged) {
+  const S = state.settings, mon = mondayOf(today()), tk = keyOf(today()), pick = ui.mpDay && ui.mpDay >= keyOf(mon) && ui.mpDay <= keyOf(addDays(mon, 6)) ? ui.mpDay : tk;
+  const days = Array.from({ length: 7 }, (_, i) => { const dt = addDays(mon, i), k = keyOf(dt), p = mvPlanDay(dt), ms = (state.days[k] || {}).moves || [];
+    return `<button class="mp-dc ${ms.length ? 'did' : ''} ${k === tk ? 'today' : ''} ${k === pick ? 'pick' : ''}" data-act="mp-day" data-k="${k}" aria-pressed="${k === pick}" aria-label="${esc(dfmt(dt, { weekday: 'long' }))}: ${ms.length ? 'moved' : esc(p.t)}"><small>${esc(dfmt(dt, { weekday: 'narrow' }))}</small><span>${ms.length ? '✓' : p.ico}</span></button>`; }).join('');
+  const dt = parseKey(pick), p = mvPlanDay(dt), ms = (state.days[pick] || {}).moves || [], isT = pick === tk;
+  let body = `<div class="mp-pick"><small>${isT ? 'Today' : esc(dfmt(dt, { weekday: 'long' }))}</small>`;
+  if (ms.length) body += `<b>✓ ${ms.map(m => `${mvIco(m)} ${esc(m.label)}${m.mins ? ` ${m.mins} min` : ''}`).join(', ')}</b>${isT ? '<em>You moved today. Anything else is a bonus.</em>' : ''}`;
+  else body += `<b>${p.ico} ${esc(p.t)}</b>${p.alt ? `<em>${esc(p.alt)}</em>` : ''}`;
+  body += '</div>';
+  if (isT && !ms.length) body += p.kind === 'rest' ? '<div class="btn-row"><button class="btn" data-act="mp-prev" data-v="loose">🌿 Loosen up</button></div>'
+    : `<div class="btn-row">${p.play ? `<button class="btn primary" data-act="cm-start" data-v="mv:${p.play}${ui.mvGentle ? ':g' : ''}">▶ Start with ${pomOn() ? esc(pomName()) : 'guidance'}</button>` : ''}<button class="btn ${p.play ? '' : 'primary'}" data-act="mp-did" data-v="${p.kind}">✓ Done${p.play ? '' : ` (${p.mins} min)`}</button>${p.kind === 'long' ? '<button class="btn" data-act="mp-did" data-v="bike">🚲 Biked</button>' : ''}</div>`;
+  return `<section class="card mp-plan"><h2>This week <small>${mw.mins} min · sport ${mw.sport}× of ${S.move.sportMin}+${mw.walk ? ' · weekend walk ✓' : ''}</small></h2><div class="mp-days">${days}</div>${body}${logged}</section>`;
 }
-function mvSessionsCard() {
-  const gentle = !!ui.mvGentle, row = s => `<button class="mp-sess" data-act="cm-start" data-v="mv:${s.id}${gentle && !s.g ? ':g' : ''}"><span class="mp-e">${s.e}</span><span><b>${esc(s.t)}</b><small>${esc(s.sub)} · ${cmMins(mvTrack('mv:' + s.id))} min</small></span><span class="mp-go">▶</span></button>`;
-  return `<section class="card"><h2>⚡ Energy boost <small>for a hard day</small></h2><p class="hint" style="margin:0 0 8px">Feeling bad and still moving a little is never failing. Pick a length; Pom talks you through it.</p>${MV_SESSIONS.filter(s => s.kind === 'boost').map(row).join('')}</section>
-    ${fold('mphome', '🏠 Home sessions', 'no equipment · about 9 min', `<label class="toggle"><input type="checkbox" data-mp-gentle ${gentle ? 'checked' : ''}><span>🪑 Gentle versions<small>Sitting or lying instead of standing, for dizzy or low-energy days.</small></span></label>
-    ${MV_SESSIONS.filter(s => s.kind === 'home').map(row).join('')}
-    <p class="hint">${esc(MV_INTRO)}</p>`, false)}`;
+// Energy boosts as three buttons, the home sessions as rows that show what's in them first.
+function mvPomCard() {
+  const gentle = !!ui.mvGentle, B = MV_SESSIONS.filter(s => s.kind === 'boost'), H = MV_SESSIONS.filter(s => s.kind === 'home');
+  return `<section class="card mp-pom"><h2>Move with ${pomOn() ? esc(pomName()) : 'guidance'} <small>no equipment</small></h2>
+    <p class="fx-lab" style="margin:0 0 6px">⚡ Energy boost, for a hard day</p>
+    <div class="mp-boosts">${B.map(s => `<button class="mp-b" data-act="cm-start" data-v="mv:${s.id}"><span>${s.e}</span><b>${cmMins(mvTrack('mv:' + s.id))} min</b><small>${esc(s.sub.replace(', in bed is fine', ''))}</small></button>`).join('')}</div>
+    <p class="fx-lab" style="margin:12px 0 6px">🏠 Home sessions</p>
+    ${H.map(s => `<button class="mp-sess" data-act="mp-prev" data-v="${s.id}"><span class="mp-e">${mvFig(s.ex[0][0], gentle, true)}</span><span><b>${s.e} ${esc(s.t)}</b><small>${esc(s.sub)} · ${cmMins(mvTrack('mv:' + s.id))} min · ${s.ex.length} exercises</small></span><span class="mp-go">›</span></button>`).join('')}
+    <label class="toggle" style="margin-top:8px"><input type="checkbox" data-mp-gentle ${gentle ? 'checked' : ''}><span>🪑 Gentle versions<small>Sitting or lying instead of standing, for dizzy or low-energy days.</small></span></label></section>`;
 }
+// Before a session: what's in it, with a drawing of each exercise.
+function mvPrevSheet() {
+  const s = mvSess(sheet.id), gentle = !!ui.mvGentle && !s.g, seen = new Set();
+  const rows = s.ex.filter(([e]) => !seen.has(e) && seen.add(e)).map(([e]) => { const x = MV_EX[e]; return `<li><span class="mp-th">${mvFig(e, gentle, true)}</span><span><b>${esc(x.n)}</b><small>${esc(gentle && x.easy ? x.easy : x.how)}</small></span></li>`; }).join('');
+  return [`${s.e} ${esc(s.t)}`, `<p class="hint" style="margin:0 0 8px">${cmMins(mvTrack('mv:' + s.id))} minutes${gentle ? ', gentle versions' : ''}. ${pomOn() ? esc(pomName()) : 'The player'} tells you each step and when to switch.</p><ul class="mp-ex">${rows}</ul><p class="hint">${esc(MV_INTRO)}</p>`,
+    `<span class="spacer"></span><button class="btn primary" data-act="cm-start" data-v="mv:${s.id}${gentle ? ':g' : ''}">▶ Start</button>`];
+}
+// From the ＋ wheel: today's move, a boost in two taps, or anything else.
+function mvPlusSheet() {
+  const p = mvPlanDay(today()), ms = (state.days[keyOf(today())] || {}).moves || [];
+  const top = ms.length ? `<p class="mp-pick"><small>Today</small><b>✓ ${ms.map(m => `${mvIco(m)} ${esc(m.label)}`).join(', ')}</b><em>You moved today. Anything else is a bonus.</em></p>`
+    : p.kind === 'rest' ? `<p class="mp-pick"><small>Today</small><b>🌿 Rest day</b><em>Resting is part of the plan.</em></p>`
+    : `<div class="mp-pick"><small>Today's move</small><b>${p.ico} ${esc(p.t)}</b>${p.alt ? `<em>${esc(p.alt)}</em>` : ''}</div><div class="btn-row">${p.play ? `<button class="btn primary" data-act="cm-start" data-v="mv:${p.play}${ui.mvGentle ? ':g' : ''}">▶ Start</button>` : ''}<button class="btn ${p.play ? '' : 'primary'}" data-act="mp-did" data-v="${p.kind}">✓ Done</button></div>`;
+  return ['🏃 Move', `${top}<p class="fx-lab" style="margin:14px 0 6px">⚡ Energy boost</p><div class="mp-boosts">${MV_SESSIONS.filter(s => s.kind === 'boost').map(s => `<button class="mp-b" data-act="cm-start" data-v="mv:${s.id}"><span>${s.e}</span><b>${cmMins(mvTrack('mv:' + s.id))} min</b></button>`).join('')}</div>
+    <button class="btn block" data-act="move-log" style="margin-top:12px">🏃 I moved something else</button>`,
+    '<button class="btn" data-act="mp-go">Go to Move ›</button><span class="spacer"></span><button class="btn primary" data-act="close">Close</button>'];
+}
+function mvSheet() { return sheet.kind === 'mp-prev' ? mvPrevSheet() : mvPlusSheet(); }
 function mvWalksCard() {
   const tk = keyOf(today()), R = mvRoutes();
   const routes = R.length ? R.map(r => `<div class="mp-route"><span>🗺️</span><span class="mp-t"><b>${esc(r.n)}</b><small>${r.mins} min${r.tag ? ` · ${esc(r.tag)}` : ''}</small></span><button class="btn sm" data-act="mp-walked" data-id="${r.id}">✓ Walked</button><button class="linkish" data-act="mp-route-del" data-id="${r.id}" aria-label="Remove ${esc(r.n)}">✕</button></div>`).join('') : '<p class="hint" style="margin:0 0 6px">No routes yet. Add the walks you like, and Rhythm suggests them in your plan.</p>';
@@ -133,7 +158,11 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act^="mp-"]'); if (!t) return;
   const M = state.settings.move;
   switch (t.dataset.act) {
-    case 'mp-did': mvLogPlan(t.dataset.v); render(); break;
+    case 'mp-did': mvLogPlan(t.dataset.v); if (sheet && sheet.kind === 'mp') closeSheet(); render(); break;
+    case 'mp-day': ui.mpDay = t.dataset.k; render(); break;
+    case 'mp-prev': if (sheet) closeSheet(); openSheet({ kind: 'mp-prev', id: t.dataset.v }); break;
+    case 'mp-plus': if (sheet) closeSheet(); openSheet({ kind: 'mp' }); break;
+    case 'mp-go': if (sheet) closeSheet(); ui.view = 'move'; render(); window.scrollTo(0, 0); break;
     case 'mp-route-add': { const n = str(($('#mp-rn') || {}).value, 40); if (!n) { toast('Give the route a name first.'); break; }
       M.routes.push({ id: uid(), n, mins: clampInt(($('#mp-rm') || {}).value, 5, 300) || 20, tag: str(($('#mp-rt') || {}).value, 20) }); ui.fold.mpwalks = true; save(); render(); break; }
     case 'mp-route-del': { const r = M.routes.find(x => x.id === t.dataset.id); if (!r) break; M.routes = M.routes.filter(x => x !== r); save(); render();
