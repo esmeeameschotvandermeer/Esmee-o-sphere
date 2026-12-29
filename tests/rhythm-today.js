@@ -169,6 +169,8 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P3.evaluate(() => { ui.view = 'pom'; render(); });
   const pom = await P3.evaluate(() => { const at = q => { const el = document.querySelector(q); return el ? [...document.querySelectorAll('#main *')].indexOf(el) : -1; };
     return { how: at('.how-pom'), map: at('#pom-map'), finds: at('details[data-fold="pomfinds"]'), lvl: !!document.querySelector('#main .lvl'), level: /Level \d/.test(document.querySelector('.how-pom summary').textContent), sky: !!document.querySelector('.constel'), gifts: !!document.querySelector('.gift-shelf.slim') }; });
+  check('Pom\'s adventures can be read again, newest first', await P3.evaluate(() => { const C = state.companion; C.stories.push({ k: keyOf(addDays(today(), -2)), theme: 'sea', item: null, text: '{n} watched the old adventure.', seen: true }, { k: keyOf(addDays(today(), -1)), theme: 'sea', item: null, text: '{n} watched the new adventure.', seen: true }); save(); ui.view = 'pom'; render();
+    const f = document.querySelector('details[data-fold="pomadv"]'), t = f ? [...f.querySelectorAll('.pom-adv .pom-tale')].map(x => x.textContent) : []; return t.length >= 2 && /new adventure/.test(t[0]) && t[0].includes(pomName()); }));
   check('Pom: level and glow in one card at the top, then the map, then the finds', pom.how >= 0 && pom.how < pom.map && pom.map < pom.finds && pom.level && !pom.lvl);
   check('Pom: no empty constellation, and gifts on one line while there are none', !pom.sky && (await P3.evaluate(() => (state.gifts || []).length)) === 0 ? pom.gifts : true);
 
