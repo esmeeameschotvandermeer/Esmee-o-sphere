@@ -120,6 +120,7 @@ const RX_NEWS = [
   [102, ['🗺️ Journey: topics with nothing yet on one line, and a new week opens on last week', '🔎 One patterns card; the reflection and the bigger Feelings pictures fold away', '🌈 Pom: level and today\'s glow on top, then the map; stickers and finds folded', '🍽️ Dinners you planned with your own meals are back']],
   [103, ['➕ The wheel: 🧠 To-do, and 🍽️ Food opens the meal that is due now', '📌 The wheel\'s buttons always stay in the same place', '🌙 Settings: Routines & sleep has its own group; all reminders sit together', '🧩 Parts of Rhythm is in My day']],
   [104, ['🎨 Craft is back in the bottom bar: Today · Food · ＋ · Plan · Craft', '🗺️ Journey and 🏝️ Pom are under Go to, at the top of the ＋ menu']],
+  [105, ['🌱 Good thing from ＋: one tap and done', '💭 Mood: feelings first, the rest under ＋ More', '😴 Sleep & body asks only the part of the day you are in', '🧘 Breathe & calm suggests one exercise for now']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {

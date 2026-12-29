@@ -680,6 +680,11 @@ function save() {
 let state = null; // loaded in events.js, once every file is in
 const ui = { fold: {}, lens: 'moods', year: new Date().getFullYear(), view: 'day', date: today(), weekOf: mondayOf(today()), sleepH: 7, editSleep: null, delArmed: false };
 let sheet = null, timer = null;
+// A fold inside a sheet: it keeps its open or closed state while the sheet redraws (ui.sf).
+function sheetFold(id, title, status, body, defOpen) {
+  const sf = ui.sf || (ui.sf = {}), open = id in sf ? sf[id] : !!defOpen;
+  return `<details class="sh-fold" data-sf="${id}" ${open ? 'open' : ''}><summary><b>${title}</b>${status ? `<small>${status}</small>` : ''}</summary><div class="sh-fold-b">${body}</div></details>`;
+}
 
 const dayOf = (k, create) => state.days[k] || (create ? (state.days[k] = {}) : {});
 const eatsOf = d => [...Object.values(d.meals || {}), ...(d.extra || [])];

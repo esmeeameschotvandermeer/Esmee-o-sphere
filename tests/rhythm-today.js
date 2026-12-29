@@ -177,6 +177,22 @@ const shot = async (P, n) => { if (SHOTS) await P.screenshot({ path: path.join(S
   await P3.evaluate(() => { state.settings.parts = { ...(state.settings.parts || {}), craft: false }; save(); render(); });
   check('with Craft switched off, its tab is hidden', await P3.evaluate(() => document.querySelector('.tab[data-part="craft"]').hidden));
   await P3.evaluate(() => { state.settings.parts.craft = true; save(); render(); });
+  // ＋ pages: good thing in a small sheet, mood with ＋ More, sleep & body for now, share folds, a suggestion, real hunger.
+  await P3.evaluate(() => { if (sheet) closeSheet(); ui.view = 'day'; render(); openPlus(); }); await P3.click('#plus-root [data-act="gf-go"]'); await P3.waitForTimeout(150);
+  check('Good thing opens a small sheet with the chips', await P3.evaluate(() => sheet && sheet.kind === 'gf' && ui.view === 'day') && (await P3.$$('.sheet [data-act="gf-add"]')).length >= 5);
+  const nAdds = await P3.evaluate(() => ((state.days[keyOf(today())] || {}).adds || []).length);
+  await P3.click('.sheet [data-act="gf-add"][data-v="fruit"]'); await P3.waitForTimeout(150);
+  check('…one tap adds it and closes the sheet', await P3.evaluate(n => !sheet && ((state.days[keyOf(today())] || {}).adds || []).length === n + 1, nAdds));
+  await P3.evaluate(() => { ui.sf = {}; openCheckin(); });
+  check('Mood: who, where and what wait in a closed ＋ More', await P3.$('details[data-sf="ci-more"]:not([open])') !== null && !(await P3.isVisible('[data-act="ci-tag"]')));
+  await P3.evaluate(() => { closeSheet(); openSheet({ kind: 'gplog' }); });
+  const gp = await P3.evaluate(() => ({ h: new Date().getHours(), fold: (document.querySelector('.sheet details.sh-fold[data-sf^="gp-"]') || {}).dataset, qs: !!document.querySelector('details[data-sf="gp-qs"]') }));
+  check('Sleep & body shows the part for now, the other part folded, GP questions folded', !!gp.fold && /^gp-(am|pm)$/.test(gp.fold.sf) && gp.qs);
+  await P3.evaluate(() => { closeSheet(); openSheet({ kind: 'cm-list' }); });
+  check('Breathe & calm suggests one exercise for now', await P3.evaluate(() => { const b = document.querySelector('.cm-sug'); return !!b && CM_TRACKS.some(t => t.id === b.dataset.v) && b.dataset.v === cmSuggest()[0]; }));
+  await P3.evaluate(() => { closeSheet(); openPause(); });
+  check('Pause: real hunger is a clear button near the top', await P3.evaluate(() => { const b = document.querySelector('.sheet button.p-hungry'), w = document.querySelector('.sheet .ways'); return !!b && !!w && b.getBoundingClientRect().top < w.getBoundingClientRect().top; }));
+  await P3.evaluate(() => closeSheet());
   // Settings: Routines & sleep, reminders together, Parts of Rhythm in My day, All my apps only on the home.
   const vis = async (tab, q) => P3.evaluate(([t, q]) => { ui.view = 'settings'; ui.setTab = t; render(); const el = document.querySelector(q); return !!el && el.offsetParent !== null; }, [tab, q]);
   const h2 = async (tab, re) => P3.evaluate(([t, r]) => { ui.view = 'settings'; ui.setTab = t; render(); return [...document.querySelectorAll('#main section.card')].filter(x => !x.hidden && x.offsetParent !== null).some(x => new RegExp(r).test((x.querySelector('h2') || {}).textContent || '')); }, [tab, re]);
