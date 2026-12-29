@@ -234,6 +234,9 @@ const POM_ITEMS = [
   ['w-snow', '❄️', 'Snowflake that never melts', 'season'], ['w-mitten', '🧤', 'Single mitten', 'season'], ['sp-egg', '🥚', 'Speckled egg', 'season'], ['su-ice', '🍦', 'Ice-cream spoon', 'season'], ['au-leaf', '🍁', 'Red maple leaf', 'season'], ['au-acorn', '🌰', 'Shiny acorn', 'season'],
 ];
 const POM_ITEM = Object.fromEntries(POM_ITEMS.map(i => [i[0], i]));
+// A find's picture. Yarn balls share one emoji, so each gets its own colour.
+const YARN_HUE = { 'y-red': 'hue-rotate(15deg) saturate(1.3)', 'y-orange': 'hue-rotate(40deg) saturate(1.4) brightness(1.15)', 'y-yellow': 'hue-rotate(80deg) saturate(2.2) brightness(1.7)', 'y-green': 'hue-rotate(135deg) saturate(.9)', 'y-blue': 'hue-rotate(215deg)', 'y-violet': 'hue-rotate(275deg) saturate(.8) brightness(1.15)' };
+const pomIco = id => POM_ITEM[id] ? (YARN_HUE[id] ? `<span style="display:inline-block;filter:${YARN_HUE[id]}">${POM_ITEM[id][1]}</span>` : POM_ITEM[id][1]) : '';
 const POM_STORIES = {
   craft: ['{n} followed a loose thread all the way to the old mill and came back with {i}.', '{n} visited the button market under the bridge and traded a song for {i}.', 'Inspired by your crafting, {n} knitted a tiny scarf for a snail, who gave {i} in thanks.'],
   move: ['{n} rolled down the big hill by the meadow, twice, and found {i} at the bottom.', '{n} went for a long night walk along the canal and spotted {i} in the reeds.', '{n} raced a hedgehog to the old oak. Nobody won, but {n} found {i}.'],
@@ -327,10 +330,13 @@ function pomNookSheet(tab) {
   const C = state.companion, n = esc(pomName()), have = new Map(C.found.map(f => [f.id, f.k]));
   const placed = C.placed.filter(id => have.has(id));
   const groups = [['nook', 'Cozy things'], ['yarn', 'Yarn colours'], ['seed', 'Seeds and flowers'], ['season', 'Seasonal'], ['rare', 'Rare finds']];
-  const body = `${tab ? '' : '<div class="pom-map" id="pom-map"></div>'}${gameNookHtml(tab)}<div class="pom-room">${pomSvg(96, '')}<div class="pom-shelf">${placed.length ? placed.map(id => `<span>${POM_ITEM[id][1]}</span>`).join('') : '<small class="muted">Tap a find below to put it in the nook</small>'}</div></div>
-    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0])), left = its.length - got.length;
-      // Only the finds get a tile; what is still out there is one small line, so the page stays short.
-      return `<h3 class="pom-h">${l} <small>${got.length}/${its.length}</small></h3>${got.length ? `<div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${i[1]}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''}${left ? `<p class="pom-left"><span aria-hidden="true">${'?'.repeat(Math.min(left, 12)).split('').map(() => '<i></i>').join('')}</span>${left === its.length ? `all ${left} still out there` : `${left} more still out there`}</p>` : ''}`; }).join('')}
+  // Only groups with a find get tiles; everything still out there is one line, so the list stays short.
+  const out = groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), left = its.filter(i => !have.has(i[0])).length; return left ? `${left} ${l.toLowerCase()}` : ''; }).filter(Boolean);
+  const body = `${tab ? '' : nookRoom(false)}${gameNookHtml(tab)}
+    ${have.size ? `<p class="hint" style="margin:8px 0 0">Tap a find to put it in the nook, or take it out again. Up to 8 at a time.</p>` : ''}
+    ${groups.map(([g, l]) => { const its = POM_ITEMS.filter(i => i[3] === g), got = its.filter(i => have.has(i[0]));
+      return got.length ? `<h3 class="pom-h">${l} <small>${got.length}/${its.length}</small></h3><div class="pom-grid">${got.map(i => `<button class="pom-item ${placed.includes(i[0]) ? 'on' : ''}" data-act="pom-place" data-v="${i[0]}" title="${esc(i[2])}"><span>${pomIco(i[0])}</span><small>${esc(i[2])}</small></button>`).join('')}</div>` : ''; }).join('')}
+    ${out.length ? `<p class="pom-left">☁️ Still out there: ${esc(out.join(', '))}</p>` : '<p class="pom-left">✨ Everything is found.</p>'}
     <p class="hint">${n} finds things on nights after a day with a little glow. There's no streak to keep: a quiet day is just a rest day.</p>`;
   return [`🏡 ${n}'s nook`, body, ''];
 }

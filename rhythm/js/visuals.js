@@ -295,7 +295,7 @@ function drawPomMap() {
   const blob = (cx, cy, r, seed) => d3.line().curve(d3.curveBasisClosed)(d3.range(10).map(i => { const a = i / 10 * 2 * Math.PI, rr = r * (.78 + .4 * hash01(seed + i, 7)); return [cx + rr * Math.cos(a) * 1.25, cy + rr * Math.sin(a) * .8]; }));
   const route = [];
   for (const [cat, name, ix, iy, col] of POM_ISLANDS) {
-    const its = have.filter(f => POM_ITEM[f.id][3] === cat), found = its.length > 0, g = svg.append('g').attr('opacity', found ? 1 : .45);
+    const its = have.filter(f => POM_ITEM[f.id][3] === cat), found = its.length > 0, g = svg.append('g').attr('opacity', found ? 1 : .45).attr('data-act', 'pom-isl').attr('data-v', cat).attr('role', 'button').attr('tabindex', 0).attr('aria-label', found ? `${name}: ${its.length} found` : 'An island still in the clouds').attr('class', 'pm-isl');
     g.append('path').attr('d', blob(ix, iy + 3, 34, name)).attr('fill', '#000').attr('opacity', .07);
     g.append('path').attr('d', blob(ix, iy, 34, name)).attr('fill', found ? col : '#dfe6ea').attr('style', 'stroke:#fff;stroke-width:2.5');
     g.append('path').attr('d', blob(ix, iy - 2, 22, name + 'x')).attr('fill', found ? d3.color(col).brighter(.5) : '#eef2f4');
