@@ -1898,17 +1898,18 @@ details[data-fold="pomfinds"] .pom-room { margin-top: 8px; }
 .mpr-meta{margin:0 0 3pt;color:#555;font-size:.85em}
 .mpr-rec h4{margin:5pt 0 1pt;font-size:.78em;text-transform:uppercase;letter-spacing:.05em;color:#2f6f8f}
 .mpr-rec ul,.mpr-rec ol{margin:0;padding-left:15pt}.mpr-rec li{margin:1pt 0}
-.mpr-scols{columns:3;column-gap:8pt}
+.mpr-scols{display:flex;gap:8pt;align-items:flex-start}.mpr-col{flex:1;min-width:0}
 .mpr-sec{break-inside:avoid;margin:0 0 5pt;border:1pt solid #d9d4cc;border-radius:6pt;padding:0 6pt 3pt;overflow:hidden}
 .mpr-sec h3{font-size:1em;margin:0 -6pt 3pt;padding:3pt 6pt;background:#fdf0dc;display:flex;align-items:center}
 .mpr-sec.s-pets h3,.mpr-sec.s-wash h3,.mpr-sec.s-care h3,.mpr-sec.s-house h3{background:#e5eef5}
 .mpr-msec h3{background:#e6f2e9}.mpr-msec .mpr-meta{margin:-1pt 0 2pt}
 .mpr-sec ul{list-style:none;margin:0;padding:0}
-.mpr-sec li{display:flex;align-items:center;gap:4pt;padding:0;min-height:1.75em;border-bottom:.5pt solid #ccc;font-size:.92em;line-height:1.15}
+.mpr-sec li{display:flex;align-items:center;gap:4pt;padding:0;min-height:1.6em;border-bottom:.5pt solid #ccc;font-size:.92em;line-height:1.15}
 .mpr-sec li span{flex:1;min-width:0}.mpr-sec li em{font-style:normal;color:#333;font-weight:700;white-space:nowrap}
 .mpr-box{width:.8em;height:.8em;border:1pt solid #777;border-radius:2pt;flex:none;display:inline-block;align-self:center}
-.mpr-blank{height:1.75em}
+.mpr-blank{height:1.6em}
 @media print{html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}#print-root.mpr-print{padding:0!important}.mpr-print .mpr-grid td,.mpr-print .mpr-rec,.mpr-print .mpr-sec{-webkit-print-color-adjust:exact;print-color-adjust:exact}.mpr-print .mpr-h,.mpr-print th,.mpr-print h3,.mpr-print .mpr-n{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .nx-shopcard .nx-shop{gap:0}.nx-shopcard .nx-shop li{padding:2px 0}.nx-shopcard .nx-shop li span{min-width:0}
 .nx-shopcard .nx-shop li small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-shopcard .nx-shop{grid-template-columns:minmax(0,1fr)}.nx-shopcard .nx-shop li{min-width:0}
+.shop-note{font-size:12.5px;margin:-4px 0 6px}

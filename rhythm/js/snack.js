@@ -17,6 +17,9 @@ const SB_R = {
   bocook: { t: 'Banana-oat cookies', e: '🍪', makes: '12 cookies, ~60 kcal each', keeps: '4–5 days in a tin',
             ing: ['Ripe bananas (2)', 'Oats (100 g)', 'Dark chocolate chips (30 g)'],
             how: 'Mash the bananas, mix with oats and chocolate chips. Make 12 small heaps on baking paper and bake 15 minutes at 180 °C.' },
+  teriyaki: { t: 'Teriyaki sauce', e: '🥢', makes: 'about 150 ml, for 8–10 boxes', keeps: '1 week in a jar in the fridge',
+            ing: ['Soy sauce (75 ml)', 'Honey (3 tbsp)', 'Garlic (1 clove)', 'Ground ginger (½ tsp)', 'Cornflour (1 tsp)'],
+            how: 'Warm the soy sauce, honey, 4 tbsp water, grated garlic and ginger in a small pan. Stir in the cornflour mixed with a little cold water and let it thicken for 1 minute. Cool and keep in a jar.' },
   chick:  { t: 'Roasted chickpeas', e: '🫘', makes: '4 portions, ~90 kcal each', keeps: '3–4 days in a jar',
             ing: ['Chickpeas (1 can)', 'Oil', 'Paprika powder', 'Salt'],
             how: 'Drain and pat the chickpeas dry. Toss with 1 tbsp oil, paprika and salt. Bake 30–35 minutes at 200 °C until crunchy.' },
@@ -221,7 +224,7 @@ for (const m of [...MP_BREAKFAST, ...MP_LUNCH]) m.frz = SB_FREEZE.includes(m.id)
 // Link the homemade parts of breakfasts and lunches to their recipe.
 { const link = { '2 egg muffins': 'eggmuf', '2 baked oat muffins': 'oatmuf', '2 slices healthier banana bread': 'bnbread', '2 skyr protein muffins': 'skymuf', '¼ veggie frittata': 'frit',
     '200 g lentil tomato sauce': 'lsauce', '300 g chili con carne': 'chili', '350 ml red lentil soup': 'lsoup', '¼ crustless veggie quiche': 'quiche',
-    '1 slice cheesy veg frittata': 'frit', '3 cheese & veg muffins': 'vegmuf', '3 ham, cheese & spinach muffins': 'hcmuf', '1 slice healthier banana bread': 'bnbread', '1 piece breakfast oat slice (⅕ tray)': 'oatslice', '1 piece courgette slice (⅙ tray)': 'zucslice' };
+    '1 slice cheesy veg frittata': 'frit', '3 cheese & veg muffins': 'vegmuf', '3 ham, cheese & spinach muffins': 'hcmuf', '1 slice healthier banana bread': 'bnbread', '1 piece breakfast oat slice (⅕ tray)': 'oatslice', '1 piece courgette slice (⅙ tray)': 'zucslice', '15 g teriyaki sauce': 'teriyaki' };
   for (const m of [...MP_BREAKFAST, ...MP_LUNCH]) for (const x of m.parts) if (link[x.t]) { x.r = link[x.t]; x.buy = []; } }
 
 /* ---------- Products to add or exchange ---------- */
@@ -538,7 +541,7 @@ function sbRecipeHits() {
 document.addEventListener('input', e => { if (e.target.id !== 'sb-rq') return; ui.sbRq = e.target.value; const el = $('#sb-rq-list'); if (el) el.innerHTML = sbRecipeHits(); });
 function sbViewSheet() {
   const kind = sheet.mk, b = sbItem(kind, sheet.id), K = SB_KINDS[kind]; if (!b) return ['', '', ''];
-  return [`${b.e} ${esc(b.n)}`, `<p class="muted" style="margin-top:0">${K.ico} ${esc(K.l)} · ≈ ${b.kcal} kcal${kind === 'dinner' ? ` · ⏱ ${b.min} min` : ` · keeps ${esc(b.keeps)}`}</p>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}${b.shop ? `<details class="sb-shop"><summary>🛒 Shopping for 4</summary><ul>${b.shop.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}${b.src ? `<p class="sb-src">📖 Inspired by ${esc(b.src)}</p>` : ''}`,
+  return [`${b.e} ${esc(b.n)}`, `<p class="muted" style="margin-top:0">${K.ico} ${esc(K.l)} · ≈ ${b.kcal} kcal${kind === 'dinner' ? ` · ⏱ ${b.min} min` : ` · keeps ${esc(b.keeps)}`}</p>${sbParts(b)}${b.how ? `<p class="sb-how">${esc(b.how)}</p>` : ''}${b.shop ? `<details class="sb-shop"><summary>🛒 Shopping for 4</summary><ul>${b.shop.map(t => `<li>${esc(typeof shopLine === "function" ? shopLine(t) : t)}</li>`).join('')}</ul></details>` : ''}${b.src ? `<p class="sb-src">📖 Inspired by ${esc(b.src)}</p>` : ''}`,
     `<button class="btn primary" data-act="sb-plan-it" data-kind="${kind}" data-v="${b.id}">🗓️ Plan it</button><span class="spacer"></span><button class="btn" data-act="close">Close</button>`];
 }
 // Plan an option on the first day from today that has nothing of its kind yet (Undo in the toast), and show your week.
