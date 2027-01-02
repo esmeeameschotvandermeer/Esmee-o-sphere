@@ -127,6 +127,7 @@ const RX_NEWS = [
   [110, ['📊 Your pixels at the bottom of Today: your day row by row, your month and your year', '📈 Journey says how a week or month compares with the one before', '🥄 Spoons in Sleep & body, moving split by kind, and when you tend to eat', '📚 Pom\'s page: read the bedtime stories and night adventures again']],
   [111, ['🏡 Pom\'s nook is a big room under the map: tap it to arrange your finds', '🏝️ Tap an island on Pom\'s map to see what was found there, with the story', '📚 A Reading corner on Pom\'s page: bedtime story, adventures and letters', '🧶 Each yarn ball has its own colour']],
   [112, ['🛒 The shopping list shows how much you need, sorted in supermarket sections', '🖨️ Print the week on A4: the week for the fridge, the recipes, and the shopping list by section or per meal']],
+  [113, ['🛒 Every item on the meal prep shopping list has an amount now; spices and sauces you may have say “check cupboard”', '🍯 Butter chicken, korma, nasi goreng, teriyaki, honey soy and cheese sauce are made at home: the recipes show how, the list has the ingredients']],
 ];
 const RX_VER = RX_NEWS[RX_NEWS.length - 1][0];
 function rxNewsCard() {
