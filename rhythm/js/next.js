@@ -88,14 +88,13 @@ function shopAuto() {
 }
 // The one shopping list: what you add yourself, Meal prep's week and older planned meals.
 function shopCard(extra = '') {
-  const S = state.shop || { manual: [], done: [] };
-  const auto = shopAuto(), done = new Set(S.done || []);
-  const items = [...auto.map(a => ({ id: 'a:' + a.name.toLowerCase(), t: a.name, sub: [...a.for].filter(f => f.toLowerCase() !== a.name.toLowerCase()).join(', '), n: a.n })), ...(S.manual || []).map(m => ({ id: 'm:' + m.id, t: m.t, manual: m.id }))];
+  const S = state.shop || { manual: [], done: [] }, done = new Set(S.done || []), items = shopItems();
   const left = items.filter(i => !done.has(i.id)).length;
+  const row = i => `<li class="${done.has(i.id) ? 'done' : ''}"><button class="nx-tick" data-act="nx-shop-tick" data-v="${esc(i.id)}" aria-pressed="${done.has(i.id)}">${done.has(i.id) ? '✓' : ''}</button><span>${esc(i.name)}${i.sub ? `<small>for ${esc(i.sub)}</small>` : ''}</span>${i.amt ? `<em class="shop-amt">${esc(i.amt)}</em>` : ''}${i.manual ? `<button class="nx-x" data-act="nx-shop-del" data-v="${esc(i.manual)}" aria-label="Remove ${esc(i.name)}">×</button>` : ''}</li>`;
   return `<section class="card nx-shopcard" id="shop"><h2>🛒 Shopping list <small>${items.length ? `${left} of ${items.length} to get` : 'empty'}</small></h2>
-    ${items.length ? `<ul class="nx-shop">${items.map(i => `<li class="${done.has(i.id) ? 'done' : ''}"><button class="nx-tick" data-act="nx-shop-tick" data-v="${esc(i.id)}" aria-pressed="${done.has(i.id)}">${done.has(i.id) ? '✓' : ''}</button><span>${i.n > 1 ? `${i.n}× ` : ''}${esc(i.t)}${i.sub ? `<small>for ${esc(i.sub)}</small>` : ''}</span>${i.manual ? `<button class="nx-x" data-act="nx-shop-del" data-v="${esc(i.manual)}" aria-label="Remove ${esc(i.t)}">×</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0 0 8px">Add what you need yourself, or add your planned meal prep with one tap.</p>'}
-    <div class="inline"><input class="input" id="nx-shop-in" placeholder="Add something: milk, tea…" maxlength="60" enterkeyhint="done"><button class="btn" data-act="nx-shop-add">Add</button></div>
-    ${items.length ? `<div class="btn-row" style="margin-top:8px"><button class="btn sm" data-act="nx-shop-share">📤 Send the list</button>${(S.manual || []).some(m => done.has('m:' + m.id)) ? '<button class="btn sm soft" data-act="nx-shop-clear">Remove ticked extras</button>' : ''}</div>` : ''}${extra}</section>`;
+    ${items.length ? shopGroups(items).map(([s, l]) => `<h3 class="shop-sec">${s[1]} ${esc(s[2])} <small>${l.filter(i => !done.has(i.id)).length || '✓'}</small></h3><ul class="nx-shop">${l.map(row).join('')}</ul>`).join('') : '<p class="muted" style="margin:0 0 8px">Add what you need yourself, or add your planned meal prep with one tap.</p>'}
+    <div class="inline"><input class="input" id="nx-shop-in" placeholder="Add something: milk, shampoo, cat food…" maxlength="60" enterkeyhint="done"><button class="btn" data-act="nx-shop-add">Add</button></div>
+    <div class="btn-row" style="margin-top:8px">${items.length ? '<button class="btn sm" data-act="nx-shop-share">📤 Send the list</button>' : ''}<button class="btn sm" data-act="mp-pr-open" data-only="shop">🖨️ Print the list</button>${(S.manual || []).some(m => done.has('m:' + m.id)) ? '<button class="btn sm soft" data-act="nx-shop-clear">Remove ticked extras</button>' : ''}</div>${extra}</section>`;
 }
 // Your own meals: made from ingredients (they're dinner options in Meal prep too) and meals you often have.
 function cookbookCard() {
@@ -170,8 +169,7 @@ document.addEventListener('click', e => {
     case 'nx-shop-add': { const i = $('#nx-shop-in'), x = i && i.value.trim(); if (!x) break; S().manual.push({ id: uid(), t: x.slice(0, 60) }); save(); render(); setTimeout(() => { const j = $('#nx-shop-in'); if (j) j.focus(); }, 0); break; }
     case 'nx-shop-del': { const s = S(); s.manual = s.manual.filter(m => m.id !== v); s.done = s.done.filter(d => d !== 'm:' + v); save(); render(); break; }
     case 'nx-shop-clear': { const s = S(), done = new Set(s.done); s.manual = s.manual.filter(m => !done.has('m:' + m.id)); s.done = s.done.filter(d => d.startsWith('a:')).slice(-300); save(); render(); break; }
-    case 'nx-shop-share': { const s = S(), done = new Set(s.done), list = [...shopAuto().map(a => ({ id: 'a:' + a.name.toLowerCase(), t: (a.n > 1 ? a.n + '× ' : '') + a.name })), ...s.manual.map(m => ({ id: 'm:' + m.id, t: m.t }))].filter(i => !done.has(i.id));
-      const text = `🛒 Shopping list\n${list.map(i => '• ' + i.t).join('\n')}`;
+    case 'nx-shop-share': { const text = shopShareText();
       if (navigator.share) navigator.share({ title: 'Shopping list', text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => toast('Copied the list'), () => toast('Could not copy the list'));
       break; }
   }
